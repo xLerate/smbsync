@@ -36,7 +36,20 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("int", "SMB_TEST_PORT", "445")
         }
+        // Release R8 rules with debug signing, so device tests can run against shrunk code: -PtestMinified
+        create("minifiedDebug") {
+            initWith(getByName("debug"))
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "proguard-minified-debug-rules.pro",
+            )
+            testProguardFiles("proguard-test-rules.pro")
+            matchingFallbacks += "debug"
+        }
     }
+    if (providers.gradleProperty("testMinified").isPresent) testBuildType = "minifiedDebug"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

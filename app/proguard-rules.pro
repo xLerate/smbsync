@@ -1,12 +1,13 @@
 # Add project specific ProGuard rules here.
 
-# smbj (research.md R1): reflective packet/event handling, mbassador event bus, Bouncy Castle crypto
+# smbj (research.md R1): reflective packet/event handling and the mbassador event bus (@Handler methods)
 -keep class com.hierynomus.** { *; }
 -dontwarn com.hierynomus.**
 -keep class net.engio.mbassy.** { *; }
 -dontwarn net.engio.mbassy.**
--keep class org.bouncycastle.** { *; }
+# smbj calls Bouncy Castle's lightweight crypto API directly (no reflection), so R8 traces what it needs.
 -dontwarn org.bouncycastle.**
+# slf4j has no binding in the app; the optional org.slf4j.impl classes are absent.
 -dontwarn org.slf4j.**
 -dontwarn javax.el.**
 
