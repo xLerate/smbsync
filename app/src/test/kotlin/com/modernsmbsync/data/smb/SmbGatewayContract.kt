@@ -124,6 +124,7 @@ abstract class SmbGatewayContract {
         assertTrue("read ${stream.read} of ${stream.total}", stream.read < stream.total)
     }
 
+    /** Slow stream (64 KiB per 5 ms) so cancellation lands mid-transfer for fake and real gateways. */
     private class EndlessStream(val total: Long) : InputStream() {
         @Volatile var read = 0L
 
@@ -131,9 +132,18 @@ abstract class SmbGatewayContract {
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             if (read >= total) return -1
-            val n = minOf(len.toLong(), total - read).toInt()
+            try {
+                Thread.sleep(5)
+            } catch (e: InterruptedException) {
+                throw java.io.InterruptedIOException(e.message)
+            }
+            val n = minOf(len.toLong(), CHUNK, total - read).toInt()
             read += n
             return n
+        }
+
+        private companion object {
+            const val CHUNK = 64L * 1024
         }
     }
 }

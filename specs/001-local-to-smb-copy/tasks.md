@@ -266,7 +266,7 @@ monitor, Room and DI.
   | anything else | UNKNOWN |
 
   Assert the user-facing messages (SC-010 wording, string resources in app/src/main/res/values/strings.xml).
-- [ ] T029 Write the abstract contract app/src/test/kotlin/com/modernsmbsync/data/smb/SmbGatewayContract.kt for the behavior shared by fake and real (contracts/repository-interfaces.md › SmbGateway):
+- [X] T029 Write the abstract contract app/src/test/kotlin/com/modernsmbsync/data/smb/SmbGatewayContract.kt for the behavior shared by fake and real (contracts/repository-interfaces.md › SmbGateway):
   - `listFolders` returns directories only, excluding `.`/`..`/hidden/system.
   - `listTree` is recursive.
   - `ensureDirectories` creates nested paths idempotently.
@@ -275,7 +275,7 @@ monitor, Room and DI.
   - `rename` returns `TARGET_EXISTS` instead of overwriting.
   - `delete`.
   - Cancelling `upload` stops it within one buffer.
-- [ ] T030 [P] Create app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeSmbGateway.kt (in-memory tree, case-insensitive lookups, injectable failures per path and per call: `failNext(path, SmbErrorType)`, `goOffline()`, `diskFullAfterBytes(n)`) and app/src/test/kotlin/com/modernsmbsync/data/smb/FakeSmbGatewayTest.kt extending T029. Green.
+- [X] T030 [P] Create app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeSmbGateway.kt (in-memory tree, case-insensitive lookups, injectable failures per path and per call: `failNext(path, SmbErrorType)`, `goOffline()`, `diskFullAfterBytes(n)`) and app/src/test/kotlin/com/modernsmbsync/data/smb/FakeSmbGatewayTest.kt extending T029. Green. *(Done as: SmbGateway.kt (T033 file) created here so the contract compiles; fake adds `goOnline()`.)*
 - [ ] T031 Create the Testcontainers helper app/src/test/kotlin/com/modernsmbsync/integration/samba/SambaContainer.kt: `ImageFromDockerfile` from the `samba.dockerfile.dir` property, exposes 445. Depends on T009, T010.
 - [ ] T032 Write app/src/test/kotlin/com/modernsmbsync/integration/samba/SmbjGatewaySambaTest.kt extending T029 with the Samba-only cases, then observe them fail:
   - `testConnection` returns within 10 s for a wrong password (AUTHENTICATION_FAILED), share `nope` (SHARE_NOT_FOUND), host `10.255.255.1` (NETWORK_UNREACHABLE or TIMEOUT) and a stopped container.
