@@ -7,7 +7,7 @@ class CollisionResolverTest {
     @Test
     fun firstClaimantInSortedOrderKeepsTheSanitizedName() {
         assertEquals(
-            mapOf("a:b.txt" to "a_b.txt", "a?b.txt" to "a_b_1.txt", "a*b.txt" to "a_b_2.txt", "b.txt" to "b.txt"),
+            mapOf("a*b.txt" to "a_b.txt", "a:b.txt" to "a_b_1.txt", "a?b.txt" to "a_b_2.txt", "b.txt" to "b.txt"),
             CollisionResolver.resolve(listOf("b.txt", "a?b.txt", "a:b.txt", "a*b.txt")),
         )
     }

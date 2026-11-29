@@ -511,42 +511,42 @@ device.
 
 ### Tests for the domain building blocks (write first, observe FAIL) ⚠️
 
-- [ ] T062 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/naming/FileNameSanitizerTest.kt (copy the `sanitizeFilename` cases from T014 and delete them there). Cases (research.md R9 verbatim):
+- [X] T062 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/naming/FileNameSanitizerTest.kt (copy the `sanitizeFilename` cases from T014 and delete them there). Cases (research.md R9 verbatim):
   - "replace `\ / : * ? " < > |` and control chars (0x00–0x1F) with `_`".
   - "trim trailing dots and spaces".
   - "prefix Windows reserved base names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`) with `_`".
   - "truncate a component to 255 UTF-16 code units keeping the extension".
   - Unicode names stay unchanged.
-- [ ] T063 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/naming/CollisionResolverTest.kt:
+- [X] T063 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/naming/CollisionResolverTest.kt: *(Done as: names that need no change are claimed first, so a clean name is never renamed for a sanitized one; the rest follow in sorted order.)*
   - Entries are processed in sorted original-name order.
   - The first claimant keeps the sanitized name; later ones get `_1`, `_2` before the extension.
   - A suffix already claimed in the directory is skipped, compared case-insensitively.
   - Directory names are handled the same way.
   - A source name ending in `.smbsync.part` gets an appended `_` (`x.smbsync.part_`).
   - Two runs over the same input give the identical mapping (FR-036).
-- [ ] T064 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/retry/RetryPolicyTest.kt (seeded `Random`):
+- [X] T064 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/retry/RetryPolicyTest.kt (seeded `Random`): *(Done as: `UNKNOWN` also counts as transient, bounded by the 5-attempt limit.)*
   - Base delays 1 s, 2 s, 4 s, 8 s, 16 s, then 30 s capped.
   - Jitter stays within ±20% and the result never exceeds `maxDelayMs = 30_000`.
   - `maxAttemptsPerFile == 5`.
   - `isTransient` is true for TIMEOUT, NETWORK_UNREACHABLE, `SocketTimeoutException`, `ConnectException` and `TransportException`, and false for ACCESS_DENIED, AUTHENTICATION_FAILED, PATH_NOT_FOUND and DISK_FULL (research.md R5).
-- [ ] T065 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/db/OperationRepositoryContract.kt plus RoomOperationRepositoryTest.kt and FakeOperationRepositoryTest.kt:
+- [X] T065 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/db/OperationRepositoryContract.kt plus RoomOperationRepositoryTest.kt and FakeOperationRepositoryTest.kt: *(Done as: Room and fake subclasses live in RoomRepositoriesTest.kt and FakeRepositoriesTest.kt.)*
   - `start` → `latest()` emits RUNNING.
   - `updateCounters` and `finish` persist the counters and status.
   - `markRunningAsInterrupted(now)` turns every RUNNING row into INTERRUPTED with `finishedAtEpochMs = now` and returns those rows.
   - `recent(limit)` is ordered newest first.
   - `pruneKeepingLatest(20)` deletes older operations, and their log rows cascade.
-- [ ] T066 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/db/LogRepositoryContract.kt plus RoomLogRepositoryTest.kt and FakeLogRepositoryTest.kt:
+- [X] T066 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/db/LogRepositoryContract.kt plus RoomLogRepositoryTest.kt and FakeLogRepositoryTest.kt: *(Done as: export line `<time> <SEVERITY> <ACTION> <path or -> - <message>`.)*
   - `entries(opId, severities)` returns only the requested severities, ascending by timestamp.
   - `export` writes exactly one line per entry in the format `2026-11-29T10:15:02Z INFO COPIED Photos/a.jpg - Copied (2.1 MB)` (ISO-8601 UTC, severity, action, path or `-`, message).
-- [ ] T067 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/OperationLoggerTest.kt (FakeLogRepository, test dispatcher, FakeClock):
+- [X] T067 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/OperationLoggerTest.kt (FakeLogRepository, test dispatcher, FakeClock):
   - Batches up to 100 entries or 1 s of virtual time.
   - `flush()` writes the remainder.
   - Entries logged during cancellation are still written (`NonCancellable` finalization).
-- [ ] T068 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/RemoteScannerTest.kt (FakeSmbGateway):
+- [X] T068 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/RemoteScannerTest.kt (FakeSmbGateway):
   - Every `*.smbsync.part` in the target tree is deleted, with one INFO `PART_FILE_REMOVED` each (FR-035).
   - The returned index contains every other file path and is case-insensitive.
   - A missing target folder gives an empty index.
-- [ ] T069 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/TransferPlannerTest.kt:
+- [X] T069 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/TransferPlannerTest.kt:
   - Sanitizer and resolver are applied per directory level.
   - `remoteRelativePath` is correct for nested folders (FR-016).
   - Every changed name sets `renamed = true` and logs a WARNING `RENAMED` "original → final".
@@ -608,22 +608,22 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
 
 ### Implementation of the domain and data layers
 
-- [ ] T078 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/naming/FileNameSanitizer.kt and CollisionResolver.kt as pure Kotlin. Make T062 and T063 green.
-- [ ] T079 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/retry/RetryPolicy.kt with the signature from contracts/service-interfaces.md (`maxAttemptsPerFile = 5`, `initialDelayMs = 1_000`, `maxDelayMs = 30_000`, `jitterRatio = 0.2`, injected `Random`). Make T064 green.
-- [ ] T080 [US4] Redefine Room schema v1 per data-model.md:
+- [X] T078 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/naming/FileNameSanitizer.kt and CollisionResolver.kt as pure Kotlin. Make T062 and T063 green.
+- [X] T079 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/retry/RetryPolicy.kt with the signature from contracts/service-interfaces.md (`maxAttemptsPerFile = 5`, `initialDelayMs = 1_000`, `maxDelayMs = 30_000`, `jitterRatio = 0.2`, injected `Random`). Make T064 green.
+- [X] T080 [US4] Redefine Room schema v1 per data-model.md: *(Done as: log column `reason` renamed to `message`; the characterization test became OperationLogDaoTest.kt with a cascade case.)*
   - Add app/src/main/kotlin/com/modernsmbsync/data/db/CopyOperationEntity.kt (table `copy_operations`, PK `id`, `status` TEXT) and CopyOperationDao.kt.
   - Update OperationLogEntity.kt: table `operation_logs`, column `action`, a FK `operation_id` → `copy_operations.id` with `ON DELETE CASCADE`, and indexes `(operation_id, severity)` and `timestamp`.
   - Set `AppDatabase` version 1 with `exportSchema = true`, committing app/schemas/com.modernsmbsync.data.db.AppDatabase/1.json.
   - Do NOT use `fallbackToDestructiveMigration`.
   - Update T016 to the new columns, so it becomes OperationLogDaoTest.kt.
   - Debug installs must be cleared once (plan Complexity Tracking).
-- [ ] T081 [US4] Implement the operation and log repositories:
+- [X] T081 [US4] Implement the operation and log repositories: *(Done as: shared `toExportLine()` in data/db/LogLineFormat.kt.)*
   - app/src/main/kotlin/com/modernsmbsync/data/db/OperationRepository.kt, RoomOperationRepository.kt, LogRepository.kt and RoomLogRepository.kt.
   - Fakes app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeOperationRepository.kt and FakeLogRepository.kt.
   - Make T065 and T066 green.
   - Depends on T080.
-- [ ] T082 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/OperationLogger.kt (batching 100 entries / 1 s, `flush()` inside `withContext(NonCancellable)`). Make T067 green.
-- [ ] T083 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/RemoteScanner.kt and TransferPlanner.kt. Make T068 and T069 green. Depends on T078, T082.
+- [X] T082 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/OperationLogger.kt (batching 100 entries / 1 s, `flush()` inside `withContext(NonCancellable)`). Make T067 green. *(Done as: `log()` is non-suspending so it works in cancelled coroutines; the 1 s timer runs on an injected scope.)*
+- [X] T083 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/RemoteScanner.kt and TransferPlanner.kt. Make T068 and T069 green. Depends on T078, T082. *(Done as: `RemoteIndex` lives in RemoteScanner.kt and indexes files only.)*
 - [ ] T084 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/CopyEngine.kt and CopyRequest.kt per contracts/service-interfaces.md behaviors 1–14:
   - Transfer files sequentially, streaming through a single 1 MiB buffer.
   - Wait with `merge(network.isOnline.filter { it }, backoffTimer)`.
