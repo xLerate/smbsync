@@ -28,7 +28,8 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("int", "SMB_TEST_PORT", "445")
+            // Device tests against the README's Samba container: -PsmbTestPort=1445
+            buildConfigField("int", "SMB_TEST_PORT", providers.gradleProperty("smbTestPort").getOrElse("445"))
         }
         release {
             isMinifyEnabled = true
