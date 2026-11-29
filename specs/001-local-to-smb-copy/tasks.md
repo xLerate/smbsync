@@ -148,10 +148,10 @@ monitor, Room and DI.
 
 ### Core seams and test utilities
 
-- [ ] T012 [P] Write app/src/test/kotlin/com/modernsmbsync/core/SystemClockTest.kt (asserts `SystemClock.nowEpochMs()` lies between two `System.currentTimeMillis()` reads), observe it fail, then create:
+- [X] T012 [P] Write app/src/test/kotlin/com/modernsmbsync/core/SystemClockTest.kt (asserts `SystemClock.nowEpochMs()` lies between two `System.currentTimeMillis()` reads), observe it fail, then create:
   - app/src/main/kotlin/com/modernsmbsync/core/Clock.kt: `interface Clock { fun nowEpochMs(): Long }` and `object SystemClock : Clock`.
   - app/src/main/kotlin/com/modernsmbsync/core/AppDispatchers.kt: `data class AppDispatchers(val main: CoroutineDispatcher, val io: CoroutineDispatcher, val default: CoroutineDispatcher)` and `fun defaultAppDispatchers(): AppDispatchers`.
-- [ ] T013 [P] Create the test utilities:
+- [X] T013 [P] Create the test utilities:
   - app/src/test/kotlin/com/modernsmbsync/testutil/MainDispatcherRule.kt: a JUnit4 `TestWatcher` that calls `Dispatchers.setMain(StandardTestDispatcher())` and `resetMain()`.
   - app/src/test/kotlin/com/modernsmbsync/testutil/TestAppDispatchers.kt: `fun testAppDispatchers(dispatcher: TestDispatcher): AppDispatchers`.
   - app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeClock.kt: settable `nowEpochMs` and `advanceBy(ms: Long)`.
