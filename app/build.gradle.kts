@@ -52,6 +52,14 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
+        // Versions are pinned in gradle/libs.versions.toml (research.md R12); upstream releases must not break the build.
+        disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
