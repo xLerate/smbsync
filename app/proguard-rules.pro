@@ -15,12 +15,6 @@
 -keep @androidx.room.Entity class *
 -keep @androidx.room.Dao interface *
 
-# Keep data models (Java records)
--keep class com.modernsmbsync.data.model.** { *; }
-
-# Keep CompletableFuture methods
--keep class java.util.concurrent.CompletableFuture { *; }
-
 # Keep Compose runtime
 -keep class androidx.compose.** { *; }
 -dontwarn androidx.compose.**

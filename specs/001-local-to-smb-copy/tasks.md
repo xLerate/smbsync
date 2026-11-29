@@ -329,12 +329,13 @@ monitor, Room and DI.
   - Only the existing screens are wired here; stories add theirs.
   - Depends on T036.
   - *(Done as: ViewModels are created via `viewModel { }` factories from container repositories (lint ViewModelConstructorInComposable); the dead Home "View Operation Logs" button was removed because its unregistered `log_viewer` route crashed and logs now need an operationId (T099 rewires logs).)*
-- [ ] T038 Close the Kotlin Migration Gate:
+- [X] T038 Close the Kotlin Migration Gate:
   - Assert `find app/src -name '*.java' | wc -l` prints `0`.
   - Remove `src/main/java` from the source sets in app/build.gradle.kts.
   - Remove the legacy dependencies (jcifs-ng, rxjava, datastore-preferences-rxjava3, gson, security-crypto) from app/build.gradle.kts and gradle/libs.versions.toml.
   - Run `./gradlew spotlessCheck lintDebug testDebugUnitTest sambaTest assembleDebug`: all green.
   - Depends on all previous Phase 2 tasks.
+  - *(Done as: also migrated the 4 ViewModels from LiveData to StateFlow (`collectAsStateWithLifecycle`) so `compose-runtime-livedata` could be removed; dropped stale ProGuard rules for the deleted Java models and CompletableFuture; assembleRelease (R8) green too.)*
 
 **Checkpoint**: Zero Java and Kotlin Migration Gate passed. The app runs with the existing
 screens on Kotlin, coroutines and smbj. User stories can start.

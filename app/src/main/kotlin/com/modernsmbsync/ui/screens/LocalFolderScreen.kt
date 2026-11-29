@@ -32,10 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.modernsmbsync.viewmodel.LocalFolderViewModel
 import kotlin.math.log
@@ -44,7 +44,7 @@ import kotlin.math.pow
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocalFolderScreen(navController: NavController, viewModel: LocalFolderViewModel) {
-    val uiState by viewModel.uiState.observeAsState(LocalFolderViewModel.UiState())
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),

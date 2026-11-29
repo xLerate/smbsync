@@ -1,7 +1,5 @@
 package com.modernsmbsync.viewmodel
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.modernsmbsync.data.credentials.CredentialRepository
@@ -11,6 +9,9 @@ import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -29,8 +30,8 @@ class RemoteFolderViewModel(
         val errorMessage: String? = null,
     )
 
-    private val _uiState = MutableLiveData(UiState())
-    val uiState: LiveData<UiState> = _uiState
+    private val _uiState = MutableStateFlow(UiState())
+    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private val pathStack = mutableListOf<String>()
 
@@ -39,12 +40,12 @@ class RemoteFolderViewModel(
     }
 
     fun navigateToFolder(folderName: String) {
-        val newPath = if (_uiState.value?.currentPath.isNullOrEmpty()) {
+        val newPath = if (_uiState.value.currentPath.isEmpty()) {
             folderName
         } else {
-            "${_uiState.value?.currentPath}/$folderName"
+            "${_uiState.value.currentPath}/$folderName"
         }
-        pathStack.add(_uiState.value?.currentPath ?: "")
+        pathStack.add(_uiState.value.currentPath)
         loadFolder(newPath)
     }
 
@@ -57,23 +58,23 @@ class RemoteFolderViewModel(
 
     private fun loadFolder(path: String) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value?.copy(isLoading = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
 
             try {
                 when (val result = listFolders(path)) {
-                    is SmbResult.Ok -> _uiState.value = _uiState.value?.copy(
+                    is SmbResult.Ok -> _uiState.value = _uiState.value.copy(
                         currentPath = path,
                         items = result.value.map { BrowseItem(it.name, isDirectory = true) },
                         isLoading = false,
                     )
 
-                    is SmbResult.Err -> _uiState.value = _uiState.value?.copy(
+                    is SmbResult.Err -> _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         errorMessage = result.message,
                     )
                 }
             } catch (e: Exception) {
-                _uiState.value = _uiState.value?.copy(
+                _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = e.message,
                 )
@@ -92,6 +93,6 @@ class RemoteFolderViewModel(
     }
 
     fun selectFolder(onSelected: (String) -> Unit) {
-        _uiState.value?.currentPath?.let { onSelected(it) }
+        onSelected(_uiState.value.currentPath)
     }
 }

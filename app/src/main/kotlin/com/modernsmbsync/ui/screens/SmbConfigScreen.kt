@@ -40,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,20 +49,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.modernsmbsync.viewmodel.SmbConfigViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmbConfigScreen(navController: NavController, viewModel: SmbConfigViewModel) {
-    val server by viewModel.server.observeAsState("")
-    val share by viewModel.share.observeAsState("")
-    val username by viewModel.username.observeAsState("")
-    val password by viewModel.password.observeAsState("")
-    val domain by viewModel.domain.observeAsState("")
-    val isLoading by viewModel.isLoading.observeAsState(false)
-    val errorMessage by viewModel.errorMessage.observeAsState()
-    val connectionState by viewModel.connectionState.observeAsState(SmbConfigViewModel.ConnectionState.UNTESTED)
+    val server by viewModel.server.collectAsStateWithLifecycle()
+    val share by viewModel.share.collectAsStateWithLifecycle()
+    val username by viewModel.username.collectAsStateWithLifecycle()
+    val password by viewModel.password.collectAsStateWithLifecycle()
+    val domain by viewModel.domain.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val connectionState by viewModel.connectionState.collectAsStateWithLifecycle()
 
     var showPassword by remember { mutableStateOf(false) }
 

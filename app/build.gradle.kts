@@ -69,7 +69,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.directories.addAll(listOf("src/main/java", "src/main/kotlin"))
+            kotlin.directories.add("src/main/kotlin")
         }
         getByName("test") {
             kotlin.directories.add("src/sharedTest/kotlin")
@@ -200,14 +200,6 @@ dependencies {
     implementation(libs.smbj)
     // Pinned above smbj's transitive 1.85.2 for security fixes.
     implementation(libs.bouncycastle.prov)
-
-    // Legacy: removed in Phase 2 (smbj + bcprov-jdk18on are added there, together with removing jcifs-ng)
-    implementation(libs.jcifs.ng)
-    implementation(libs.rxjava)
-    implementation(libs.datastore.preferences.rxjava3)
-    implementation(libs.gson)
-    implementation(libs.security.crypto)
-    implementation(libs.compose.runtime.livedata)
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -1,12 +1,13 @@
 package com.modernsmbsync.viewmodel
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.modernsmbsync.data.settings.SettingsRepository
 import com.modernsmbsync.domain.model.LocalFolder
 import com.modernsmbsync.domain.model.SmbConnection
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -18,8 +19,8 @@ class HomeViewModel(private val settingsRepository: SettingsRepository) : ViewMo
         val isConfigured: Boolean = false,
     )
 
-    private val _uiState = MutableLiveData(UiState())
-    val uiState: LiveData<UiState> = _uiState
+    private val _uiState = MutableStateFlow(UiState())
+    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     fun loadConfiguration() {
         viewModelScope.launch {
