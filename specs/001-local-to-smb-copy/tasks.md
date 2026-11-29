@@ -105,7 +105,7 @@ R11. The existing Java code must still compile at the end of this phase.
   - A verify rule requiring minimum 80% line coverage for classes in `com.modernsmbsync.domain.*` and `com.modernsmbsync.data.smb.*`.
   - Depends on T004.
 - [X] T008 [P] Configure Android Lint in app/build.gradle.kts (`lint { warningsAsErrors = true; abortOnError = true; baseline = file("lint-baseline.xml") }`) and generate app/lint-baseline.xml with `./gradlew updateLintBaseline`. Depends on T004.
-- [ ] T009 [P] Create the Samba test image (research.md R11):
+- [X] T009 [P] Create the Samba test image (research.md R11):
   - Files: testing/samba/Dockerfile, testing/samba/smb.conf, testing/samba/smb1-only.conf.
   - Image: Alpine + samba; user `smbtest` / password `smbtest-pass` (test-only).
   - smb.conf: `server min protocol = SMB2_02`.
