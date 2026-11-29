@@ -27,8 +27,11 @@ class SmbjGateway(
     private val endpoint: SmbEndpointConfig,
     private val errorMapper: SmbErrorMapper,
     private val dispatchers: AppDispatchers,
-    private val config: SmbConfig = defaultConfig(),
+    configFactory: () -> SmbConfig = ::defaultConfig,
 ) : SmbGateway {
+    // Built on first connect (an IO thread): SmbConfig.builder() triggers slf4j's classpath scan.
+    private val config by lazy(configFactory)
+
     override suspend fun testConnection(connection: SmbConnection, credential: SmbCredential): ConnectionTestResult =
         try {
             withTimeout(TEST_CONNECTION_TIMEOUT_MS) {

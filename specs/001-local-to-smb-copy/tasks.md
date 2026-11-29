@@ -312,7 +312,7 @@ monitor, Room and DI.
 
 ### DI, navigation shell and gate closure
 
-- [ ] T036 Create the app shell:
+- [X] T036 Create the app shell: *(Done as: `appcompat` was already gone; `MainActivity.container` exposes the container it uses for the override test; the StrictMode test awaits delivery because main-thread violations are reported after the looper message. `SmbjGateway` builds `SmbConfig` lazily, because `SmbConfig.builder()` triggers an slf4j classpath scan (disk reads) that StrictMode flagged at startup; startup now logs 0 violations.)*
   - app/src/main/kotlin/com/modernsmbsync/AppContainer.kt: manual DI holding `AppDispatchers`, `Clock`, `SettingsRepository`, `CredentialRepository`, `SmbGateway`, `NetworkMonitor`, `AppDatabase`; plain constructor injection, no Hilt.
   - app/src/main/kotlin/com/modernsmbsync/ModernSmbSyncApp.kt: an `Application` creating `AppContainer`, registered via `android:name=".ModernSmbSyncApp"` in AndroidManifest.xml.
   - **Test override** (used by T088 and other device tests): `ModernSmbSyncApp.container` is a `lateinit var` with a `@VisibleForTesting` setter. `AppContainer` takes its dependencies as constructor parameters with real defaults, plus a `copyEngineFactory: (AppContainer) -> CopyEngine` added in US4 (T090). A device test builds `AppContainer(context, smbGateway = FakeSmbGateway(), …)` using the shared fakes in app/src/sharedTest/kotlin/com/modernsmbsync/fakes/ and assigns it to the app via `ApplicationProvider.getApplicationContext<ModernSmbSyncApp>()` before launching the activity or service. Write app/src/androidTest/kotlin/com/modernsmbsync/AppContainerOverrideTest.kt first: an assigned container is the one `MainActivity` uses.

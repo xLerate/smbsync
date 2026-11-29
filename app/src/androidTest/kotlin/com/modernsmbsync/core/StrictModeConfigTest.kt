@@ -10,30 +10,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 28)
 class StrictModeConfigTest {
     @Test
     fun diskWriteOnMainThreadIsReported() {
-        val violations = CopyOnWriteArrayList<Violation>()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val file = File(instrumentation.targetContext.cacheDir, "strictmode-probe")
+        val reported = CountDownLatch(1)
+        lateinit var previousThread: StrictMode.ThreadPolicy
+        lateinit var previousVm: StrictMode.VmPolicy
 
         instrumentation.runOnMainSync {
-            val previousThread = StrictMode.getThreadPolicy()
-            val previousVm = StrictMode.getVmPolicy()
-            try {
-                StrictModeConfig.install { violations += it }
-                file.writeText("probe")
-            } finally {
-                StrictMode.setThreadPolicy(previousThread)
-                StrictMode.setVmPolicy(previousVm)
+            previousThread = StrictMode.getThreadPolicy()
+            previousVm = StrictMode.getVmPolicy()
+            StrictModeConfig.install { violation: Violation ->
+                if (violation is DiskWriteViolation) reported.countDown()
             }
+            file.writeText("probe")
+        }
+        // Main-thread violations are delivered after the current looper message completes.
+        val delivered = reported.await(5, TimeUnit.SECONDS)
+        instrumentation.runOnMainSync {
+            StrictMode.setThreadPolicy(previousThread)
+            StrictMode.setVmPolicy(previousVm)
         }
         file.delete()
 
-        assertTrue("$violations", violations.any { it is DiskWriteViolation })
+        assertTrue(delivered)
     }
 }
