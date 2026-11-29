@@ -1,7 +1,7 @@
 package com.modernsmbsync.repository;
 
 import android.content.Context;
-import com.modernsmbsync.data.model.SmbConnection;
+import com.modernsmbsync.domain.model.SmbConnection;
 import com.modernsmbsync.data.remote.SmbClient;
 import java.io.InputStream;
 import java.util.List;
@@ -26,14 +26,14 @@ public class SmbRepositoryImpl implements SmbRepository {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 SmbClient client = new SmbClient(
-                    connection.server(),
-                    connection.share(),
-                    connection.username(),
+                    connection.getHost(),
+                    connection.getShare(),
+                    connection.getUsername(),
                     password,
-                    connection.domain()
+                    connection.getDomain()
                 );
                 
-                boolean success = client.testConnection(connection.server(), connection.share());
+                boolean success = client.testConnection(connection.getHost(), connection.getShare());
                 return new TestResult(success, success ? "Connection successful" : "Connection failed");
                 
             } catch (SmbClient.SmbConnectionException e) {
@@ -54,8 +54,8 @@ public class SmbRepositoryImpl implements SmbRepository {
             try {
                 ensureClient(connection, password);
                 List<SmbClient.FolderInfo> folders = smbClient.listFolders(
-                    connection.server(), 
-                    connection.share(), 
+                    connection.getHost(), 
+                    connection.getShare(), 
                     remotePath != null ? remotePath : "/"
                 );
                 
@@ -79,7 +79,7 @@ public class SmbRepositoryImpl implements SmbRepository {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 ensureClient(connection, password);
-                return smbClient.fileExists(connection.server(), connection.share(), remotePath);
+                return smbClient.fileExists(connection.getHost(), connection.getShare(), remotePath);
             } catch (Exception e) {
                 throw new RuntimeException("Failed to check file existence: " + e.getMessage(), e);
             }
@@ -95,7 +95,7 @@ public class SmbRepositoryImpl implements SmbRepository {
         return CompletableFuture.runAsync(() -> {
             try {
                 ensureClient(connection, password);
-                smbClient.createFolder(connection.server(), connection.share(), remotePath);
+                smbClient.createFolder(connection.getHost(), connection.getShare(), remotePath);
             } catch (Exception e) {
                 throw new RuntimeException("Failed to create directory: " + e.getMessage(), e);
             }
@@ -116,7 +116,7 @@ public class SmbRepositoryImpl implements SmbRepository {
                 ensureClient(connection, password);
                 
                 // Create output stream for remote file
-                try (var outputStream = smbClient.createFile(connection.server(), connection.share(), remotePath)) {
+                try (var outputStream = smbClient.createFile(connection.getHost(), connection.getShare(), remotePath)) {
                     byte[] buffer = new byte[8192];
                     long totalBytesRead = 0;
                     int bytesRead;
@@ -143,11 +143,11 @@ public class SmbRepositoryImpl implements SmbRepository {
     private void ensureClient(SmbConnection connection, String password) throws Exception {
         if (smbClient == null) {
             smbClient = new SmbClient(
-                connection.server(),
-                connection.share(),
-                connection.username(),
+                connection.getHost(),
+                connection.getShare(),
+                connection.getUsername(),
                 password,
-                connection.domain()
+                connection.getDomain()
             );
         }
     }

@@ -43,8 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.modernsmbsync.ui.navigation.AppNavigation
 import com.modernsmbsync.viewmodel.HomeViewModel
-import kotlin.math.log
-import kotlin.math.pow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,11 +86,9 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
             ConfigurationCard(
                 title = "Local Folder",
                 icon = Icons.Filled.Folder,
-                value = uiState.localFolder?.displayPath() ?: "Not selected",
-                details = uiState.localFolder?.let { folder ->
-                    "${folder.fileCount()} files, ${formatBytes(folder.totalSizeBytes())}"
-                },
-                isConfigured = uiState.localFolder?.let { !it.uri().isEmpty() } ?: false,
+                value = uiState.localFolder?.displayPath ?: "Not selected",
+                details = null,
+                isConfigured = uiState.localFolder != null,
                 onClick = { navController.navigate(AppNavigation.ROUTE_LOCAL_FOLDER) },
             )
 
@@ -100,9 +96,9 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
                 title = "SMB Connection",
                 icon = Icons.Filled.Cloud,
                 value = uiState.smbConnection?.let {
-                    "smb://${it.server()}/${it.share()}"
+                    "smb://${it.host}/${it.share}"
                 } ?: "Not configured",
-                details = uiState.smbConnection?.remotePath()?.let {
+                details = uiState.smbConnection?.remotePath?.let {
                     "Remote path: $it"
                 },
                 isConfigured = uiState.smbConnection != null,
@@ -112,11 +108,9 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
             ConfigurationCard(
                 title = "Remote Folder",
                 icon = Icons.Filled.CloudQueue,
-                value = uiState.smbConnection?.remotePath() ?: "Not selected",
-                details = uiState.smbConnection?.let { conn ->
-                    if (conn.remotePath() != null) "Ready to copy" else "Configure SMB connection first"
-                } ?: "Configure SMB connection first",
-                isConfigured = uiState.smbConnection?.remotePath() != null,
+                value = uiState.smbConnection?.remotePath ?: "Not selected",
+                details = if (uiState.smbConnection != null) "Ready to copy" else "Configure SMB connection first",
+                isConfigured = uiState.smbConnection != null,
                 onClick = {
                     if (uiState.smbConnection != null) {
                         navController.navigate(AppNavigation.ROUTE_REMOTE_FOLDER)
@@ -271,11 +265,4 @@ private fun ConfigurationCard(
             )
         }
     }
-}
-
-private fun formatBytes(bytes: Long): String {
-    if (bytes < 1024) return "$bytes B"
-    val exp = (log(bytes.toDouble(), 1024.0)).toInt()
-    val pre = "KMGTPE"[exp - 1]
-    return String.format("%.1f %sB", bytes / 1024.0.pow(exp.toDouble()), pre)
 }

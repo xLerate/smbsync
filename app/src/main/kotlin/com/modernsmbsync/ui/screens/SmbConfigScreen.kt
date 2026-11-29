@@ -51,7 +51,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.modernsmbsync.data.model.SmbConnection
 import com.modernsmbsync.viewmodel.SmbConfigViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,7 +63,7 @@ fun SmbConfigScreen(navController: NavController, viewModel: SmbConfigViewModel)
     val domain by viewModel.domain.observeAsState("")
     val isLoading by viewModel.isLoading.observeAsState(false)
     val errorMessage by viewModel.errorMessage.observeAsState()
-    val connectionState by viewModel.connectionState.observeAsState(SmbConnection.ConnectionState.UNTESTED)
+    val connectionState by viewModel.connectionState.observeAsState(SmbConfigViewModel.ConnectionState.UNTESTED)
 
     var showPassword by remember { mutableStateOf(false) }
 
@@ -197,14 +196,14 @@ fun SmbConfigScreen(navController: NavController, viewModel: SmbConfigViewModel)
                 }
             }
 
-            if (connectionState != SmbConnection.ConnectionState.UNTESTED) {
+            if (connectionState != SmbConfigViewModel.ConnectionState.UNTESTED) {
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = when (connectionState) {
-                            SmbConnection.ConnectionState.CONNECTED ->
+                            SmbConfigViewModel.ConnectionState.CONNECTED ->
                                 MaterialTheme.colorScheme.primaryContainer
 
-                            SmbConnection.ConnectionState.FAILED ->
+                            SmbConfigViewModel.ConnectionState.FAILED ->
                                 MaterialTheme.colorScheme.errorContainer
 
                             else -> MaterialTheme.colorScheme.surfaceVariant
@@ -220,16 +219,16 @@ fun SmbConfigScreen(navController: NavController, viewModel: SmbConfigViewModel)
                     ) {
                         Icon(
                             imageVector = when (connectionState) {
-                                SmbConnection.ConnectionState.CONNECTED -> Icons.Filled.CheckCircle
-                                SmbConnection.ConnectionState.FAILED -> Icons.Filled.Error
+                                SmbConfigViewModel.ConnectionState.CONNECTED -> Icons.Filled.CheckCircle
+                                SmbConfigViewModel.ConnectionState.FAILED -> Icons.Filled.Error
                                 else -> Icons.Filled.Info
                             },
                             contentDescription = null,
                             tint = when (connectionState) {
-                                SmbConnection.ConnectionState.CONNECTED ->
+                                SmbConfigViewModel.ConnectionState.CONNECTED ->
                                     MaterialTheme.colorScheme.primary
 
-                                SmbConnection.ConnectionState.FAILED ->
+                                SmbConfigViewModel.ConnectionState.FAILED ->
                                     MaterialTheme.colorScheme.onErrorContainer
 
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -237,8 +236,8 @@ fun SmbConfigScreen(navController: NavController, viewModel: SmbConfigViewModel)
                         )
                         Text(
                             text = when (connectionState) {
-                                SmbConnection.ConnectionState.CONNECTED -> "Connection successful!"
-                                SmbConnection.ConnectionState.FAILED -> "Connection failed"
+                                SmbConfigViewModel.ConnectionState.CONNECTED -> "Connection successful!"
+                                SmbConfigViewModel.ConnectionState.FAILED -> "Connection failed"
                                 else -> "Connection not tested"
                             },
                             style = MaterialTheme.typography.bodyMedium,
@@ -247,7 +246,7 @@ fun SmbConfigScreen(navController: NavController, viewModel: SmbConfigViewModel)
                 }
             }
 
-            if (connectionState == SmbConnection.ConnectionState.CONNECTED) {
+            if (connectionState == SmbConfigViewModel.ConnectionState.CONNECTED) {
                 Button(
                     onClick = {
                         viewModel.saveConfiguration()

@@ -4,8 +4,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.modernsmbsync.data.model.LocalFolder
-import com.modernsmbsync.data.model.SmbConnection
+import com.modernsmbsync.domain.model.LocalFolder
+import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.repository.ConfigRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

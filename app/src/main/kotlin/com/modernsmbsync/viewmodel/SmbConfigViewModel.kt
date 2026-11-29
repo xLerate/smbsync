@@ -4,7 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.modernsmbsync.data.model.SmbConnection
+import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.repository.ConfigRepository
 import com.modernsmbsync.repository.SmbRepository
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 
 class SmbConfigViewModel(private val configRepository: ConfigRepository, private val smbRepository: SmbRepository) :
     ViewModel() {
+
+    enum class ConnectionState { UNTESTED, TESTING, CONNECTED, FAILED }
 
     private val _server = MutableLiveData("")
     val server: LiveData<String> = _server
@@ -35,8 +37,8 @@ class SmbConfigViewModel(private val configRepository: ConfigRepository, private
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> = _errorMessage
 
-    private val _connectionState = MutableLiveData(SmbConnection.ConnectionState.UNTESTED)
-    val connectionState: LiveData<SmbConnection.ConnectionState> = _connectionState
+    private val _connectionState = MutableLiveData(ConnectionState.UNTESTED)
+    val connectionState: LiveData<ConnectionState> = _connectionState
 
     fun updateServer(value: String) {
         _server.value = value
@@ -65,13 +67,11 @@ class SmbConfigViewModel(private val configRepository: ConfigRepository, private
 
             try {
                 val connection = SmbConnection(
-                    _server.value ?: "",
-                    _share.value ?: "",
-                    _username.value ?: "",
-                    _domain.value ?: "",
-                    "",
-                    SmbConnection.ConnectionState.UNTESTED,
-                    null,
+                    host = _server.value ?: "",
+                    share = _share.value ?: "",
+                    domain = _domain.value ?: "",
+                    username = _username.value ?: "",
+                    remotePath = "",
                 )
 
                 val result = withContext(Dispatchers.IO) {
@@ -79,16 +79,16 @@ class SmbConfigViewModel(private val configRepository: ConfigRepository, private
                 }
 
                 _connectionState.value = if (result.success()) {
-                    SmbConnection.ConnectionState.CONNECTED
+                    ConnectionState.CONNECTED
                 } else {
-                    SmbConnection.ConnectionState.FAILED
+                    ConnectionState.FAILED
                 }
                 if (!result.success()) {
                     _errorMessage.value = result.message()
                 }
             } catch (e: Exception) {
                 _errorMessage.value = e.message
-                _connectionState.value = SmbConnection.ConnectionState.FAILED
+                _connectionState.value = ConnectionState.FAILED
             } finally {
                 _isLoading.value = false
             }
@@ -102,13 +102,11 @@ class SmbConfigViewModel(private val configRepository: ConfigRepository, private
 
             try {
                 val connection = SmbConnection(
-                    _server.value ?: "",
-                    _share.value ?: "",
-                    _username.value ?: "",
-                    _domain.value ?: "",
-                    "",
-                    _connectionState.value ?: SmbConnection.ConnectionState.UNTESTED,
-                    null,
+                    host = _server.value ?: "",
+                    share = _share.value ?: "",
+                    domain = _domain.value ?: "",
+                    username = _username.value ?: "",
+                    remotePath = "",
                 )
 
                 withContext(Dispatchers.IO) {
@@ -136,12 +134,11 @@ class SmbConfigViewModel(private val configRepository: ConfigRepository, private
                 }
 
                 connection?.let {
-                    _server.value = it.server()
-                    _share.value = it.share()
-                    _username.value = it.username()
+                    _server.value = it.host
+                    _share.value = it.share
+                    _username.value = it.username
                     _password.value = storedPassword ?: ""
-                    _domain.value = it.domain() ?: ""
-                    _connectionState.value = it.connectionState()
+                    _domain.value = it.domain
                 }
             } catch (e: Exception) {
                 _errorMessage.value = e.message

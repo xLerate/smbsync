@@ -4,7 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.modernsmbsync.data.model.LocalFolder
+import com.modernsmbsync.domain.model.LocalFolder
 import com.modernsmbsync.repository.ConfigRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,12 +31,7 @@ class LocalFolderViewModel(private val configRepository: ConfigRepository) : Vie
 
             try {
                 _uiState.value?.selectedPath?.let { path ->
-                    val folder = LocalFolder(
-                        path,
-                        path,
-                        0,
-                        0,
-                    )
+                    val folder = LocalFolder(treeUri = path, displayPath = path)
                     withContext(Dispatchers.IO) {
                         configRepository.saveLocalFolder(folder).get()
                     }
@@ -60,7 +55,7 @@ class LocalFolderViewModel(private val configRepository: ConfigRepository) : Vie
                     configRepository.getLocalFolder().get()
                 }
                 _uiState.value = _uiState.value?.copy(
-                    selectedPath = folder?.uri(),
+                    selectedPath = folder?.treeUri,
                     isLoading = false,
                 )
             } catch (e: Exception) {

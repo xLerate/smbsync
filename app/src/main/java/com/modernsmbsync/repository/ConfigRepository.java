@@ -1,7 +1,7 @@
 package com.modernsmbsync.repository;
 
-import com.modernsmbsync.data.model.LocalFolder;
-import com.modernsmbsync.data.model.SmbConnection;
+import com.modernsmbsync.domain.model.LocalFolder;
+import com.modernsmbsync.domain.model.SmbConnection;
 import java.util.concurrent.CompletableFuture;
 
 public interface ConfigRepository {

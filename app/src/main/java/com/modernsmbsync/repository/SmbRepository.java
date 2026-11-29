@@ -1,6 +1,6 @@
 package com.modernsmbsync.repository;
 
-import com.modernsmbsync.data.model.SmbConnection;
+import com.modernsmbsync.domain.model.SmbConnection;
 import java.io.InputStream;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;

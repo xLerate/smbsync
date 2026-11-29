@@ -4,8 +4,8 @@ import android.content.Context;
 import androidx.datastore.preferences.core.Preferences;
 import androidx.datastore.preferences.core.PreferencesKeys;
 import com.modernsmbsync.data.local.datastore.PreferencesManager;
-import com.modernsmbsync.data.model.LocalFolder;
-import com.modernsmbsync.data.model.SmbConnection;
+import com.modernsmbsync.domain.model.LocalFolder;
+import com.modernsmbsync.domain.model.SmbConnection;
 import com.modernsmbsync.util.KeystoreManager;
 import com.google.gson.Gson;
 import java.util.concurrent.CompletableFuture;
@@ -39,7 +39,7 @@ public class ConfigRepositoryImpl implements ConfigRepository {
         return CompletableFuture.supplyAsync(() -> {
             String json = preferencesManager.getString("local_folder").join();
             if (json == null || json.isEmpty()) {
-                return LocalFolder.empty();
+                return null;
             }
             return gson.fromJson(json, LocalFolder.class);
         }, executor);

@@ -206,7 +206,7 @@ monitor, Room and DI.
     - username: "non-blank (guest access out of scope for MVP)".
     - remotePath: "normalized to `a/b/c` (no leading/trailing separators, no `..` segments)".
   - Depends on T015.
-- [ ] T021 Switch the Kotlin UI (app/src/main/kotlin/com/modernsmbsync/viewmodel/*.kt, app/src/main/kotlin/com/modernsmbsync/ui/screens/*.kt) from `com.modernsmbsync.data.model.*` to `com.modernsmbsync.domain.model.*`, keeping the screens' current behavior. Delete app/src/main/java/com/modernsmbsync/data/model/*.java (LocalFolder, SmbConnection, FileItem, CopyOperation, LogSeverity, OperationLog, OperationSummary). Repoint T015 to the Kotlin types and keep it green. Depends on T020, T018.
+- [X] T021 Switch the Kotlin UI (app/src/main/kotlin/com/modernsmbsync/viewmodel/*.kt, app/src/main/kotlin/com/modernsmbsync/ui/screens/*.kt) from `com.modernsmbsync.data.model.*` to `com.modernsmbsync.domain.model.*`, keeping the screens' current behavior. Delete app/src/main/java/com/modernsmbsync/data/model/*.java (LocalFolder, SmbConnection, FileItem, CopyOperation, LogSeverity, OperationLog, OperationSummary). Repoint T015 to the Kotlin types and keep it green. *(Done as: T015 deleted, because its assertions already live in SmbConnectionValidatorTest from T020; the UI-only `ConnectionState` moved into `SmbConfigViewModel`.)* Depends on T020, T018.
 
 ### Utilities, Room and Settings conversion
 

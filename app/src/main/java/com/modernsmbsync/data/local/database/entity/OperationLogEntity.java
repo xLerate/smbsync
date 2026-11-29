@@ -4,9 +4,7 @@ import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
-import com.modernsmbsync.data.model.LogSeverity;
-import com.modernsmbsync.data.model.OperationLog;
-import java.time.Instant;
+import com.modernsmbsync.domain.model.LogSeverity;
 
 @Entity(
     tableName = "operation_logs",
@@ -48,16 +46,5 @@ public class OperationLogEntity {
         this.filePath = filePath;
         this.action = action;
         this.reason = reason;
-    }
-    
-    public OperationLog toDomainModel() {
-        return new OperationLog(
-            operationId,
-            Instant.ofEpochMilli(timestamp),
-            LogSeverity.valueOf(severity),
-            filePath,
-            action,
-            reason
-        );
     }
 }
