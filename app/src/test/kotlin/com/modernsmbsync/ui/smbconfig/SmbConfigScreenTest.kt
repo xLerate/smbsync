@@ -1,14 +1,15 @@
 package com.modernsmbsync.ui.smbconfig
 
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbValidationError.Field
@@ -35,7 +36,13 @@ class SmbConfigScreenTest {
         SmbConfigScreen(state = state, onEvent = { events += it })
     }
 
-    private val isPassword = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+    private fun renderedPassword(): String {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithTag("smb_password").performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+            it(layouts)
+        }
+        return layouts.first().layoutInput.text.text
+    }
 
     @Test
     fun showsAllFields() {
@@ -51,9 +58,9 @@ class SmbConfigScreenTest {
     fun passwordIsMaskedUntilShown() {
         show(valid)
 
-        compose.onNodeWithTag("smb_password").assert(isPassword)
+        assertEquals("••••••", renderedPassword())
         compose.onNodeWithContentDescription("Show password").performClick()
-        compose.onNodeWithTag("smb_password").assert(!isPassword)
+        assertEquals("secret", renderedPassword())
         compose.onNodeWithContentDescription("Hide password").assertExists()
     }
 
@@ -90,7 +97,7 @@ class SmbConfigScreenTest {
     fun successShowsDialectAndBadges() {
         show(valid.copy(test = ConnectionTestState.Success("SMB_3_1_1", signed = true, encrypted = true)))
 
-        compose.onNodeWithText("SMB_3_1_1", substring = true).assertExists()
+        compose.onNodeWithText("Connected (SMB 3.1.1)").assertExists()
         compose.onNodeWithText("Encrypted").assertExists()
         compose.onNodeWithText("Signed").assertExists()
     }
@@ -106,8 +113,8 @@ class SmbConfigScreenTest {
     fun testAndSaveEmitEvents() {
         show(valid)
 
-        compose.onNodeWithText("Test connection").performClick()
-        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Test connection").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performScrollTo().performClick()
 
         assertEquals(listOf(SmbConfigEvent.TestConnection, SmbConfigEvent.Save), events)
     }

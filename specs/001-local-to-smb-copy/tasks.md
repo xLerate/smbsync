@@ -419,14 +419,14 @@ configuration, with the password Keystore-encrypted (FR-004–009, SC-003, SC-01
 
 ### Tests for User Story 2 (write first, observe FAIL) ⚠️
 
-- [ ] T049 [P] [US2] Write app/src/test/kotlin/com/modernsmbsync/ui/smbconfig/SmbConfigViewModelTest.kt (Turbine, FakeSmbGateway, FakeSettingsRepository, FakeCredentialRepository, MainDispatcherRule):
+- [X] T049 [P] [US2] Write app/src/test/kotlin/com/modernsmbsync/ui/smbconfig/SmbConfigViewModelTest.kt (Turbine, FakeSmbGateway, FakeSettingsRepository, FakeCredentialRepository, MainDispatcherRule): *(Done as: the test state is `Failed(type)` only; the screen resolves the message through `SmbErrorType.messageRes()`. FakeSmbGateway gained `password` and `unresponsive`.)*
   - Field edits produce the inline `SmbValidationError`s from `SmbConnectionValidator` (FR-005).
   - Preview equals `\\host\share` (US2 scenario 2).
   - Test Connection emits `Testing` then `Success(dialect, signed, encrypted)` or `Failure(type, message)` for each `SmbErrorType` (FR-009).
   - A gateway that never answers yields `Failure(TIMEOUT)` at exactly 10 s of virtual time (SC-003).
   - Save is enabled when fields are valid. Saving untested shows the warning "Connection was not tested", and saving persists the connection plus the password via `CredentialRepository.savePassword` (US2 scenario 4).
   - Reopening with a stored password shows the `••••••` placeholder, `passwordEdited == false`, and saving keeps the stored password (US2 scenario 6).
-- [ ] T050 [P] [US2] Write the Compose test app/src/test/kotlin/com/modernsmbsync/ui/smbconfig/SmbConfigScreenTest.kt against the stateless `SmbConfigScreen`:
+- [X] T050 [P] [US2] Write the Compose test app/src/test/kotlin/com/modernsmbsync/ui/smbconfig/SmbConfigScreenTest.kt against the stateless `SmbConfigScreen`: *(Done as: the password field is `OutlinedSecureTextField`; masking is asserted on the rendered text layout.)*
   - Fields host, share, domain (optional), username and password are present.
   - The password is masked by default and the show/hide toggle has a content description.
   - Inline error texts are shown.
@@ -435,18 +435,18 @@ configuration, with the password Keystore-encrypted (FR-004–009, SC-003, SC-01
   - The success state shows the dialect and the "Encrypted"/"Signed" badges.
   - The failure state shows the typed message.
   - Save emits `Save`.
-- [ ] T051 [P] [US2] Write app/src/test/kotlin/com/modernsmbsync/security/ConfigRedactionTest.kt using the canary password `CANARY-pw-7f3a` (FR-008, SC-013): no `SmbConfigUiState.toString()`, no `ConnectionTestResult` message, and no string emitted by `SmbConfigViewModel` or `SmbjGateway` errors (wrong password against FakeSmbGateway) contains the canary.
-- [ ] T052 [P] [US2] Write app/src/test/kotlin/com/modernsmbsync/ui/home/HomeViewModelServerTest.kt and add cases to HomeScreenTest.kt: the home screen shows `\\host\share` or "Server not configured" (FR-013).
+- [X] T051 [P] [US2] Write app/src/test/kotlin/com/modernsmbsync/security/ConfigRedactionTest.kt using the canary password `CANARY-pw-7f3a` (FR-008, SC-013): no `SmbConfigUiState.toString()`, no `ConnectionTestResult` message, and no string emitted by `SmbConfigViewModel` or `SmbjGateway` errors (wrong password against FakeSmbGateway) contains the canary.
+- [X] T052 [P] [US2] Write app/src/test/kotlin/com/modernsmbsync/ui/home/HomeViewModelServerTest.kt and add cases to HomeScreenTest.kt: the home screen shows `\\host\share` or "Server not configured" (FR-013).
 
 ### Implementation for User Story 2
 
-- [ ] T053 [US2] Implement the configuration screen in app/src/main/kotlin/com/modernsmbsync/ui/smbconfig/:
+- [X] T053 [US2] Implement the configuration screen in app/src/main/kotlin/com/modernsmbsync/ui/smbconfig/: *(Done as: saving an untested configuration shows a confirm dialog "Connection was not tested" with Save anyway / Cancel; the dialect is shown as `SMB 3.1.1`.)*
   - SmbConfigUiState.kt, SmbConfigViewModel.kt, SmbConfigScreen.kt (stateless screen plus `SmbConfigRoute`).
   - User-facing error and status strings go in app/src/main/res/values/strings.xml.
   - Delete app/src/main/kotlin/com/modernsmbsync/viewmodel/SmbConfigViewModel.kt and app/src/main/kotlin/com/modernsmbsync/ui/screens/SmbConfigScreen.kt.
   - Make T049, T050 and T051 green.
-- [ ] T054 [US2] First add failing cases to app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt: Home server row → `smb_config`; back returns to `home`. Then add the server row to app/src/main/kotlin/com/modernsmbsync/ui/home/HomeViewModel.kt and HomeScreen.kt, and wire the `smb_config` route in app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavHost.kt. Make these cases and T052 green.
-- [ ] T055 [US2] Manually validate quickstart.md E2 and E3 on the emulator against the Samba container. Record the results in specs/001-local-to-smb-copy/checklists/validation.md (create it with one row per E-scenario: date, API level, result).
+- [X] T054 [US2] First add failing cases to app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt: Home server row → `smb_config`; back returns to `home`. Then add the server row to app/src/main/kotlin/com/modernsmbsync/ui/home/HomeViewModel.kt and HomeScreen.kt, and wire the `smb_config` route in app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavHost.kt. Make these cases and T052 green. *(Done as: the home card is titled "Server" and shows `\\host\share` or "Server not configured".)*
+- [X] T055 [US2] Manually validate quickstart.md E2 and E3 on the emulator against the Samba container. Record the results in specs/001-local-to-smb-copy/checklists/validation.md (create it with one row per E-scenario: date, API level, result). *(Done as: E2a–d and E3 passed on API 36 using a uiautomator script; the E3 `CONNECTED` log check waits for T070; API 24 is pending because no image is available.)*
 
 **Checkpoint**: US1 and US2 work independently.
 

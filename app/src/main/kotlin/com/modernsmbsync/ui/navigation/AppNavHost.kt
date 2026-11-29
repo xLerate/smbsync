@@ -12,9 +12,9 @@ import com.modernsmbsync.ui.home.HomeViewModel
 import com.modernsmbsync.ui.localfolder.LocalFolderRoute
 import com.modernsmbsync.ui.localfolder.LocalFolderViewModel
 import com.modernsmbsync.ui.screens.RemoteFolderScreen
-import com.modernsmbsync.ui.screens.SmbConfigScreen
+import com.modernsmbsync.ui.smbconfig.SmbConfigRoute
+import com.modernsmbsync.ui.smbconfig.SmbConfigViewModel
 import com.modernsmbsync.viewmodel.RemoteFolderViewModel
-import com.modernsmbsync.viewmodel.SmbConfigViewModel
 
 @Composable
 fun AppNavHost(navController: NavHostController, container: AppContainer, modifier: Modifier = Modifier) {
@@ -34,8 +34,7 @@ fun AppNavHost(navController: NavHostController, container: AppContainer, modifi
             )
         }
         composable(Routes.SMB_CONFIG) {
-            SmbConfigScreen(
-                navController = navController,
+            SmbConfigRoute(
                 viewModel = viewModel {
                     SmbConfigViewModel(
                         container.settingsRepository,
@@ -43,6 +42,7 @@ fun AppNavHost(navController: NavHostController, container: AppContainer, modifi
                         container.smbGateway,
                     )
                 },
+                onNavigateUp = { navController.navigateUp() },
             )
         }
         composable(Routes.REMOTE_FOLDER) {

@@ -40,6 +40,7 @@ class ConfigRedactionTest {
     @Test
     fun viewModelNeverEmitsThePassword() = runTest {
         val vm = SmbConfigViewModel(FakeSettingsRepository(), FakeCredentialRepository(), FakeSmbGateway("right"))
+        advanceUntilIdle()
         val emitted = mutableListOf<String>()
         backgroundScope.launch { vm.uiState.collect { emitted += it.toString() } }
         backgroundScope.launch { vm.effects.collect { emitted += it.toString() } }

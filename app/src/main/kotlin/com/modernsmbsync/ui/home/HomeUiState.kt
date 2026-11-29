@@ -7,7 +7,7 @@ data class HomeUiState(
     val local: LocalFolderUiState = LocalFolderUiState.Loading,
     val smbConnection: SmbConnection? = null,
 ) {
-    val serverPath: String? get() = TODO("T054")
+    val serverPath: String? get() = smbConnection?.displayPath()
 
     val isConfigured: Boolean get() = local is LocalFolderUiState.Selected && smbConnection != null
 }

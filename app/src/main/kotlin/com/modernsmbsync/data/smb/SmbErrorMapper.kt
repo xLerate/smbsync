@@ -1,6 +1,7 @@
 package com.modernsmbsync.data.smb
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import com.hierynomus.mssmb2.SMBApiException
 import com.modernsmbsync.R
 import com.modernsmbsync.domain.model.SmbErrorType
@@ -15,19 +16,20 @@ fun interface SmbErrorMessages {
     fun messageFor(type: SmbErrorType): String
 }
 
+@StringRes
+fun SmbErrorType.messageRes(): Int = when (this) {
+    SmbErrorType.NETWORK_UNREACHABLE -> R.string.smb_error_network_unreachable
+    SmbErrorType.AUTHENTICATION_FAILED -> R.string.smb_error_authentication_failed
+    SmbErrorType.SHARE_NOT_FOUND -> R.string.smb_error_share_not_found
+    SmbErrorType.TIMEOUT -> R.string.smb_error_timeout
+    SmbErrorType.ACCESS_DENIED -> R.string.smb_error_access_denied
+    SmbErrorType.DISK_FULL -> R.string.smb_error_disk_full
+    SmbErrorType.PATH_NOT_FOUND -> R.string.smb_error_path_not_found
+    SmbErrorType.UNKNOWN -> R.string.smb_error_unknown
+}
+
 class ResourceSmbErrorMessages(private val resources: Resources) : SmbErrorMessages {
-    override fun messageFor(type: SmbErrorType): String = resources.getString(
-        when (type) {
-            SmbErrorType.NETWORK_UNREACHABLE -> R.string.smb_error_network_unreachable
-            SmbErrorType.AUTHENTICATION_FAILED -> R.string.smb_error_authentication_failed
-            SmbErrorType.SHARE_NOT_FOUND -> R.string.smb_error_share_not_found
-            SmbErrorType.TIMEOUT -> R.string.smb_error_timeout
-            SmbErrorType.ACCESS_DENIED -> R.string.smb_error_access_denied
-            SmbErrorType.DISK_FULL -> R.string.smb_error_disk_full
-            SmbErrorType.PATH_NOT_FOUND -> R.string.smb_error_path_not_found
-            SmbErrorType.UNKNOWN -> R.string.smb_error_unknown
-        },
-    )
+    override fun messageFor(type: SmbErrorType): String = resources.getString(type.messageRes())
 }
 
 /** Maps transport and NTSTATUS failures to [SmbErrorType]; messages never echo exception text. */

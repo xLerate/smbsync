@@ -71,11 +71,12 @@ fun HomeScreen(state: HomeUiState, onNavigate: (String) -> Unit, modifier: Modif
             LocalFolderCard(state.local, onClick = { onNavigate(Routes.LOCAL_FOLDER) })
 
             ConfigurationCard(
-                title = "SMB Connection",
+                title = stringResource(R.string.smb_config_title),
                 icon = Icons.Filled.Cloud,
-                value = state.smbConnection?.let { "smb://${it.host}/${it.share}" } ?: "Not configured",
-                details = state.smbConnection?.remotePath?.let { "Remote path: $it" },
-                isConfigured = state.smbConnection != null,
+                value = state.serverPath ?: stringResource(R.string.server_not_configured),
+                valueTag = "home_server_path".takeIf { state.serverPath != null },
+                details = null,
+                isConfigured = state.serverPath != null,
                 onClick = { onNavigate(Routes.SMB_CONFIG) },
             )
 
