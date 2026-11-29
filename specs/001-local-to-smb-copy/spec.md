@@ -170,6 +170,7 @@ As a user, I want to tap a "Copy Now" button so that my selected local files are
 - **FR-035**: System MUST delete leftover `.smbsync.part` files in the target folder tree at the start of each copy operation and log each deletion with INFO severity
 - **FR-036**: System MUST resolve sanitized-name collisions by appending a numeric suffix before the extension (e.g., `photo_1.jpg`) and log original → final name with WARNING severity; no file is skipped due to a collision
 - **FR-037**: System MUST detect on app start an operation that ended without completion (process killed, reboot), mark it "interrupted" in the logs with WARNING severity, and show it on the home screen; it MUST NOT resume automatically
+- **FR-038**: System MUST set each copied file's last-modified time on the server to the source file's last-modified time (added 2026-11-29 after device testing showed copy-time stamps). If the source reports no time, the server time is kept and the file still counts as copied; the creation time is not preserved
 
 ### Key Entities
 
