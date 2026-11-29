@@ -1,0 +1,16 @@
+package com.modernsmbsync.domain.model
+
+enum class LogAction {
+    OPERATION_STARTED,
+    OPERATION_FINISHED,
+    OPERATION_INTERRUPTED,
+    CONNECTED,
+    PART_FILE_REMOVED,
+    RENAMED,
+    COPIED,
+    SKIPPED,
+    FAILED,
+    RETRYING,
+    WAITING_FOR_NETWORK,
+    NETWORK_RESTORED,
+}

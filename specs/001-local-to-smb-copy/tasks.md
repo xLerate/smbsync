@@ -186,7 +186,7 @@ monitor, Room and DI.
 
 ### Domain model (target shape from data-model.md)
 
-- [ ] T020 Write app/src/test/kotlin/com/modernsmbsync/domain/model/SmbConnectionValidatorTest.kt (the `LocalFolder`/`SmbConnection` assertions from T015 plus the rules below), observe it fail, then create the domain models in app/src/main/kotlin/com/modernsmbsync/domain/model/ exactly as in data-model.md:
+- [X] T020 Write app/src/test/kotlin/com/modernsmbsync/domain/model/SmbConnectionValidatorTest.kt (the `LocalFolder`/`SmbConnection` assertions from T015 plus the rules below), observe it fail, then create the domain models in app/src/main/kotlin/com/modernsmbsync/domain/model/ exactly as in data-model.md:
   - **Files and types**:
     - LocalFolder.kt: `LocalFolder(treeUri, displayPath)` and `LocalFolderStats(fileCount: Int, totalSizeBytes: Long)`.
     - SmbConnection.kt: `host`, `share`, `domain`, `username`, `remotePath` and a `displayPath(): String` returning `\\host\share\remotePath`.
