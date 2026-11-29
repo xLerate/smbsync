@@ -323,7 +323,6 @@ user meaning ("no space for you").
 Samba shares used by the integration tests:
 - `public`: normal read/write share.
 - `encrypted`: `smb encrypt = required`.
-- `tiny`: backed by a 1 MiB tmpfs so the disk-full path is exercised.
 - `readonly`: exercises access-denied.
 
 Plus one user with a known password and one wrong password.

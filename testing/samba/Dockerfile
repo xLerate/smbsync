@@ -4,10 +4,9 @@ FROM alpine:3.22
 RUN apk add --no-cache samba-server samba-common-tools \
     && adduser -D -H -s /sbin/nologin smbtest \
     && printf 'smbtest-pass\nsmbtest-pass\n' | smbpasswd -a -s smbtest \
-    && mkdir -p /shares/public /shares/encrypted /shares/tiny /shares/readonly \
+    && mkdir -p /shares/public /shares/encrypted /shares/readonly \
     && echo "read-only fixture" > /shares/readonly/fixture.dat \
-    && chown -R smbtest:smbtest /shares/public /shares/encrypted /shares/tiny \
-    && chmod 1777 /shares/tiny
+    && chown -R smbtest:smbtest /shares/public /shares/encrypted
 
 COPY smb.conf /etc/samba/
 

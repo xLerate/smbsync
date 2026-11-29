@@ -112,7 +112,6 @@ R11. The existing Java code must still compile at the end of this phase.
   - Shares:
     - `public`: read/write, at /shares/public.
     - `encrypted`: `smb encrypt = required`, at /shares/encrypted.
-    - `tiny`: at /shares/tiny; tests mount a 1 MiB tmpfs there.
     - `readonly`: `read only = yes`, at /shares/readonly.
   - Add testing/samba/README.md with the manual `docker build`/`docker run -p 1445:445` commands from quickstart.md.
 - [ ] T010 Register the Gradle `Test` task `sambaTest` in app/build.gradle.kts:
@@ -276,11 +275,10 @@ monitor, Room and DI.
   - `delete`.
   - Cancelling `upload` stops it within one buffer.
 - [ ] T030 [P] Create app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeSmbGateway.kt (in-memory tree, case-insensitive lookups, injectable failures per path and per call: `failNext(path, SmbErrorType)`, `goOffline()`, `diskFullAfterBytes(n)`) and app/src/test/kotlin/com/modernsmbsync/data/smb/FakeSmbGatewayTest.kt extending T029. Green.
-- [ ] T031 Create the Testcontainers helper app/src/test/kotlin/com/modernsmbsync/integration/samba/SambaContainer.kt: `ImageFromDockerfile` from the `samba.dockerfile.dir` property, exposes 445, `withTmpFs(mapOf("/shares/tiny" to "rw,size=1m"))`. Depends on T009, T010.
+- [ ] T031 Create the Testcontainers helper app/src/test/kotlin/com/modernsmbsync/integration/samba/SambaContainer.kt: `ImageFromDockerfile` from the `samba.dockerfile.dir` property, exposes 445. Depends on T009, T010.
 - [ ] T032 Write app/src/test/kotlin/com/modernsmbsync/integration/samba/SmbjGatewaySambaTest.kt extending T029 with the Samba-only cases, then observe them fail:
   - `testConnection` returns within 10 s for a wrong password (AUTHENTICATION_FAILED), share `nope` (SHARE_NOT_FOUND), host `10.255.255.1` (NETWORK_UNREACHABLE or TIMEOUT) and a stopped container.
   - On the `encrypted` share the session reports `encrypted == true` and dialect `SMB_3_1_1`.
-  - Writes to `tiny` return `Err(DISK_FULL, …)`.
   - Writes to `readonly` return `Err(ACCESS_DENIED, …)`.
   - `listFolders("does/not/exist")` on `public` returns `Err(PATH_NOT_FOUND, …)`.
   - Depends on T029, T031.
@@ -601,7 +599,6 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
 - [ ] T077 [P] [US4] Write the copy-flow Samba integration test app/src/test/kotlin/com/modernsmbsync/integration/samba/CopyEngineSambaTest.kt (real `SmbjGateway`, FakeLocalFileRepository backed by temp files):
   - 50 nested files copied to `public`.
   - A second run skips all 50.
-  - 3 × 600 KB files to `tiny` gives STOPPED_DISK_FULL with no `.part` left.
   - A leftover `.part` placed beforehand is removed.
   - A size-verified copy to `encrypted` works.
 

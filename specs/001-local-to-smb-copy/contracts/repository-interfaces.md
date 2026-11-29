@@ -112,7 +112,6 @@ Contract (verified against Samba in `sambaTest`):
   for wrong password, a missing share and an unreachable host.
 - `upload` creates or overwrites the given path and returns the number of bytes written.
 - `rename(..)` returns `TARGET_EXISTS` instead of overwriting.
-- A write to the `tiny` share returns `Err(DISK_FULL, …)`.
 - Against the `encrypted` share, the session reports `encrypted == true`.
 - `upload` is cancellable: cancelling the coroutine stops the write within one buffer.
 

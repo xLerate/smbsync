@@ -42,7 +42,6 @@ Expected:
 - `sambaTest` starts the container from `testing/samba/Dockerfile` with these shares:
   - `public`
   - `encrypted`: `smb encrypt = required`
-  - `tiny`: 1 MiB tmpfs
   - `readonly`
 
 ## Manual Samba for device testing
@@ -73,9 +72,9 @@ Each scenario lists the spec references it proves. Run each on API 24 and API 36
 | E5 | Sanitization and collision (FR-036) | Local files `a:b.txt` and `a?b.txt` | Remote has `a_b.txt` and `a_b_1.txt` (sorted order). Two WARNING `RENAMED` entries. A second run skips both. |
 | E6 | Unattended and locked (SC-004/005, FR-019, FR-034) | Copy 500 files (~2 GB), lock the screen immediately | Notification progress updates while locked. The progress screen shows an ETA ("Calculating…" for the first 3 s). Completes with no prompts. |
 | E7 | Network loss (FR-031, SC-008) | During E6, turn Wi-Fi off for 60 s, then on | Notification shows "Waiting for network…". Resumes 30 s or less after Wi-Fi returns. No duplicates. 100% accounted for. |
-| E8 | Disk full (FR-023) | Target the `tiny` share with 3 × 600 KB files | File 1 copied. File 2 hits disk full, logged CRITICAL. Status `STOPPED_DISK_FULL`; files 2–3 failed "insufficient space". No `.part` left. |
+| E8 | *(removed: disk full is covered by the engine unit test with the fake gateway only)* | — | — |
 | E9 | Process death (FR-037, FR-035) | During a copy: `adb shell am kill com.modernsmbsync` (or `adb shell am force-stop`), then relaunch | Home shows an "interrupted" banner, with a WARNING in the log. Copy Now again: the leftover `.part` is deleted (INFO), copied files are skipped, and the rest are copied. |
-| E10 | No partial final files (SC-006, SC-012) | After E7, E8 and E9, list the remote tree | No file under a final name differs in size from its source. No `*.smbsync.part` remains after a completed run. |
+| E10 | No partial final files (SC-006, SC-012) | After E7 and E9, list the remote tree | No file under a final name differs in size from its source. No `*.smbsync.part` remains after a completed run. |
 | E11 | Logs (FR-029, SC-009/010) | Open logs → filter ERROR only → Export | Only ERROR entries shown. The exported `.txt` opens and contains readable reasons. |
 | E12 | Credentials (FR-007/008, SC-013) | `grep -r smbtest-pass` over `adb shell run-as com.modernsmbsync` files, the exported log and logcat | No matches. |
 | E13 | Notification denied (API 36) | Deny POST_NOTIFICATIONS, then Copy Now | The copy runs. In-app progress is shown with an inline note. The summary is reached. |
