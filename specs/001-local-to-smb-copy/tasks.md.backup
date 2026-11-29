@@ -1,0 +1,406 @@
+# Tasks: Local to SMB File Copy (MVP)
+
+**Input**: Design documents from `/specs/001-local-to-smb-copy/`  
+**Branch**: `001-local-to-smb-copy`  
+**Prerequisites**: plan.md, spec.md, data-model.md, contracts/, research.md, quickstart.md
+
+**Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
+
+**Tests**: Tests are NOT included in this task list as they were not explicitly requested in the feature specification. Focus is on implementation.
+
+## Format: `- [ ] [TaskID] [P?] [Story?] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies)
+- **[Story]**: Which user story this task belongs to (US1, US2, US3, US4)
+- Exact file paths included in descriptions
+
+---
+
+## Phase 1: Setup (Project Initialization)
+
+**Purpose**: Initialize Android project structure and base configuration
+
+- [ ] T001 Create Android project with application ID `com.modernsmbsync` using Android Studio
+- [ ] T002 Configure build.gradle (project-level) with Java 21, AGP 8.2+, Gradle 8.2+
+- [ ] T003 Configure build.gradle (app-level) with Jetpack Compose BOM 2024.10.00, Material 3, AndroidX dependencies, jcifs-ng 2.1.10, Room 2.6.1
+- [ ] T004 Set minimum SDK 26, target SDK 34, Java source/target compatibility to 21 in build.gradle (app-level)
+- [ ] T005 Configure AndroidManifest.xml with required permissions: INTERNET, WAKE_LOCK, FOREGROUND_SERVICE
+- [ ] T006 Create package structure: com.modernsmbsync.{ui, viewmodel, repository, data, service, util}
+- [ ] T007 [P] Create res/values/strings.xml with app name and minimal string resources
+- [ ] T008 [P] Configure Proguard rules in proguard-rules.pro for jcifs-ng and Room
+- [ ] T009 [P] Create .gitignore with Android/Java/Gradle patterns
+
+**Checkpoint**: Project builds successfully with all dependencies resolved
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Core infrastructure that MUST be complete before ANY user story implementation
+
+**⚠️ CRITICAL**: No user story work can begin until this phase is complete
+
+### Data Layer Foundation
+
+- [ ] T010 Create LogSeverity enum in app/src/main/java/com/modernsmbsync/data/model/LogSeverity.java with values: INFO, WARNING, ERROR, CRITICAL
+- [ ] T011 Create LocalFolder record in app/src/main/java/com/modernsmbsync/data/model/LocalFolder.java with validation
+- [ ] T012 Create SmbConnection record in app/src/main/java/com/modernsmbsync/data/model/SmbConnection.java with ConnectionState enum
+- [ ] T013 Create FileItem record in app/src/main/java/com/modernsmbsync/data/model/FileItem.java with FileStatus enum
+- [ ] T014 Create OperationLog record in app/src/main/java/com/modernsmbsync/data/model/OperationLog.java
+- [ ] T015 Create CopyOperation class in app/src/main/java/com/modernsmbsync/data/model/CopyOperation.java with thread-safe file list
+- [ ] T016 Create OperationSummary record in app/src/main/java/com/modernsmbsync/data/model/OperationSummary.java
+
+### Database Setup
+
+- [ ] T017 Create OperationLogEntity in app/src/main/java/com/modernsmbsync/data/local/database/entity/OperationLogEntity.java with Room annotations
+- [ ] T018 Create OperationLogDao interface in app/src/main/java/com/modernsmbsync/data/local/database/dao/OperationLogDao.java with queries
+- [ ] T019 Create AppDatabase in app/src/main/java/com/modernsmbsync/data/local/database/AppDatabase.java with Room configuration
+- [ ] T020 Create PreferencesManager in app/src/main/java/com/modernsmbsync/data/local/datastore/PreferencesManager.java for DataStore access
+
+### Repository Interfaces
+
+- [ ] T021 [P] Create ConfigRepository interface in app/src/main/java/com/modernsmbsync/repository/ConfigRepository.java
+- [ ] T022 [P] Create LocalFileRepository interface in app/src/main/java/com/modernsmbsync/repository/LocalFileRepository.java
+- [ ] T023 [P] Create SmbRepository interface in app/src/main/java/com/modernsmbsync/repository/SmbRepository.java with supporting types
+- [ ] T024 [P] Create LogRepository interface in app/src/main/java/com/modernsmbsync/repository/LogRepository.java
+
+### Utility Classes
+
+- [ ] T025 [P] Create KeystoreManager in app/src/main/java/com/modernsmbsync/util/KeystoreManager.java using EncryptedSharedPreferences
+- [ ] T026 [P] Create NetworkUtils in app/src/main/java/com/modernsmbsync/util/NetworkUtils.java for connectivity checking
+- [ ] T027 [P] Create FileUtils in app/src/main/java/com/modernsmbsync/util/FileUtils.java for file operations
+- [ ] T028 [P] Create RetryPolicy in app/src/main/java/com/modernsmbsync/util/RetryPolicy.java with exponential backoff using virtual threads
+
+### UI Foundation
+
+- [ ] T029 [P] Create Color.java in app/src/main/java/com/modernsmbsync/ui/theme/Color.java with Material 3 color scheme
+- [ ] T030 [P] Create Type.java in app/src/main/java/com/modernsmbsync/ui/theme/Type.java with typography definitions
+- [ ] T031 [P] Create Theme.java in app/src/main/java/com/modernsmbsync/ui/theme/Theme.java with Material 3 theme
+- [ ] T032 Create AppNavigation.java in app/src/main/java/com/modernsmbsync/ui/navigation/AppNavigation.java with Navigation Compose routes
+- [ ] T033 Create MainActivity.java in app/src/main/java/com/modernsmbsync/MainActivity.java with Compose setup
+
+**Checkpoint**: Foundation ready - user story implementation can now begin in parallel
+
+---
+
+## Phase 3: User Story 1 - Select Local Folder (Priority: P1) 🎯 MVP
+
+**Goal**: Enable users to select a local Android folder using SAF and persist the selection
+
+**Independent Test**: Launch app → Tap "Select Local Folder" → Choose folder → Verify path displayed with file count
+
+**Acceptance Criteria** (from spec.md):
+- SAF folder picker launches when user taps button
+- Selected folder path persists across app restarts
+- File count displayed (recursive)
+- User can change folder selection
+- Clear error if permission denied
+
+### Implementation for User Story 1
+
+- [ ] T034 [P] [US1] Implement ConfigRepositoryImpl in app/src/main/java/com/modernsmbsync/repository/ConfigRepositoryImpl.java
+- [ ] T035 [P] [US1] Implement LocalFileRepositoryImpl in app/src/main/java/com/modernsmbsync/repository/LocalFileRepositoryImpl.java with SAF integration
+- [ ] T036 [US1] Create LocalFolderViewModel in app/src/main/java/com/modernsmbsync/viewmodel/LocalFolderViewModel.java with state management
+- [ ] T037 [US1] Create LocalFolderScreen composable in app/src/main/java/com/modernsmbsync/ui/screens/LocalFolderScreen.java
+- [ ] T038 [US1] Create FolderPicker component in app/src/main/java/com/modernsmbsync/ui/components/FolderPicker.java for SAF launcher
+- [ ] T039 [US1] Add "Select Local Folder" route to AppNavigation.java
+- [ ] T040 [US1] Implement folder URI persistence in ConfigRepositoryImpl using DataStore
+- [ ] T041 [US1] Implement recursive file counting in LocalFileRepositoryImpl
+- [ ] T042 [US1] Add persistent URI permission handling in LocalFileRepositoryImpl
+- [ ] T043 [US1] Implement getDisplayPath() to convert SAF URI to readable path in LocalFileRepositoryImpl
+- [ ] T044 [US1] Add folder selection change capability with re-permission flow in LocalFolderViewModel
+- [ ] T045 [US1] Add error handling for denied permissions with user-friendly messages in LocalFolderScreen
+
+**Checkpoint**: User Story 1 complete - Users can select local folder, see file count, persist selection
+
+---
+
+## Phase 4: User Story 2 - Configure SMB Connection (Priority: P1) 🎯 MVP
+
+**Goal**: Enable users to enter SMB credentials, test connection, and securely store configuration
+
+**Independent Test**: Open SMB config screen → Enter server details → Tap "Test Connection" → Verify success/failure message → Save credentials
+
+**Acceptance Criteria** (from spec.md):
+- Form validates server address format
+- Full SMB path preview displayed
+- "Test Connection" button validates credentials
+- Credentials stored encrypted in Keystore
+- Password masked in UI
+- Specific error messages for connection failures
+
+### Implementation for User Story 2
+
+- [ ] T046 [P] [US2] Create SmbClient wrapper in app/src/main/java/com/modernsmbsync/data/remote/SmbClient.java using jcifs-ng with SMB2/3 configuration
+- [ ] T047 [P] [US2] Implement SmbRepositoryImpl in app/src/main/java/com/modernsmbsync/repository/SmbRepositoryImpl.java
+- [ ] T048 [US2] Create SmbConfigViewModel in app/src/main/java/com/modernsmbsync/viewmodel/SmbConfigViewModel.java with connection testing logic
+- [ ] T049 [US2] Create SmbConfigScreen composable in app/src/main/java/com/modernsmbsync/ui/screens/SmbConfigScreen.java with input form
+- [ ] T050 [US2] Add "Configure SMB" route to AppNavigation.java
+- [ ] T051 [US2] Implement server address format validation in SmbConfigViewModel
+- [ ] T052 [US2] Implement SMB path preview generation (smb://server/share) in SmbConfigViewModel
+- [ ] T053 [US2] Implement testConnection() in SmbRepositoryImpl using jcifs-ng
+- [ ] T054 [US2] Implement saveSmbConnection() in ConfigRepositoryImpl with password encryption via KeystoreManager
+- [ ] T055 [US2] Implement getSmbPassword() in ConfigRepositoryImpl for decryption
+- [ ] T056 [US2] Add password masking UI component in SmbConfigScreen
+- [ ] T057 [US2] Add specific error message mapping (network unreachable, auth failed, share not found, timeout) in SmbConfigViewModel
+- [ ] T058 [US2] Add connection state tracking (UNTESTED, CONNECTED, FAILED) in SmbConnection model usage
+- [ ] T059 [US2] Implement connection test result persistence with timestamp in ConfigRepositoryImpl
+
+**Checkpoint**: User Story 2 complete - Users can configure SMB, test connection, credentials encrypted
+
+---
+
+## Phase 5: User Story 3 - Select Remote Folder (Priority: P1) 🎯 MVP
+
+**Goal**: Enable users to browse SMB share and select destination folder
+
+**Independent Test**: After SMB configured → Tap "Select Remote Folder" → Browse folders → Select destination → Verify path displayed
+
+**Acceptance Criteria** (from spec.md):
+- Browse SMB share folder structure
+- Navigate into folders and back to parent
+- "Select This Folder" saves remote path
+- Timeout errors handled gracefully
+- Both local and remote paths displayed together
+
+### Implementation for User Story 3
+
+- [ ] T060 [P] [US3] Implement listFolders() in SmbRepositoryImpl for browsing SMB directories
+- [ ] T061 [P] [US3] Add RemoteFolder record type to SmbRepository interface (name, path, isDirectory)
+- [ ] T062 [US3] Create RemoteFolderViewModel in app/src/main/java/com/modernsmbsync/viewmodel/RemoteFolderViewModel.java with navigation state
+- [ ] T063 [US3] Create RemoteFolderScreen composable in app/src/main/java/com/modernsmbsync/ui/screens/RemoteFolderScreen.java with folder list
+- [ ] T064 [US3] Add "Select Remote Folder" route to AppNavigation.java
+- [ ] T065 [US3] Implement folder navigation (into folder, back to parent) in RemoteFolderViewModel
+- [ ] T066 [US3] Implement breadcrumb path display in RemoteFolderScreen
+- [ ] T067 [US3] Implement "Select This Folder" action in RemoteFolderViewModel
+- [ ] T068 [US3] Add remote folder path persistence in ConfigRepositoryImpl
+- [ ] T069 [US3] Add timeout error handling with retry option in RemoteFolderViewModel
+- [ ] T070 [US3] Create HomeScreen composable in app/src/main/java/com/modernsmbsync/ui/screens/HomeScreen.java displaying both local and remote paths
+- [ ] T071 [US3] Create HomeViewModel in app/src/main/java/com/modernsmbsync/viewmodel/HomeViewModel.java loading both configurations
+- [ ] T072 [US3] Add "Home" route to AppNavigation.java and set as start destination
+
+**Checkpoint**: User Story 3 complete - Users can browse and select remote folder, both paths visible
+
+---
+
+## Phase 6: User Story 4 - Copy Files (Priority: P1) 🎯 MVP CORE
+
+**Goal**: Enable users to copy files from local to remote with unattended operation and structured logging
+
+**Independent Test**: With both folders selected → Place test files → Tap "Copy Now" → Lock device → Verify files copied → Check logs
+
+**Acceptance Criteria** (from spec.md):
+- Pre-operation validation (folders exist, network reachable)
+- Confirmation dialog with file count and size
+- Unattended operation (no prompts during copy)
+- Foreground service with notification
+- Maintains subfolder structure
+- Skips existing files silently
+- Handles errors by logging and continuing
+- Completion summary with statistics
+- Detailed logs viewable and exportable
+
+### Service & Worker Infrastructure
+
+- [ ] T073 [P] [US4] Create WakeLockManagerInterface in app/src/main/java/com/modernsmbsync/service/WakeLockManagerInterface.java
+- [ ] T074 [P] [US4] Create WakeLockManagerImpl in app/src/main/java/com/modernsmbsync/service/WakeLockManagerImpl.java
+- [ ] T075 [P] [US4] Create NotificationManagerInterface in app/src/main/java/com/modernsmbsync/service/NotificationManagerInterface.java
+- [ ] T076 [P] [US4] Create NotificationManagerImpl in app/src/main/java/com/modernsmbsync/service/NotificationManagerImpl.java with progress updates
+- [ ] T077 [P] [US4] Create CopyServiceInterface in app/src/main/java/com/modernsmbsync/service/CopyServiceInterface.java
+- [ ] T078 [P] [US4] Create CopyWorkerInterface in app/src/main/java/com/modernsmbsync/service/CopyWorkerInterface.java with validation types
+
+### Repository Implementation for Copy Operations
+
+- [ ] T079 [P] [US4] Implement LogRepositoryImpl in app/src/main/java/com/modernsmbsync/repository/LogRepositoryImpl.java
+- [ ] T080 [US4] Implement fileExists() in SmbRepositoryImpl for conflict detection
+- [ ] T081 [US4] Implement createDirectory() in SmbRepositoryImpl for subfolder creation
+- [ ] T082 [US4] Implement copyFile() in SmbRepositoryImpl with progress callback
+- [ ] T083 [US4] Add retry logic to copyFile() using RetryPolicy with virtual threads
+- [ ] T084 [US4] Implement listFilesRecursively() in LocalFileRepositoryImpl
+- [ ] T085 [US4] Implement openFileInputStream() in LocalFileRepositoryImpl for reading files
+
+### Copy Worker Implementation
+
+- [ ] T086 [US4] Create CopyWorkerImpl in app/src/main/java/com/modernsmbsync/service/CopyWorkerImpl.java
+- [ ] T087 [US4] Implement validatePreConditions() in CopyWorkerImpl (network check, folder exists, not empty)
+- [ ] T088 [US4] Implement copySingleFile() in CopyWorkerImpl with logging
+- [ ] T089 [US4] Implement executeCopyOperation() in CopyWorkerImpl with file iteration
+- [ ] T090 [US4] Add skip-existing logic in copySingleFile() with INFO logging
+- [ ] T091 [US4] Add subfolder structure preservation in CopyWorkerImpl
+- [ ] T092 [US4] Add error handling (network, permission, disk full) with severity-based logging in copySingleFile()
+- [ ] T093 [US4] Add filename sanitization for SMB/Windows compatibility with WARNING logging
+- [ ] T094 [US4] Add network interruption handling with automatic retry in executeCopyOperation()
+
+### Foreground Service Implementation
+
+- [ ] T095 [US4] Create CopyService in app/src/main/java/com/modernsmbsync/service/CopyService.java extending Service
+- [ ] T096 [US4] Implement onStartCommand() in CopyService with wake lock acquisition
+- [ ] T097 [US4] Implement foreground service notification in CopyService
+- [ ] T098 [US4] Add notification channel creation for Android 8+ in CopyService
+- [ ] T099 [US4] Integrate CopyWorkerImpl in CopyService with background thread execution using virtual threads
+- [ ] T100 [US4] Add progress callback updates to notification in CopyService
+- [ ] T101 [US4] Add wake lock release and service cleanup in CopyService
+- [ ] T102 [US4] Register CopyService in AndroidManifest.xml with foreground service type
+- [ ] T103 [US4] Request FOREGROUND_SERVICE permission in AndroidManifest.xml
+
+### UI for Copy Operation
+
+- [ ] T104 [US4] Create CopyOperationViewModel in app/src/main/java/com/modernsmbsync/viewmodel/CopyOperationViewModel.java
+- [ ] T105 [US4] Implement pre-operation validation UI in HomeViewModel
+- [ ] T106 [US4] Create confirmation dialog composable in HomeScreen showing file count and size
+- [ ] T107 [US4] Implement "Copy Now" button handler in HomeViewModel starting CopyService
+- [ ] T108 [US4] Create CopyProgressScreen composable in app/src/main/java/com/modernsmbsync/ui/screens/CopyProgressScreen.java
+- [ ] T109 [US4] Add "Copy Progress" route to AppNavigation.java
+- [ ] T110 [US4] Create ProgressCard component in app/src/main/java/com/modernsmbsync/ui/components/ProgressCard.java
+- [ ] T111 [US4] Add real-time progress updates via service binding in CopyOperationViewModel
+- [ ] T112 [US4] Create completion summary dialog in CopyProgressScreen with statistics
+
+### Logging & Review
+
+- [ ] T113 [P] [US4] Create LogViewerViewModel in app/src/main/java/com/modernsmbsync/viewmodel/LogViewerViewModel.java
+- [ ] T114 [P] [US4] Create LogViewerScreen composable in app/src/main/java/com/modernsmbsync/ui/screens/LogViewerScreen.java
+- [ ] T115 [US4] Add "Log Viewer" route to AppNavigation.java
+- [ ] T116 [US4] Implement severity filter UI in LogViewerScreen (INFO, WARNING, ERROR, CRITICAL)
+- [ ] T117 [US4] Create LogListItem component in app/src/main/java/com/modernsmbsync/ui/components/LogListItem.java with severity colors
+- [ ] T118 [US4] Implement getLogCounts() in LogRepositoryImpl for summary statistics
+- [ ] T119 [US4] Implement exportToCsv() in LogRepositoryImpl
+- [ ] T120 [US4] Add log export functionality with Share intent in LogViewerScreen
+- [ ] T121 [US4] Add navigation from completion summary to log viewer in CopyProgressScreen
+
+**Checkpoint**: User Story 4 complete - MVP FULLY FUNCTIONAL - End-to-end file copy with logging
+
+---
+
+## Phase 7: Polish & Cross-Cutting Concerns
+
+**Purpose**: Final touches, edge case handling, and user experience improvements
+
+### Error Handling & Edge Cases
+
+- [ ] T122 [P] Add empty folder detection in pre-operation validation with user-friendly error
+- [ ] T123 [P] Add network state monitoring in CopyService for "Waiting for network..." notification
+- [ ] T124 [P] Add disk full error detection with CRITICAL logging and graceful failure
+- [ ] T125 [P] Add authentication expiry handling with ERROR logging
+- [ ] T126 [P] Add file size verification after transfer in copySingleFile()
+
+### Performance & Optimization
+
+- [ ] T127 [P] Optimize SAF file listing for large directories (1000+ files) with caching
+- [ ] T128 [P] Add connection pooling to SmbClient for efficiency
+- [ ] T129 [P] Optimize Room queries with indexes (operation_id, severity, timestamp)
+- [ ] T130 [P] Add DataStore read/write batching for configuration updates
+
+### User Experience
+
+- [ ] T131 [P] Add app icon and Material 3 launcher icon adaptive variants
+- [ ] T132 [P] Add loading states to all screens (skeleton screens, progress indicators)
+- [ ] T133 [P] Add empty states to screens (no folder selected, no logs, etc.)
+- [ ] T134 [P] Implement proper navigation back stack handling
+- [ ] T135 [P] Add confirmation dialogs for destructive actions (clear configuration)
+- [ ] T136 [P] Add help text/tooltips for SMB configuration fields
+
+### Testing & Validation
+
+- [ ] T137 Test app with 1000+ files in local folder for memory usage
+- [ ] T138 Test copy operation while device locked for wake lock functionality
+- [ ] T139 Test network interruption and resume for retry logic
+- [ ] T140 Test with real SMB server (Synology, Windows share, Samba)
+- [ ] T141 Test with various file types and special characters in filenames
+- [ ] T142 Test app restart after folder/SMB configuration for persistence
+- [ ] T143 Measure battery drain during active transfers (target <10% per hour)
+- [ ] T144 Verify foreground service notification persists when app backgrounded
+- [ ] T145 Test log export with large log sets (1000+ entries)
+
+### Documentation
+
+- [ ] T146 [P] Create README.md with setup instructions and feature overview
+- [ ] T147 [P] Document SMB server setup for testing (Samba, Windows)
+- [ ] T148 [P] Add inline code documentation for complex logic (retry, subfolder handling)
+- [ ] T149 [P] Create CHANGELOG.md with MVP release notes
+
+**Final Checkpoint**: MVP complete and polished - Ready for release
+
+---
+
+## Dependencies & Execution Strategy
+
+### Story Completion Order
+
+```
+Phase 1 (Setup) → Phase 2 (Foundation)
+                      ↓
+         ┌────────────┼────────────┐
+         ↓            ↓            ↓
+    Phase 3      Phase 4      Phase 5
+      (US1)        (US2)        (US3)
+         └────────────┼────────────┘
+                      ↓
+                  Phase 6
+                   (US4)
+                      ↓
+                  Phase 7
+                 (Polish)
+```
+
+**Parallel Opportunities**:
+- After Phase 2: US1, US2, US3 can be developed in parallel (different screens/ViewModels)
+- Within Phase 2: All [P] tasks (29-31, 21-24, 25-28) can run concurrently
+- Within US4: Tasks 73-78 (interfaces) can run parallel to 79-85 (repository impl)
+
+### Recommended MVP Scope
+
+**Minimum Viable Product**: Complete Phases 1-6 (US1-US4)
+- Total: 121 tasks
+- Estimated effort: 3-5 weeks for single developer
+- Delivers: Complete end-to-end file copy with all acceptance criteria
+
+**Phase 7 (Polish)**: Can be done incrementally post-MVP
+- Total: 28 additional tasks
+- Estimated effort: 1-2 weeks
+- Delivers: Production-ready quality
+
+### Independent Testing Per Story
+
+- **US1**: Test folder selection independently (no SMB needed)
+- **US2**: Test SMB configuration independently (no files needed)
+- **US3**: Test folder browsing independently (no copy needed)
+- **US4**: Integrates all - test complete workflow
+
+---
+
+## Task Summary
+
+**Total Tasks**: 149
+
+**By Phase**:
+- Phase 1 (Setup): 9 tasks
+- Phase 2 (Foundation): 24 tasks
+- Phase 3 (US1): 12 tasks
+- Phase 4 (US2): 14 tasks
+- Phase 5 (US3): 13 tasks
+- Phase 6 (US4): 49 tasks
+- Phase 7 (Polish): 28 tasks
+
+**By User Story**:
+- US1 (Select Local Folder): 12 tasks
+- US2 (Configure SMB): 14 tasks
+- US3 (Select Remote Folder): 13 tasks
+- US4 (Copy Files): 49 tasks
+
+**Parallelizable Tasks**: 45 tasks marked with [P]
+
+**Format Validation**: ✅ All tasks follow checklist format with ID, labels, and file paths
+
+---
+
+## Implementation Notes
+
+1. **Java 21 Virtual Threads**: Use `Executors.newVirtualThreadPerTaskExecutor()` for copy operations and retry logic
+2. **Jetpack Compose**: All UI in composables, no XML layouts
+3. **Material 3**: Use Material Design 3 components throughout
+4. **MVVM Pattern**: Clear separation - UI → ViewModel → Repository → Data Source
+5. **Testability**: Each user story independently testable
+6. **Constitution Compliance**: All tasks align with 5 core principles
+7. **No "Rubbish Code"**: Standard Android patterns, clean architecture
+
+**Ready for Implementation**: Tasks can be executed sequentially or with parallel opportunities as marked.

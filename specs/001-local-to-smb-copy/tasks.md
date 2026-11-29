@@ -252,7 +252,7 @@ monitor, Room and DI.
 
 ### SMB gateway (smbj replaces jcifs-ng, research.md R1)
 
-- [ ] T028 [P] Write app/src/test/kotlin/com/modernsmbsync/data/smb/SmbErrorMapperTest.kt covering the data-model.md mapping verbatim, observe it fail, then implement app/src/main/kotlin/com/modernsmbsync/data/smb/SmbErrorMapper.kt. Mapping:
+- [X] T028 [P] Write app/src/test/kotlin/com/modernsmbsync/data/smb/SmbErrorMapperTest.kt covering the data-model.md mapping verbatim, observe it fail, then implement app/src/main/kotlin/com/modernsmbsync/data/smb/SmbErrorMapper.kt. Mapping:
 
   | Source | `SmbErrorType` |
   |---|---|
