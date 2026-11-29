@@ -304,7 +304,7 @@ monitor, Room and DI.
   - Depends on T028, T032.
   - *(Done as: connect timeout via a custom `SocketFactory`, since smbj's `createSocket(host, port)` has none; `encrypted` = `Session.shouldEncryptData()`, because Samba enforces per-share encryption that `SessionContext.isEncryptData` doesn't reflect; `open`/`testConnection` consume (wipe) the credential; the "stopped container" case uses a closed local port.)*
 - [X] T034 Write the device smoke test app/src/androidTest/kotlin/com/modernsmbsync/smoke/SmbjSmokeTest.kt: connect, list, upload and rename against the host Samba at `10.0.2.2:${BuildConfig.SMB_TEST_PORT}`, skipped via `assumeTrue` when unreachable. Run it on the API 24 and API 36 emulators with the container from testing/samba/README.md. Depends on T033. *(Done as: debug `SMB_TEST_PORT` comes from `-PsmbTestPort` (default 445); passed on API 36 with `-PsmbTestPort=1445`. API 24 run pending — no API 24 system image installed.)*
-- [ ] T035 Delete the replaced SMB code:
+- [X] T035 Delete the replaced SMB code: *(Done as: RemoteFolderViewModel was a stub returning no folders; it now lists via `open(...).listFolders` using the saved connection/password. smbj/mbassador/Bouncy Castle R8 rules added; release R8 build verified.)*
   - Delete app/src/main/java/com/modernsmbsync/data/remote/SmbClient.java, app/src/main/java/com/modernsmbsync/repository/SmbRepository.java and SmbRepositoryImpl.java.
   - Change SmbConfigViewModel and RemoteFolderViewModel in app/src/main/kotlin/com/modernsmbsync/viewmodel/ to use `SmbGateway` (`testConnection`, `open(...).listFolders`), keeping their current behavior.
   - Remove the jcifs-ng rules from app/proguard-rules.pro.

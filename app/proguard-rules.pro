@@ -1,10 +1,14 @@
 # Add project specific ProGuard rules here.
 
-# Keep jcifs-ng classes
--keep class jcifs.** { *; }
--dontwarn jcifs.**
--keep class eu.agno3.jcifs.** { *; }
--dontwarn eu.agno3.jcifs.**
+# smbj (research.md R1): reflective packet/event handling, mbassador event bus, Bouncy Castle crypto
+-keep class com.hierynomus.** { *; }
+-dontwarn com.hierynomus.**
+-keep class net.engio.mbassy.** { *; }
+-dontwarn net.engio.mbassy.**
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn org.slf4j.**
+-dontwarn javax.el.**
 
 # Keep Room entities and DAOs
 -keep class * extends androidx.room.RoomDatabase

@@ -10,12 +10,16 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.modernsmbsync.core.defaultAppDispatchers
 import com.modernsmbsync.data.credentials.KeystoreCipher
 import com.modernsmbsync.data.credentials.KeystoreCredentialRepository
 import com.modernsmbsync.data.credentials.credentialsDataStore
 import com.modernsmbsync.data.settings.DataStoreSettingsRepository
 import com.modernsmbsync.data.settings.settingsDataStore
-import com.modernsmbsync.repository.SmbRepositoryImpl
+import com.modernsmbsync.data.smb.ResourceSmbErrorMessages
+import com.modernsmbsync.data.smb.SmbEndpointConfig
+import com.modernsmbsync.data.smb.SmbErrorMapper
+import com.modernsmbsync.data.smb.SmbjGateway
 import com.modernsmbsync.ui.navigation.AppNavigation
 import com.modernsmbsync.ui.screens.HomeScreen
 import com.modernsmbsync.ui.screens.LocalFolderScreen
@@ -35,7 +39,11 @@ class MainActivity : ComponentActivity() {
         // TODO: Use proper dependency injection (Hilt/Koin)
         val settingsRepository = DataStoreSettingsRepository(settingsDataStore)
         val credentialRepository = KeystoreCredentialRepository(credentialsDataStore, KeystoreCipher())
-        val smbRepository = SmbRepositoryImpl(this)
+        val smbGateway = SmbjGateway(
+            SmbEndpointConfig.fromBuildConfig(),
+            SmbErrorMapper(ResourceSmbErrorMessages(resources)),
+            defaultAppDispatchers(),
+        )
 
         setContent {
             ModernSMBSyncTheme {
@@ -66,14 +74,14 @@ class MainActivity : ComponentActivity() {
                         composable(AppNavigation.ROUTE_SMB_CONFIG) {
                             SmbConfigScreen(
                                 navController = navController,
-                                viewModel = SmbConfigViewModel(settingsRepository, credentialRepository, smbRepository),
+                                viewModel = SmbConfigViewModel(settingsRepository, credentialRepository, smbGateway),
                             )
                         }
 
                         composable(AppNavigation.ROUTE_REMOTE_FOLDER) {
                             RemoteFolderScreen(
                                 navController = navController,
-                                viewModel = RemoteFolderViewModel(smbRepository),
+                                viewModel = RemoteFolderViewModel(smbGateway, settingsRepository, credentialRepository),
                             )
                         }
                     }

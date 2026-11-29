@@ -6,17 +6,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.modernsmbsync.data.credentials.CredentialRepository
 import com.modernsmbsync.data.settings.SettingsRepository
+import com.modernsmbsync.data.smb.SmbGateway
+import com.modernsmbsync.domain.model.ConnectionTestResult
 import com.modernsmbsync.domain.model.SmbConnection
-import com.modernsmbsync.repository.SmbRepository
-import kotlinx.coroutines.Dispatchers
+import com.modernsmbsync.domain.model.SmbCredential
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class SmbConfigViewModel(
     private val settingsRepository: SettingsRepository,
     private val credentialRepository: CredentialRepository,
-    private val smbRepository: SmbRepository,
+    private val smbGateway: SmbGateway,
 ) : ViewModel() {
 
     enum class ConnectionState { UNTESTED, TESTING, CONNECTED, FAILED }
@@ -79,17 +79,14 @@ class SmbConfigViewModel(
                     remotePath = "",
                 )
 
-                val result = withContext(Dispatchers.IO) {
-                    smbRepository.testConnection(connection, _password.value ?: "").get()
-                }
+                val credential = SmbCredential((_password.value ?: "").toCharArray())
+                when (val result = smbGateway.testConnection(connection, credential)) {
+                    is ConnectionTestResult.Success -> _connectionState.value = ConnectionState.CONNECTED
 
-                _connectionState.value = if (result.success()) {
-                    ConnectionState.CONNECTED
-                } else {
-                    ConnectionState.FAILED
-                }
-                if (!result.success()) {
-                    _errorMessage.value = result.message()
+                    is ConnectionTestResult.Failure -> {
+                        _connectionState.value = ConnectionState.FAILED
+                        _errorMessage.value = result.message
+                    }
                 }
             } catch (e: Exception) {
                 _errorMessage.value = e.message

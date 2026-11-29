@@ -4,10 +4,21 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.modernsmbsync.repository.SmbRepository
+import com.modernsmbsync.data.credentials.CredentialRepository
+import com.modernsmbsync.data.settings.SettingsRepository
+import com.modernsmbsync.data.smb.SmbGateway
+import com.modernsmbsync.domain.model.RemoteFolder
+import com.modernsmbsync.domain.model.SmbCredential
+import com.modernsmbsync.domain.model.SmbErrorType
+import com.modernsmbsync.domain.model.SmbResult
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class RemoteFolderViewModel(private val smbRepository: SmbRepository) : ViewModel() {
+class RemoteFolderViewModel(
+    private val smbGateway: SmbGateway,
+    private val settingsRepository: SettingsRepository,
+    private val credentialRepository: CredentialRepository,
+) : ViewModel() {
 
     data class BrowseItem(val name: String, val isDirectory: Boolean, val size: Long = 0)
 
@@ -49,21 +60,34 @@ class RemoteFolderViewModel(private val smbRepository: SmbRepository) : ViewMode
             _uiState.value = _uiState.value?.copy(isLoading = true, errorMessage = null)
 
             try {
-                // TODO: Implement actual SMB folder listing
-                // For now, return empty list
-                val items = emptyList<BrowseItem>()
+                when (val result = listFolders(path)) {
+                    is SmbResult.Ok -> _uiState.value = _uiState.value?.copy(
+                        currentPath = path,
+                        items = result.value.map { BrowseItem(it.name, isDirectory = true) },
+                        isLoading = false,
+                    )
 
-                _uiState.value = _uiState.value?.copy(
-                    currentPath = path,
-                    items = items,
-                    isLoading = false,
-                )
+                    is SmbResult.Err -> _uiState.value = _uiState.value?.copy(
+                        isLoading = false,
+                        errorMessage = result.message,
+                    )
+                }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value?.copy(
                     isLoading = false,
                     errorMessage = e.message,
                 )
             }
+        }
+    }
+
+    private suspend fun listFolders(path: String): SmbResult<List<RemoteFolder>> {
+        val connection = settingsRepository.smbConnection.first()
+            ?: return SmbResult.Err(SmbErrorType.UNKNOWN, "No SMB connection configured")
+        val credential = credentialRepository.loadPassword() ?: SmbCredential(CharArray(0))
+        return when (val opened = smbGateway.open(connection, credential)) {
+            is SmbResult.Ok -> opened.value.use { it.listFolders(path) }
+            is SmbResult.Err -> opened
         }
     }
 
