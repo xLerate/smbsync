@@ -244,7 +244,7 @@ monitor, Room and DI.
   - Change HomeViewModel, LocalFolderViewModel and SmbConfigViewModel in app/src/main/kotlin/com/modernsmbsync/viewmodel/ to use `SettingsRepository` and `CredentialRepository` with `viewModelScope` coroutines, keeping their current behavior.
   - Delete T017 (superseded by T024).
   - Depends on T024, T025, T021.
-- [ ] T027 [P] Write app/src/test/kotlin/com/modernsmbsync/data/network/ConnectivityNetworkMonitorTest.kt (Robolectric `ShadowConnectivityManager`): emits `true`/`false` on default-network callbacks, `distinctUntilChanged`, and unregisters the callback when collection stops. Observe it fail, then implement:
+- [X] T027 [P] Write app/src/test/kotlin/com/modernsmbsync/data/network/ConnectivityNetworkMonitorTest.kt (Robolectric `ShadowConnectivityManager`): emits `true`/`false` on default-network callbacks, `distinctUntilChanged`, and unregisters the callback when collection stops. Observe it fail, then implement:
   - app/src/main/kotlin/com/modernsmbsync/data/network/NetworkMonitor.kt (`val isOnline: Flow<Boolean>`).
   - ConnectivityNetworkMonitor.kt (`registerDefaultNetworkCallback` inside `callbackFlow`).
   - app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeNetworkMonitor.kt (`MutableStateFlow`).
