@@ -11,7 +11,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.modernsmbsync.repository.ConfigRepositoryImpl
-import com.modernsmbsync.repository.LogRepositoryImpl
 import com.modernsmbsync.repository.SmbRepositoryImpl
 import com.modernsmbsync.ui.navigation.AppNavigation
 import com.modernsmbsync.ui.screens.HomeScreen
@@ -32,8 +31,6 @@ class MainActivity : ComponentActivity() {
         // TODO: Use proper dependency injection (Hilt/Koin)
         val configRepository = ConfigRepositoryImpl(this)
         val smbRepository = SmbRepositoryImpl(this)
-        // TODO: Initialize database and DAO properly
-        // val logRepository = LogRepositoryImpl(dao)
 
         setContent {
             ModernSMBSyncTheme {

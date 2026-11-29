@@ -26,11 +26,6 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".service.CopyService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>

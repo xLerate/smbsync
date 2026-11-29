@@ -177,12 +177,12 @@ monitor, Room and DI.
 
 ### Remove replaced legacy code
 
-- [ ] T018 Delete the legacy service layer:
+- [X] T018 Delete the legacy service layer:
   - Files in app/src/main/java/com/modernsmbsync/service/: CopyService.java, CopyServiceInterface.java, CopyWorkerImpl.java, CopyWorkerInterface.java, WakeLockManagerImpl.java, WakeLockManagerInterface.java, NotificationManagerImpl.java, NotificationManagerInterface.java.
   - Also app/src/main/java/com/modernsmbsync/util/RetryPolicy.java, and app/src/main/java/com/modernsmbsync/repository/LogRepository.java plus LogRepositoryImpl.java (none has Kotlin callers; all are rebuilt test-first in US4).
   - Remove the `<service android:name=".service.CopyService">` element from app/src/main/AndroidManifest.xml; T089 re-adds it.
   - Build stays green.
-- [ ] T019 Delete app/src/main/java/com/modernsmbsync/repository/LocalFileRepository.java and LocalFileRepositoryImpl.java (no Kotlin callers; rebuilt per contracts in US1).
+- [X] T019 Delete app/src/main/java/com/modernsmbsync/repository/LocalFileRepository.java and LocalFileRepositoryImpl.java (no Kotlin callers; rebuilt per contracts in US1).
 
 ### Domain model (target shape from data-model.md)
 
