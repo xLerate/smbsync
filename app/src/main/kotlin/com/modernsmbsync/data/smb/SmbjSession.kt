@@ -9,6 +9,7 @@ import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.share.DiskShare
 import com.modernsmbsync.domain.model.RemoteFolder
+import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -132,7 +133,15 @@ internal class SmbjSession(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        errorMapper.toErr(e)
+        // smbj closes the share when the server drops the connection; later calls then fail without a cause.
+        if (share.isConnected) {
+            errorMapper.toErr(e)
+        } else {
+            SmbResult.Err(
+                SmbErrorType.NETWORK_UNREACHABLE,
+                errorMapper.messages.messageFor(SmbErrorType.NETWORK_UNREACHABLE),
+            )
+        }
     }
 
     private fun com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation.has(attribute: FileAttributes) =

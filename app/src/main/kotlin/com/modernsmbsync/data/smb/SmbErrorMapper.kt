@@ -3,12 +3,14 @@ package com.modernsmbsync.data.smb
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.hierynomus.mssmb2.SMBApiException
+import com.hierynomus.protocol.transport.TransportException
 import com.modernsmbsync.R
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 import kotlinx.coroutines.TimeoutCancellationException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
@@ -34,10 +36,15 @@ class ResourceSmbErrorMessages(private val resources: Resources) : SmbErrorMessa
 
 /** Maps transport and NTSTATUS failures to [SmbErrorType]; messages never echo exception text. */
 class SmbErrorMapper(val messages: SmbErrorMessages) {
-    fun typeOf(error: Throwable): SmbErrorType = generateSequence(error) { it.cause.takeUnless { c -> c === it } }
-        .take(MAX_CAUSE_DEPTH)
-        .firstNotNullOfOrNull(::classify)
-        ?: SmbErrorType.UNKNOWN
+    fun typeOf(error: Throwable): SmbErrorType {
+        val chain = generateSequence(error) { it.cause.takeUnless { c -> c === it } }.take(MAX_CAUSE_DEPTH).toList()
+        return chain.firstNotNullOfOrNull(::classify)
+            // A dropped connection only counts when no more specific cause (e.g. a timeout) is in the chain.
+            ?: SmbErrorType.NETWORK_UNREACHABLE.takeIf {
+                chain.any { it is TransportException || it is SocketException }
+            }
+            ?: SmbErrorType.UNKNOWN
+    }
 
     fun toErr(error: Throwable): SmbResult.Err {
         val type = typeOf(error)

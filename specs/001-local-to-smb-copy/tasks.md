@@ -467,7 +467,7 @@ destination, and the selection persists (FR-010–012, FR-013 remote part).
 
 ### Tests for User Story 3 (write first, observe FAIL) ⚠️
 
-- [ ] T056 [P] [US3] Write app/src/test/kotlin/com/modernsmbsync/ui/remotefolder/RemoteFolderViewModelTest.kt (Turbine, FakeSmbGateway, FakeSettingsRepository, FakeCredentialRepository):
+- [X] T056 [P] [US3] Write app/src/test/kotlin/com/modernsmbsync/ui/remotefolder/RemoteFolderViewModelTest.kt (Turbine, FakeSmbGateway, FakeSettingsRepository, FakeCredentialRepository):
   - With no saved configuration or password, it emits `NotConfigured`.
   - It opens one session and lists the root.
   - `Open(folder)` lists children and the breadcrumb is derived from splitting `path`.
@@ -476,23 +476,23 @@ destination, and the selection persists (FR-010–012, FR-013 remote part).
   - `TIMEOUT` or `NETWORK_UNREACHABLE` emit `Error(message)` with retry, which relists the same path (US3 scenario 5).
   - `Select` calls `SettingsRepository.saveRemotePath(path)` with the normalized path (FR-012).
   - The session is closed in `onCleared`.
-- [ ] T057 [P] [US3] Write the Compose test app/src/test/kotlin/com/modernsmbsync/ui/remotefolder/RemoteFolderScreenTest.kt:
+- [X] T057 [P] [US3] Write the Compose test app/src/test/kotlin/com/modernsmbsync/ui/remotefolder/RemoteFolderScreenTest.kt:
   - Folder list items are clickable.
   - The breadcrumb segments are shown.
   - The Up button has a content description.
   - "Select this folder" emits `Select`.
   - The loading, empty and error-with-Retry states render.
-- [ ] T058 [P] [US3] Write the Samba-backed browse test app/src/test/kotlin/com/modernsmbsync/integration/samba/RemoteBrowseSambaTest.kt: `RemoteFolderViewModel` with the real `SmbjGateway` lists `a`, `a/b` and `a/b/c` created in the `public` share.
-- [ ] T059 [P] [US3] Add cases to app/src/test/kotlin/com/modernsmbsync/ui/home/HomeScreenTest.kt and a test in HomeViewModelServerTest.kt: the remote path is shown as `\\host\share\a\b`, and "Remote folder: share root" when `remotePath` is empty.
+- [X] T058 [P] [US3] Write the Samba-backed browse test app/src/test/kotlin/com/modernsmbsync/integration/samba/RemoteBrowseSambaTest.kt: `RemoteFolderViewModel` with the real `SmbjGateway` lists `a`, `a/b` and `a/b/c` created in the `public` share.
+- [X] T059 [P] [US3] Add cases to app/src/test/kotlin/com/modernsmbsync/ui/home/HomeScreenTest.kt and a test in HomeViewModelServerTest.kt: the remote path is shown as `\\host\share\a\b`, and "Remote folder: share root" when `remotePath` is empty.
 
 ### Implementation for User Story 3
 
-- [ ] T060 [US3] Implement the remote-folder screen in app/src/main/kotlin/com/modernsmbsync/ui/remotefolder/:
+- [X] T060 [US3] *(Done as: error state is `Listing.Error(type)` resolved via `messageRes()`; extra `NavigateTo` event for breadcrumb taps; browsing starts at the share root; 10 s list timeout in the VM; dropped sessions map to `NETWORK_UNREACHABLE` in `SmbErrorMapper`/`SmbjSession`.)* Implement the remote-folder screen in app/src/main/kotlin/com/modernsmbsync/ui/remotefolder/:
   - RemoteFolderUiState.kt, RemoteFolderViewModel.kt, RemoteFolderScreen.kt.
   - The folder list is a `LazyColumn` with `key = { it.path }` (SC-011; must scroll 2,000 entries smoothly, quickstart E16).
   - Delete app/src/main/kotlin/com/modernsmbsync/viewmodel/RemoteFolderViewModel.kt and app/src/main/kotlin/com/modernsmbsync/ui/screens/RemoteFolderScreen.kt.
   - Make T056, T057 and T058 green.
-- [ ] T061 [US3] First add failing cases to app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt: Home → `remote_folder`; SmbConfig Save → `remote_folder`; "Select this folder" pops back to `home`; `remote_folder` is not reachable without a saved config. Then wire the `remote_folder` route (from Home and from SmbConfig after Save) in app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavHost.kt, and show the remote path in app/src/main/kotlin/com/modernsmbsync/ui/home/HomeScreen.kt. Make T059 green. Delete the now-empty app/src/main/kotlin/com/modernsmbsync/viewmodel/ and app/src/main/kotlin/com/modernsmbsync/ui/screens/ directories.
+- [X] T061 [US3] *(Done as: Home remote card shows the full path or "Share root"; the server card omits `remotePath`; SmbConfig Save always opens `remote_folder` with `popUpTo(home)`.)* First add failing cases to app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt: Home → `remote_folder`; SmbConfig Save → `remote_folder`; "Select this folder" pops back to `home`; `remote_folder` is not reachable without a saved config. Then wire the `remote_folder` route (from Home and from SmbConfig after Save) in app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavHost.kt, and show the remote path in app/src/main/kotlin/com/modernsmbsync/ui/home/HomeScreen.kt. Make T059 green. Delete the now-empty app/src/main/kotlin/com/modernsmbsync/viewmodel/ and app/src/main/kotlin/com/modernsmbsync/ui/screens/ directories.
 
 **Checkpoint**: US1–US3 are complete. Configuration flows work end to end without copying.
 

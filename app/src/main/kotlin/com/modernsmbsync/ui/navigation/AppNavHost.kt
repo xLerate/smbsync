@@ -11,10 +11,10 @@ import com.modernsmbsync.ui.home.HomeRoute
 import com.modernsmbsync.ui.home.HomeViewModel
 import com.modernsmbsync.ui.localfolder.LocalFolderRoute
 import com.modernsmbsync.ui.localfolder.LocalFolderViewModel
-import com.modernsmbsync.ui.screens.RemoteFolderScreen
+import com.modernsmbsync.ui.remotefolder.RemoteFolderRoute
+import com.modernsmbsync.ui.remotefolder.RemoteFolderViewModel
 import com.modernsmbsync.ui.smbconfig.SmbConfigRoute
 import com.modernsmbsync.ui.smbconfig.SmbConfigViewModel
-import com.modernsmbsync.viewmodel.RemoteFolderViewModel
 
 @Composable
 fun AppNavHost(navController: NavHostController, container: AppContainer, modifier: Modifier = Modifier) {
@@ -43,18 +43,23 @@ fun AppNavHost(navController: NavHostController, container: AppContainer, modifi
                     )
                 },
                 onNavigateUp = { navController.navigateUp() },
+                onSaved = {
+                    navController.navigate(Routes.REMOTE_FOLDER) { popUpTo(Routes.HOME) }
+                },
             )
         }
         composable(Routes.REMOTE_FOLDER) {
-            RemoteFolderScreen(
-                navController = navController,
+            RemoteFolderRoute(
                 viewModel = viewModel {
                     RemoteFolderViewModel(
-                        container.smbGateway,
                         container.settingsRepository,
                         container.credentialRepository,
+                        container.smbGateway,
+                        container.dispatchers.io,
                     )
                 },
+                onNavigateUp = { navController.navigateUp() },
+                onSelected = { navController.popBackStack(Routes.HOME, inclusive = false) },
             )
         }
     }

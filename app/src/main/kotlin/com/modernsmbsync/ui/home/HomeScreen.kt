@@ -80,14 +80,19 @@ fun HomeScreen(state: HomeUiState, onNavigate: (String) -> Unit, modifier: Modif
                 onClick = { onNavigate(Routes.SMB_CONFIG) },
             )
 
+            val hasServer = state.smbConnection != null
             ConfigurationCard(
-                title = "Remote Folder",
+                title = stringResource(R.string.remote_folder_title),
                 icon = Icons.Filled.CloudQueue,
-                value = state.smbConnection?.remotePath ?: "Not selected",
-                details = if (state.smbConnection != null) "Ready to copy" else "Configure SMB connection first",
-                isConfigured = state.smbConnection != null,
+                value = when {
+                    !hasServer -> stringResource(R.string.remote_folder_not_configured)
+                    else -> state.remoteFolderPath ?: stringResource(R.string.remote_folder_share_root)
+                },
+                valueTag = "home_remote_path".takeIf { hasServer },
+                details = null,
+                isConfigured = hasServer,
                 onClick = { onNavigate(Routes.REMOTE_FOLDER) },
-                enabled = state.smbConnection != null,
+                enabled = hasServer,
             )
 
             Spacer(modifier = Modifier.weight(1f))

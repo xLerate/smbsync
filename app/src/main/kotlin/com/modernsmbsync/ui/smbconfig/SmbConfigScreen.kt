@@ -54,10 +54,10 @@ import com.modernsmbsync.domain.model.SmbValidationError.Field
 import kotlinx.coroutines.flow.drop
 
 @Composable
-fun SmbConfigRoute(viewModel: SmbConfigViewModel, onNavigateUp: () -> Unit) {
+fun SmbConfigRoute(viewModel: SmbConfigViewModel, onNavigateUp: () -> Unit, onSaved: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
-        viewModel.effects.collect { if (it == SmbConfigEffect.Saved) onNavigateUp() }
+        viewModel.effects.collect { if (it == SmbConfigEffect.Saved) onSaved() }
     }
     SmbConfigScreen(state = state, onEvent = viewModel::onEvent, onNavigateUp = onNavigateUp)
 }

@@ -72,4 +72,13 @@
     <string name="smb_config_save_anyway">Save anyway</string>
     <string name="smb_config_cancel">Cancel</string>
     <string name="server_not_configured">Server not configured</string>
+
+    <!-- Remote folder (US3) -->
+    <string name="remote_folder_title">Remote folder</string>
+    <string name="remote_folder_up">Parent folder</string>
+    <string name="remote_folder_select">Select this folder</string>
+    <string name="remote_folder_empty">No subfolders here</string>
+    <string name="remote_folder_not_configured">Set up the server connection first</string>
+    <string name="remote_folder_retry">Retry</string>
+    <string name="remote_folder_share_root">Share root</string>
 </resources>

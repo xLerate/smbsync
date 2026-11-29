@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hierynomus.mssmb2.SMB2MessageCommandCode
 import com.hierynomus.mssmb2.SMBApiException
+import com.hierynomus.protocol.transport.TransportException
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 import kotlinx.coroutines.delay
@@ -16,6 +17,7 @@ import org.junit.runner.RunWith
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
@@ -37,6 +39,8 @@ class SmbErrorMapperTest {
             UnknownHostException("nas") to SmbErrorType.NETWORK_UNREACHABLE,
             ConnectException() to SmbErrorType.NETWORK_UNREACHABLE,
             NoRouteToHostException() to SmbErrorType.NETWORK_UNREACHABLE,
+            TransportException("connection closed") to SmbErrorType.NETWORK_UNREACHABLE, // session dropped
+            SocketException("Connection reset") to SmbErrorType.NETWORK_UNREACHABLE,
             status(0xC000006DL) to SmbErrorType.AUTHENTICATION_FAILED, // LOGON_FAILURE
             status(0xC0000072L) to SmbErrorType.AUTHENTICATION_FAILED, // ACCOUNT_DISABLED
             status(0xC0000234L) to SmbErrorType.AUTHENTICATION_FAILED, // ACCOUNT_LOCKED_OUT

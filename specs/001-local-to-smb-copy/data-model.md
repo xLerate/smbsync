@@ -127,6 +127,9 @@ enum class SmbErrorType {
 **Mapping** (`SmbErrorMapper`):
 - `UnknownHostException` / `ConnectException` / `NoRouteToHostException` →
   `NETWORK_UNREACHABLE`.
+- A dropped connection (`TransportException` / `SocketException`) → `NETWORK_UNREACHABLE`, unless
+  a more specific cause is in the chain. Any failure on a share that smbj has already closed
+  (the server dropped the session) is also `NETWORK_UNREACHABLE` (`SmbjSession`).
 - `STATUS_LOGON_FAILURE` / `STATUS_ACCOUNT_*` / `STATUS_PASSWORD_*` → `AUTHENTICATION_FAILED`.
 - `STATUS_BAD_NETWORK_NAME` → `SHARE_NOT_FOUND`.
 - `SocketTimeoutException` / `STATUS_IO_TIMEOUT` / coroutine timeout → `TIMEOUT`.
