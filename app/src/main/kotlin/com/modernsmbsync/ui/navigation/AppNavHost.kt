@@ -1,28 +1,48 @@
 package com.modernsmbsync.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.modernsmbsync.AppContainer
 import com.modernsmbsync.ui.home.HomeRoute
 import com.modernsmbsync.ui.home.HomeViewModel
 import com.modernsmbsync.ui.localfolder.LocalFolderRoute
 import com.modernsmbsync.ui.localfolder.LocalFolderViewModel
+import com.modernsmbsync.ui.logs.LogViewerRoute
+import com.modernsmbsync.ui.logs.LogViewerViewModel
+import com.modernsmbsync.ui.progress.CopyProgressRoute
+import com.modernsmbsync.ui.progress.CopyProgressViewModel
 import com.modernsmbsync.ui.remotefolder.RemoteFolderRoute
 import com.modernsmbsync.ui.remotefolder.RemoteFolderViewModel
 import com.modernsmbsync.ui.smbconfig.SmbConfigRoute
 import com.modernsmbsync.ui.smbconfig.SmbConfigViewModel
+import com.modernsmbsync.ui.summary.SummaryRoute
+import com.modernsmbsync.ui.summary.SummaryViewModel
 
 @Composable
 fun AppNavHost(
     navController: NavHostController,
     container: AppContainer,
     modifier: Modifier = Modifier,
-    @Suppress("UnusedParameter") externalRoute: String? = null,
+    externalRoute: String? = null,
 ) {
+    LaunchedEffect(externalRoute) {
+        externalRoute?.takeIf(::isExternallyReachable)?.let { route ->
+            navController.navigate(route) {
+                popUpTo(Routes.HOME)
+                launchSingleTop = true
+            }
+        }
+    }
     NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
         composable(Routes.HOME) {
             HomeRoute(
@@ -78,5 +98,47 @@ fun AppNavHost(
                 onSelected = { navController.popBackStack(Routes.HOME, inclusive = false) },
             )
         }
+        composable(Routes.COPY_PROGRESS) {
+            CopyProgressRoute(
+                viewModel = viewModel { CopyProgressViewModel(container.copyStateHolder) },
+                onNavigateUp = { navController.navigateUp() },
+                onFinished = { id -> navController.navigate(Routes.summary(id)) { popUpTo(Routes.HOME) } },
+            )
+        }
+        composable(Routes.SUMMARY, arguments = operationIdArgument) { entry ->
+            val operationId = entry.operationId()
+            SummaryRoute(
+                viewModel = viewModel(key = operationId) {
+                    SummaryViewModel(operationId, container.operationRepository)
+                },
+                onNavigate = { navController.navigate(it) },
+                onNavigateUp = { navController.navigateUp() },
+            )
+        }
+        composable(Routes.LOGS, arguments = operationIdArgument) { entry ->
+            val operationId = entry.operationId()
+            val resolver = LocalContext.current.applicationContext.contentResolver
+            LogViewerRoute(
+                viewModel = viewModel(key = operationId) {
+                    LogViewerViewModel(
+                        operationId,
+                        container.logRepository,
+                        container.clock,
+                        openOutput = { resolver.openOutputStream(it.toUri(), "wt") },
+                        ioDispatcher = container.dispatchers.io,
+                    )
+                },
+                onNavigateUp = { navController.navigateUp() },
+            )
+        }
     }
 }
+
+private val operationIdArgument = listOf(navArgument(Routes.ARG_OPERATION_ID) { type = NavType.StringType })
+
+private fun NavBackStackEntry.operationId(): String = arguments?.getString(Routes.ARG_OPERATION_ID).orEmpty()
+
+/** Only screens a notification may open; anything else from an intent is ignored. */
+private fun isExternallyReachable(route: String) = route == Routes.COPY_PROGRESS ||
+    route.startsWith("summary/") ||
+    route.startsWith("logs/")

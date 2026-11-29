@@ -1,5 +1,6 @@
 package com.modernsmbsync.ui.logs
 
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,8 +34,7 @@ class LogViewerScreenTest {
     fun rowsShowSeverityLabelTimePathAndMessage() {
         show(LogViewerUiState(entries = rows))
 
-        compose.onNodeWithTag("log_severity_1", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Warning", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("log_severity_1", useUnmergedTree = true).assertTextEquals("Warning")
         compose.onNodeWithText("22:13:20").assertExists()
         compose.onNodeWithText("2024/b.jpg").assertExists()
         compose.onNodeWithText("Retrying upload").assertExists()

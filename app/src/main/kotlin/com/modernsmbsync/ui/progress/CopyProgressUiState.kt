@@ -6,7 +6,17 @@ import com.modernsmbsync.domain.model.CopyProgress
 data class CopyProgressUiState(val progress: CopyProgress? = null) {
     /** Byte-based like the notification; file-based while sizes are unknown. */
     val percent: Int
-        get() = TODO("T096")
+        get() = progress?.let {
+            if (it.totalBytes > 0) {
+                (it.bytesTransferred * PERCENT / it.totalBytes).toInt().coerceIn(0, PERCENT)
+            } else {
+                it.percent
+            }
+        } ?: 0
+
+    private companion object {
+        const val PERCENT = 100
+    }
 }
 
 sealed interface CopyProgressEffect {

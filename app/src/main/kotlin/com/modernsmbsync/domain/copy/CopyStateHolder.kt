@@ -22,7 +22,8 @@ class CopyStateHolder {
 
     /** Called by the UI right before it starts CopyService with [operationId]. */
     fun request(operationId: String) {
-        TODO("T095 $operationId")
+        _progress.value = null
+        _requestedId.value = operationId
     }
 
     /** Returns false if a copy is already running. */

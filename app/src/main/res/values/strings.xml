@@ -132,7 +132,10 @@
     <string name="progress_phase_waiting">Waiting for network…</string>
     <string name="progress_phase_finishing">Finishing…</string>
     <string name="progress_phase_done">Done</string>
-    <string name="progress_files">%1$d/%2$d files</string>
+    <plurals name="progress_files">
+        <item quantity="one">%1$d/%2$d file</item>
+        <item quantity="other">%1$d/%2$d files</item>
+    </plurals>
     <string name="progress_percent">%d%%</string>
     <string name="progress_bytes">%1$s of %2$s</string>
     <string name="progress_speed">%s/s</string>
