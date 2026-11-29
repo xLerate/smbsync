@@ -69,6 +69,7 @@ class RemoteFolderViewModel(
     }
 
     private suspend fun load(path: String): Listing {
+        val reused = session != null
         val current = session ?: when (val opened = openSession()) {
             null -> return Listing.NotConfigured
             is SmbResult.Err -> return Listing.Error(opened.type)
@@ -81,9 +82,14 @@ class RemoteFolderViewModel(
                 Listing.Folders(result.value.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }))
             }
 
-            is SmbResult.Err -> {
-                if (result.type !in SESSION_INTACT) dropSession()
-                Listing.Error(result.type)
+            is SmbResult.Err -> when {
+                result.type in SESSION_INTACT -> Listing.Error(result.type)
+
+                else -> {
+                    dropSession()
+                    // An idle session may have been dropped by the server or the OS: reconnect once.
+                    if (reused) load(path) else Listing.Error(result.type)
+                }
             }
         }
     }

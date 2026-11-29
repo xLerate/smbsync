@@ -13,8 +13,10 @@ import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -36,8 +38,13 @@ class SmbjGateway(
         try {
             withTimeout(TEST_CONNECTION_TIMEOUT_MS) {
                 when (val result = open(connection, credential)) {
-                    is SmbResult.Ok -> result.value.use {
-                        ConnectionTestResult.Success(it.dialect, it.signed, it.encrypted)
+                    is SmbResult.Ok -> {
+                        val session = result.value
+                        try {
+                            ConnectionTestResult.Success(session.dialect, session.signed, session.encrypted)
+                        } finally {
+                            withContext(NonCancellable + dispatchers.io) { runCatching { session.close() } }
+                        }
                     }
 
                     is SmbResult.Err -> ConnectionTestResult.Failure(result.type, result.message)
