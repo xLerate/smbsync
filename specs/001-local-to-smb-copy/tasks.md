@@ -210,8 +210,8 @@ monitor, Room and DI.
 
 ### Utilities, Room and Settings conversion
 
-- [ ] T022 [P] Convert app/src/main/java/com/modernsmbsync/util/FileUtils.java to app/src/main/kotlin/com/modernsmbsync/util/FileUtils.kt as `object FileUtils`, keeping only `formatFileSize` and `getRelativePath`. `sanitizeFilename` moves to `FileNameSanitizer` in US4; keep its characterization cases in T014 annotated `@Ignore("moved to FileNameSanitizerTest")` until T062 copies them. Delete the Java file; T014 stays green. Depends on T014.
-- [ ] T023 Convert Room to Kotlin:
+- [X] T022 [P] Convert app/src/main/java/com/modernsmbsync/util/FileUtils.java to app/src/main/kotlin/com/modernsmbsync/util/FileUtils.kt as `object FileUtils`, keeping only `formatFileSize` and `getRelativePath`. `sanitizeFilename` moves to `FileNameSanitizer` in US4; keep its characterization cases in T014 annotated `@Ignore("moved to FileNameSanitizerTest")` until T062 copies them. *(Done as: the cases are kept as the data constant `FileUtilsCharacterizationTest.LEGACY_SANITIZE_CASES`, because ignored tests calling the deleted method would not compile.)* Delete the Java file; T014 stays green. Depends on T014.
+- [X] T023 Convert Room to Kotlin:
   - Files: app/src/main/kotlin/com/modernsmbsync/data/db/AppDatabase.kt, data/db/OperationLogEntity.kt, data/db/OperationLogDao.kt, with `suspend` DAO functions and `Flow` queries where they are observed.
   - Switch the Room compiler from `annotationProcessor` to `ksp` in app/build.gradle.kts.
   - Delete app/src/main/java/com/modernsmbsync/data/local/database/**.

@@ -7,6 +7,17 @@ import org.junit.Test
 import java.util.Locale
 
 class FileUtilsCharacterizationTest {
+    companion object {
+        /** Legacy `FileUtils.sanitizeFilename` behavior (input to expected); T062 asserts these against FileNameSanitizer. */
+        val LEGACY_SANITIZE_CASES = listOf(
+            "a:b.txt" to "a_b.txt",
+            "a?b.txt" to "a_b.txt",
+            "a\\b/c*d\"e<f>g|h.txt" to "a_b_c_d_e_f_g_h.txt",
+            "Grüße_日本語.txt" to "Grüße_日本語.txt",
+            "" to "unnamed",
+        )
+    }
+
     private lateinit var savedLocale: Locale
 
     @Before
@@ -17,23 +28,6 @@ class FileUtilsCharacterizationTest {
 
     @After
     fun restoreLocale() = Locale.setDefault(savedLocale)
-
-    @Test
-    fun sanitizeFilename_replacesReservedCharacters() {
-        assertEquals("a_b.txt", FileUtils.sanitizeFilename("a:b.txt"))
-        assertEquals("a_b.txt", FileUtils.sanitizeFilename("a?b.txt"))
-        assertEquals("a_b_c_d_e_f_g_h.txt", FileUtils.sanitizeFilename("a\\b/c*d\"e<f>g|h.txt"))
-    }
-
-    @Test
-    fun sanitizeFilename_keepsUnicode() {
-        assertEquals("Grüße_日本語.txt", FileUtils.sanitizeFilename("Grüße_日本語.txt"))
-    }
-
-    @Test
-    fun sanitizeFilename_emptyBecomesUnnamed() {
-        assertEquals("unnamed", FileUtils.sanitizeFilename(""))
-    }
 
     @Test
     fun formatFileSize_usesBinaryUnitsWithTwoDecimals() {

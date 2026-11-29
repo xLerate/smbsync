@@ -192,12 +192,12 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.documentfile)
     implementation(libs.kotlinx.coroutines.android)
 
     // Legacy: removed in Phase 2 (smbj + bcprov-jdk18on are added there, together with removing jcifs-ng)
-    annotationProcessor(libs.room.compiler)
     implementation(libs.jcifs.ng)
     implementation(libs.rxjava)
     implementation(libs.datastore.preferences.rxjava3)

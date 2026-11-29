@@ -3,8 +3,7 @@ package com.modernsmbsync.data.db
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.modernsmbsync.data.local.database.AppDatabase
-import com.modernsmbsync.data.local.database.entity.OperationLogEntity
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -25,17 +24,17 @@ class OperationLogDaoCharacterizationTest {
     @After
     fun tearDown() = db.close()
 
-    private fun entry(op: String, ts: Long, severity: String, path: String = "f$ts") = OperationLogEntity().apply {
-        operationId = op
-        timestamp = ts
-        this.severity = severity
-        filePath = path
-        action = "COPIED"
-        reason = null
-    }
+    private fun entry(op: String, ts: Long, severity: String) = OperationLogEntity(
+        operationId = op,
+        timestamp = ts,
+        severity = severity,
+        filePath = "f$ts",
+        action = "COPIED",
+        reason = null,
+    )
 
     @Test
-    fun getLogsForOperation_returnsOnlyThatOperationOrderedByTimestamp() {
+    fun getLogsForOperation_returnsOnlyThatOperationOrderedByTimestamp() = runTest {
         val dao = db.operationLogDao()
         dao.insert(entry("op1", 300, "INFO"))
         dao.insert(entry("op1", 100, "ERROR"))
@@ -44,7 +43,7 @@ class OperationLogDaoCharacterizationTest {
     }
 
     @Test
-    fun getLogsBySeverity_andCount() {
+    fun getLogsBySeverity_andCount() = runTest {
         val dao = db.operationLogDao()
         dao.insert(entry("op1", 1, "ERROR"))
         dao.insert(entry("op1", 2, "INFO"))
@@ -56,7 +55,7 @@ class OperationLogDaoCharacterizationTest {
     }
 
     @Test
-    fun deleteOldLogs_removesEntriesBeforeCutoff() {
+    fun deleteOldLogs_removesEntriesBeforeCutoff() = runTest {
         val dao = db.operationLogDao()
         dao.insert(entry("op1", 100, "INFO"))
         dao.insert(entry("op1", 200, "INFO"))
