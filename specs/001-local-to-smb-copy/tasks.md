@@ -68,33 +68,33 @@ Task descriptions always use full paths.
 **Purpose**: Move the build to the toolchain in research.md R12 and install the test stack from
 R11. The existing Java code must still compile at the end of this phase.
 
-- [ ] T001 Upgrade the Gradle wrapper to 9.6.0 by running `./gradlew wrapper --gradle-version 9.6.0`, which updates gradle/wrapper/gradle-wrapper.properties and gradle/wrapper/gradle-wrapper.jar
-- [ ] T002 Create gradle/libs.versions.toml (version catalog). Entries:
+- [X] T001 Upgrade the Gradle wrapper to 9.6.0 by running `./gradlew wrapper --gradle-version 9.6.0`, which updates gradle/wrapper/gradle-wrapper.properties and gradle/wrapper/gradle-wrapper.jar
+- [X] T002 Create gradle/libs.versions.toml (version catalog). Entries:
   - **Build**: AGP 9.5.0, Kotlin 2.4.21 (kotlin-compose plugin), KSP 2.3.14.
   - **AndroidX**: Compose BOM 2026.11.01 (material3, ui, ui-tooling, ui-test-junit4, ui-test-manifest, material-icons-extended), Navigation Compose 2.10.1, Lifecycle 2.11.1 (viewmodel-compose, runtime-compose), activity-compose 1.13.0, core-ktx 1.19.1, Room 2.8.5 (runtime, ktx, compiler, testing), DataStore Preferences 1.3.0, DocumentFile 1.1.0.
   - **Libraries**: kotlinx-coroutines-android and -test 1.11.0, `com.hierynomus:smbj:0.15.0`, `org.bouncycastle:bcprov-jdk18on` (version required by smbj 0.15.0, i.e. 1.85.2), `com.android.tools:desugar_jdk_libs` 2.1.5.
   - **Test**: JUnit 4.13.2, Turbine 1.2.1, MockK 1.14.12, Robolectric 4.18.1, Testcontainers 2.0.5, AndroidX Test (core-ktx, runner, rules, ext-junit-ktx), UiAutomator.
   - **Plugins**: Spotless 8.12.0, ktlint 1.8.0, Kover 0.9.11.
   - **Legacy** (removed in Phase 2): jcifs-ng 2.1.10, rxjava 3.1.8, datastore-preferences-rxjava3 1.0.0, gson 2.10.1, security-crypto 1.1.0-alpha06. Mark each with `# legacy: removed in Phase 2`.
-- [ ] T003 Replace settings.gradle and build.gradle with settings.gradle.kts and build.gradle.kts (Kotlin DSL):
+- [X] T003 Replace settings.gradle and build.gradle with settings.gradle.kts and build.gradle.kts (Kotlin DSL):
   - Declare plugins from the catalog with `apply false`.
   - Keep the `google()`/`mavenCentral()` repositories and `RepositoriesMode.FAIL_ON_PROJECT_REPOS`.
   - Delete the Groovy files.
   - Depends on T001, T002.
-- [ ] T004 Replace app/build.gradle with app/build.gradle.kts:
+- [X] T004 Replace app/build.gradle with app/build.gradle.kts:
   - **Plugins**: AGP 9.5 built-in Kotlin, without the `org.jetbrains.kotlin.android` plugin.
   - **Shared test sources**: add `src/sharedTest/kotlin` to both the `test` and `androidTest` source sets, so the fakes are usable by JVM and device tests. Fakes there may use only Kotlin, coroutines and AndroidX APIs (no Robolectric, JUnit rules or Testcontainers).
-  - **SDK and JVM**: namespace `com.modernsmbsync`, compileSdk 37, minSdk 24, targetSdk 36, versionName "1.0.0-mvp", JVM toolchain 17.
+  - **SDK and JVM**: namespace `com.modernsmbsync`, compileSdk 37 (minor API level 2; Compose BOM 2026.11.01 requires 37.1+), minSdk 24, targetSdk 36, versionName "1.0.0-mvp", JVM toolchain 17.
   - **Compose and Room**: Compose compiler plugin and `buildFeatures.compose = true`; KSP plugin; Room Gradle config `schemaDirectory("$projectDir/schemas")`.
   - **Build features**: `isCoreLibraryDesugaringEnabled = true`; `testOptions.unitTests.isIncludeAndroidResources = true`; `buildFeatures.buildConfig = true` with debug-only `buildConfigField("int", "SMB_TEST_PORT", "445")` (the release variant has the same field fixed at 445).
   - **Release**: minify enabled with app/proguard-rules.pro.
   - **Dependencies**:
     - Keep the legacy dependencies and the Room `annotationProcessor` (Java Room sources) until Phase 2 removes them.
-    - Drop JUnit 5, Mockito, Espresso and `runtime-livedata` (no tests or usages exist).
+    - Drop JUnit 5, Mockito, Espresso and AppCompat (no tests or usages exist). Keep `runtime-livedata` as legacy (legacy screens use `observeAsState`) until Phase 2.
     - Add every test dependency from T002.
   - Keep `srcDirs("src/main/java", "src/main/kotlin")` until T038.
   - Depends on T003.
-- [ ] T005 Edit gradle.properties: remove `android.enableJetifier=true`; set `org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8`; keep the parallel and configuration-cache settings.
+- [X] T005 Edit gradle.properties: remove `android.enableJetifier=true`; set `org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8`; keep the parallel and configuration-cache settings.
 - [ ] T006 [P] Add .editorconfig and Spotless:
   - .editorconfig at the repo root: `ktlint_code_style = intellij_idea` (Kotlin official conventions), `max_line_length = 120`, `ktlint_function_naming_ignore_when_annotated_with = Composable`.
   - Spotless in build.gradle.kts: ktlint 1.8.0 for `**/*.kt` and `**/*.gradle.kts`, excluding `**/build/**`.
