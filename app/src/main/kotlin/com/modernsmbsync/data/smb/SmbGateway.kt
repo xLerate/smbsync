@@ -1,0 +1,42 @@
+package com.modernsmbsync.data.smb
+
+import com.modernsmbsync.domain.model.ConnectionTestResult
+import com.modernsmbsync.domain.model.RemoteFolder
+import com.modernsmbsync.domain.model.SmbConnection
+import com.modernsmbsync.domain.model.SmbCredential
+import com.modernsmbsync.domain.model.SmbResult
+import java.io.Closeable
+import java.io.InputStream
+
+/** Paths are relative to the share root and `/`-separated; `""` is the share root. */
+interface SmbGateway {
+    suspend fun testConnection(connection: SmbConnection, credential: SmbCredential): ConnectionTestResult
+
+    suspend fun open(connection: SmbConnection, credential: SmbCredential): SmbResult<SmbSession>
+}
+
+interface SmbSession : Closeable {
+    val dialect: String
+    val signed: Boolean
+    val encrypted: Boolean
+
+    suspend fun listFolders(path: String): SmbResult<List<RemoteFolder>>
+
+    /** Recursive files and directories below [rootPath], excluding [rootPath] itself. */
+    suspend fun listTree(rootPath: String): SmbResult<List<RemoteEntry>>
+
+    suspend fun ensureDirectories(path: String): SmbResult<Unit>
+
+    suspend fun upload(input: InputStream, remotePath: String, onBytes: (Long) -> Unit): SmbResult<Long>
+
+    suspend fun size(remotePath: String): SmbResult<Long>
+
+    /** Never overwrites an existing target. */
+    suspend fun rename(fromPath: String, toPath: String): SmbResult<RenameOutcome>
+
+    suspend fun delete(remotePath: String): SmbResult<Unit>
+}
+
+data class RemoteEntry(val path: String, val isDirectory: Boolean, val sizeBytes: Long)
+
+enum class RenameOutcome { RENAMED, TARGET_EXISTS }
