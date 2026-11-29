@@ -276,14 +276,14 @@ monitor, Room and DI.
   - `delete`.
   - Cancelling `upload` stops it within one buffer.
 - [X] T030 [P] Create app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeSmbGateway.kt (in-memory tree, case-insensitive lookups, injectable failures per path and per call: `failNext(path, SmbErrorType)`, `goOffline()`, `diskFullAfterBytes(n)`) and app/src/test/kotlin/com/modernsmbsync/data/smb/FakeSmbGatewayTest.kt extending T029. Green. *(Done as: SmbGateway.kt (T033 file) created here so the contract compiles; fake adds `goOnline()`.)*
-- [ ] T031 Create the Testcontainers helper app/src/test/kotlin/com/modernsmbsync/integration/samba/SambaContainer.kt: `ImageFromDockerfile` from the `samba.dockerfile.dir` property, exposes 445. Depends on T009, T010.
-- [ ] T032 Write app/src/test/kotlin/com/modernsmbsync/integration/samba/SmbjGatewaySambaTest.kt extending T029 with the Samba-only cases, then observe them fail:
+- [X] T031 Create the Testcontainers helper app/src/test/kotlin/com/modernsmbsync/integration/samba/SambaContainer.kt: `ImageFromDockerfile` from the `samba.dockerfile.dir` property, exposes 445. Depends on T009, T010.
+- [X] T032 Write app/src/test/kotlin/com/modernsmbsync/integration/samba/SmbjGatewaySambaTest.kt extending T029 with the Samba-only cases, then observe them fail:
   - `testConnection` returns within 10 s for a wrong password (AUTHENTICATION_FAILED), share `nope` (SHARE_NOT_FOUND), host `10.255.255.1` (NETWORK_UNREACHABLE or TIMEOUT) and a stopped container.
   - On the `encrypted` share the session reports `encrypted == true` and dialect `SMB_3_1_1`.
   - Writes to `readonly` return `Err(ACCESS_DENIED, …)`.
   - `listFolders("does/not/exist")` on `public` returns `Err(PATH_NOT_FOUND, …)`.
   - Depends on T029, T031.
-- [ ] T033 Implement the gateway in app/src/main/kotlin/com/modernsmbsync/data/smb/:
+- [X] T033 Implement the gateway in app/src/main/kotlin/com/modernsmbsync/data/smb/:
   - **Files**:
     - SmbGateway.kt (the `SmbGateway`/`SmbSession` interfaces, `RemoteEntry`, `RenameOutcome` from the contract).
     - SmbEndpointConfig.kt (port; default 445, debug from `BuildConfig.SMB_TEST_PORT`, tests set it directly).
@@ -302,6 +302,7 @@ monitor, Room and DI.
     - Never put the password into exception messages.
   - Make T032 green.
   - Depends on T028, T032.
+  - *(Done as: connect timeout via a custom `SocketFactory`, since smbj's `createSocket(host, port)` has none; `encrypted` = `Session.shouldEncryptData()`, because Samba enforces per-share encryption that `SessionContext.isEncryptData` doesn't reflect; `open`/`testConnection` consume (wipe) the credential; the "stopped container" case uses a closed local port.)*
 - [ ] T034 Write the device smoke test app/src/androidTest/kotlin/com/modernsmbsync/smoke/SmbjSmokeTest.kt: connect, list, upload and rename against the host Samba at `10.0.2.2:${BuildConfig.SMB_TEST_PORT}`, skipped via `assumeTrue` when unreachable. Run it on the API 24 and API 36 emulators with the container from testing/samba/README.md. Depends on T033.
 - [ ] T035 Delete the replaced SMB code:
   - Delete app/src/main/java/com/modernsmbsync/data/remote/SmbClient.java, app/src/main/java/com/modernsmbsync/repository/SmbRepository.java and SmbRepositoryImpl.java.

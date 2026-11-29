@@ -14,7 +14,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.InputStream
 
-/** In-memory SMB share with case-insensitive paths and injectable failures. */
+/** In-memory SMB share with case-insensitive paths and injectable failures; consumes credentials like SmbjGateway. */
 class FakeSmbGateway : SmbGateway {
     private class Node(val path: String, val isDirectory: Boolean, var size: Long = 0)
 
@@ -45,14 +45,14 @@ class FakeSmbGateway : SmbGateway {
     }
 
     override suspend fun testConnection(connection: SmbConnection, credential: SmbCredential): ConnectionTestResult =
-        if (isOffline()) {
+        if (isOffline().also { credential.wipe() }) {
             ConnectionTestResult.Failure(SmbErrorType.NETWORK_UNREACHABLE, message(SmbErrorType.NETWORK_UNREACHABLE))
         } else {
             ConnectionTestResult.Success(DIALECT, signed = false, encrypted = true)
         }
 
     override suspend fun open(connection: SmbConnection, credential: SmbCredential): SmbResult<SmbSession> =
-        if (isOffline()) err(SmbErrorType.NETWORK_UNREACHABLE) else SmbResult.Ok(Session())
+        if (isOffline().also { credential.wipe() }) err(SmbErrorType.NETWORK_UNREACHABLE) else SmbResult.Ok(Session())
 
     @Synchronized
     private fun isOffline() = offline
