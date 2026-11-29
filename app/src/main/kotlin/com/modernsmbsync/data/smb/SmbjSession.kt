@@ -119,11 +119,13 @@ internal class SmbjSession(
         client.close()
     }
 
+    // Full sharing: a handle orphaned by a dropped connection stays open on the server until it times out,
+    // and must not block the retry from overwriting, renaming or deleting the .part file.
     private fun openForWrite(remotePath: String) = share.openFile(
         smb(remotePath),
         setOf(AccessMask.GENERIC_WRITE),
         setOf(FileAttributes.FILE_ATTRIBUTE_NORMAL),
-        setOf(SMB2ShareAccess.FILE_SHARE_READ),
+        SMB2ShareAccess.ALL,
         SMB2CreateDisposition.FILE_OVERWRITE_IF,
         setOf(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE),
     )
