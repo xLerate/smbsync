@@ -41,7 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.modernsmbsync.ui.navigation.AppNavigation
+import com.modernsmbsync.ui.navigation.Routes
 import com.modernsmbsync.viewmodel.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +68,7 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
             if (uiState.isConfigured) {
                 FloatingActionButton(
                     onClick = {
-                        navController.navigate(AppNavigation.ROUTE_COPY_PROGRESS)
+                        navController.navigate(Routes.COPY_PROGRESS)
                     },
                 ) {
                     Icon(Icons.Filled.PlayArrow, "Start Copy")
@@ -89,7 +89,7 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
                 value = uiState.localFolder?.displayPath ?: "Not selected",
                 details = null,
                 isConfigured = uiState.localFolder != null,
-                onClick = { navController.navigate(AppNavigation.ROUTE_LOCAL_FOLDER) },
+                onClick = { navController.navigate(Routes.LOCAL_FOLDER) },
             )
 
             ConfigurationCard(
@@ -102,7 +102,7 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
                     "Remote path: $it"
                 },
                 isConfigured = uiState.smbConnection != null,
-                onClick = { navController.navigate(AppNavigation.ROUTE_SMB_CONFIG) },
+                onClick = { navController.navigate(Routes.SMB_CONFIG) },
             )
 
             ConfigurationCard(
@@ -113,7 +113,7 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
                 isConfigured = uiState.smbConnection != null,
                 onClick = {
                     if (uiState.smbConnection != null) {
-                        navController.navigate(AppNavigation.ROUTE_REMOTE_FOLDER)
+                        navController.navigate(Routes.REMOTE_FOLDER)
                     }
                 },
                 enabled = uiState.smbConnection != null,
@@ -184,15 +184,6 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
                         )
                     }
                 }
-            }
-
-            OutlinedButton(
-                onClick = { navController.navigate(AppNavigation.ROUTE_LOG_VIEWER) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Filled.List, "View Logs")
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("View Operation Logs")
             }
         }
     }

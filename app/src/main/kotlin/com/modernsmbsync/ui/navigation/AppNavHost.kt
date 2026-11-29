@@ -1,0 +1,59 @@
+package com.modernsmbsync.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import com.modernsmbsync.AppContainer
+import com.modernsmbsync.ui.screens.HomeScreen
+import com.modernsmbsync.ui.screens.LocalFolderScreen
+import com.modernsmbsync.ui.screens.RemoteFolderScreen
+import com.modernsmbsync.ui.screens.SmbConfigScreen
+import com.modernsmbsync.viewmodel.HomeViewModel
+import com.modernsmbsync.viewmodel.LocalFolderViewModel
+import com.modernsmbsync.viewmodel.RemoteFolderViewModel
+import com.modernsmbsync.viewmodel.SmbConfigViewModel
+
+@Composable
+fun AppNavHost(navController: NavHostController, container: AppContainer, modifier: Modifier = Modifier) {
+    NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
+        composable(Routes.HOME) {
+            HomeScreen(
+                navController = navController,
+                viewModel = viewModel { HomeViewModel(container.settingsRepository) },
+            )
+        }
+        composable(Routes.LOCAL_FOLDER) {
+            LocalFolderScreen(
+                navController = navController,
+                viewModel = viewModel { LocalFolderViewModel(container.settingsRepository) },
+            )
+        }
+        composable(Routes.SMB_CONFIG) {
+            SmbConfigScreen(
+                navController = navController,
+                viewModel = viewModel {
+                    SmbConfigViewModel(
+                        container.settingsRepository,
+                        container.credentialRepository,
+                        container.smbGateway,
+                    )
+                },
+            )
+        }
+        composable(Routes.REMOTE_FOLDER) {
+            RemoteFolderScreen(
+                navController = navController,
+                viewModel = viewModel {
+                    RemoteFolderViewModel(
+                        container.smbGateway,
+                        container.settingsRepository,
+                        container.credentialRepository,
+                    )
+                },
+            )
+        }
+    }
+}

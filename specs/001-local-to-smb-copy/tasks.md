@@ -324,10 +324,11 @@ monitor, Room and DI.
       - VM policy: `detectLeakedClosableObjects()` and `penaltyLog()`.
     - `ModernSmbSyncApp.onCreate` calls `StrictModeConfig.install()` only when `BuildConfig.DEBUG`; release builds never install it.
   - Depends on T026, T035, T027, T023.
-- [ ] T037 Write app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt first (Compose + Robolectric, `TestNavHostController`, screens backed by fakes) for the existing routes: start destination is `home`, and each existing Home entry point navigates to its screen and back (constitution VI: navigation is test-first). Observe it fail against the missing `Routes`, then rename app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavigation.kt to AppNavHost.kt and add app/src/main/kotlin/com/modernsmbsync/ui/navigation/Routes.kt:
+- [X] T037 Write app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt first (Compose + Robolectric, `TestNavHostController`, screens backed by fakes) for the existing routes: start destination is `home`, and each existing Home entry point navigates to its screen and back (constitution VI: navigation is test-first). Observe it fail against the missing `Routes`, then rename app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavigation.kt to AppNavHost.kt and add app/src/main/kotlin/com/modernsmbsync/ui/navigation/Routes.kt:
   - Routes holds string constants for `home`, `local_folder`, `smb_config`, `remote_folder`, `copy_progress`, `summary/{operationId}` and `logs/{operationId}`, plus builder functions.
   - Only the existing screens are wired here; stories add theirs.
   - Depends on T036.
+  - *(Done as: ViewModels are created via `viewModel { }` factories from container repositories (lint ViewModelConstructorInComposable); the dead Home "View Operation Logs" button was removed because its unregistered `log_viewer` route crashed and logs now need an operationId (T099 rewires logs).)*
 - [ ] T038 Close the Kotlin Migration Gate:
   - Assert `find app/src -name '*.java' | wc -l` prints `0`.
   - Remove `src/main/java` from the source sets in app/build.gradle.kts.
