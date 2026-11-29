@@ -89,7 +89,7 @@ room {
 
 kover {
     currentProject {
-        // Coverage is collected from testDebugUnitTest; the `critical` variant scopes the 80% gate.
+        // Coverage is collected from testDebugUnitTest and sambaTest; the `critical` variant scopes the 80% gate.
         copyVariant("critical", "debug")
     }
     reports {
@@ -109,6 +109,67 @@ kover {
 }
 
 tasks.named("koverVerify") { dependsOn("koverVerifyCritical") }
+
+val sambaTestPattern = "com/modernsmbsync/integration/samba/**"
+
+tasks.withType<Test>().matching { it.name.endsWith("UnitTest") }.configureEach {
+    exclude(sambaTestPattern)
+}
+
+val sambaTest = tasks.register<Test>("sambaTest") {
+    description = "Runs SmbGateway integration tests against the Samba container (requires Docker)."
+    group = "verification"
+    val unitTest = tasks.named<Test>("testDebugUnitTest")
+    testClassesDirs = files(unitTest.map { it.testClassesDirs })
+    classpath = files(unitTest.map { it.classpath })
+    dependsOn(unitTest.map { it.dependsOn })
+    include(sambaTestPattern)
+    useJUnit()
+    systemProperty("samba.dockerfile.dir", rootProject.layout.projectDirectory.dir("testing/samba").asFile.absolutePath)
+    failOnNoDiscoveredTests = false
+    // Kover only instruments variant unit-test tasks, so attach its JVM agent here with a separate report.
+    dependsOn("koverFindJar")
+    jvmArgumentProviders.add(
+        KoverAgentArgs(
+            agentJar = layout.buildDirectory.file(
+                "kover/kover-jvm-agent-${libs.versions.kover.get()}.jar",
+            ).get().asFile,
+            argsFile = temporaryDir.resolve("kover-agent.args"),
+            report = layout.buildDirectory.file("kover/bin-reports/sambaTest.ic").get().asFile,
+        ),
+    )
+}
+
+val sambaCoverage = sambaTest.map { task ->
+    task.jvmArgumentProviders.filterIsInstance<KoverAgentArgs>().single().report
+}
+
+kover {
+    reports {
+        variant("debug") { additionalBinaryReports.add(sambaCoverage) }
+        variant("critical") { additionalBinaryReports.add(sambaCoverage) }
+    }
+}
+
+class KoverAgentArgs(
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val agentJar: File,
+    @get:Internal val argsFile: File,
+    @get:OutputFile val report: File,
+) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> {
+        report.delete()
+        argsFile.writeText(
+            listOf(
+                "report.file=${report.absolutePath}",
+                "exclude=android.*",
+                "exclude=com.android.*",
+                "exclude=jdk.internal.*",
+            )
+                .joinToString("\n"),
+        )
+        return listOf("-javaagent:${agentJar.absolutePath}=file:${argsFile.absolutePath}")
+    }
+}
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)

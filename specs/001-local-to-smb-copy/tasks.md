@@ -114,13 +114,13 @@ R11. The existing Java code must still compile at the end of this phase.
     - `encrypted`: `smb encrypt = required`, at /shares/encrypted.
     - `readonly`: `read only = yes`, at /shares/readonly.
   - Add testing/samba/README.md with the manual `docker build`/`docker run -p 1445:445` commands from quickstart.md.
-- [ ] T010 Register the Gradle `Test` task `sambaTest` in app/build.gradle.kts:
+- [X] T010 Register the Gradle `Test` task `sambaTest` in app/build.gradle.kts:
   - It uses the debug unit-test classes and classpath and includes only `com/modernsmbsync/integration/samba/**`.
   - Exclude the same pattern from `testDebugUnitTest`.
   - Pass system property `samba.dockerfile.dir=${rootDir}/testing/samba`.
   - Add `sambaTest` as a Kover coverage source next to `testDebugUnitTest` (T007).
   - Depends on T004, T007, T009.
-- [ ] T011 Checkpoint: `./gradlew assembleDebug spotlessCheck lintDebug testDebugUnitTest` succeeds with the legacy Java still present. Fix only build-configuration issues here.
+- [X] T011 Checkpoint: `./gradlew assembleDebug spotlessCheck lintDebug testDebugUnitTest` succeeds with the legacy Java still present. Fix only build-configuration issues here.
 
 **Checkpoint**: Modern toolchain builds the existing app; test stack is available.
 
