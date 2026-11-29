@@ -24,15 +24,15 @@ class SafLocalFileRepositoryTest : LocalFileRepositoryContract() {
 
     override val repository: LocalFileRepository = SafLocalFileRepository(resolver, defaultAppDispatchers())
 
-    override val unknownTreeUri = "content://${TempDirDocumentsProvider.AUTHORITY}/tree/root%2Funknown"
+    override val unknownTreeUri = "content://${TestDocuments.AUTHORITY}/tree/root%2Funknown"
 
     override fun createTree(files: Map<String, String>, emptyDirs: List<String>): String =
-        TempDirDocumentsProvider.createTree(resolver, files, emptyDirs, grantTo = context.packageName).toString()
+        TestDocuments.createTree(resolver, files, emptyDirs, grantTo = context.packageName).toString()
 
     @After
     fun releasePermissions() {
         resolver.persistedUriPermissions
-            .filter { it.uri.authority == TempDirDocumentsProvider.AUTHORITY }
+            .filter { it.uri.authority == TestDocuments.AUTHORITY }
             .forEach { resolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 

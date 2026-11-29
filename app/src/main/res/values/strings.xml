@@ -39,4 +39,18 @@
     <string name="smb_error_disk_full">Not enough space on the server</string>
     <string name="smb_error_path_not_found">Remote folder not found</string>
     <string name="smb_error_unknown">Unexpected error while talking to the server</string>
+    <string name="navigate_back">Back</string>
+    <string name="local_folder_title">Local folder</string>
+    <string name="local_folder_select">Select folder</string>
+    <string name="local_folder_select_home">Select local folder</string>
+    <string name="local_folder_retry">Retry</string>
+    <string name="local_folder_not_selected">No local folder selected</string>
+    <string name="local_folder_loading">Counting files…</string>
+    <string name="local_folder_permission_needed">No folder access was granted. Select a folder and allow access to continue.</string>
+    <string name="local_folder_access_removed">Folder access was removed. Select the folder again.</string>
+    <string name="local_folder_read_failed">The folder could not be read. Select it again or choose another folder.</string>
+    <plurals name="local_folder_file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
 </resources>

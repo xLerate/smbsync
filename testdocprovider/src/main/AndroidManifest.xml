@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application>
+    <application android:label="SmbSync test documents">
         <provider
-            android:name="com.modernsmbsync.saf.TempDirDocumentsProvider"
-            android:authorities="com.modernsmbsync.test.documents"
+            android:name=".TempDirDocumentsProvider"
+            android:authorities="com.modernsmbsync.testdocs.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">
@@ -12,5 +12,10 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+        <!-- Unprotected: apps cannot reach a DocumentsProvider before holding a grant. -->
+        <provider
+            android:name=".TempDirControlProvider"
+            android:authorities="com.modernsmbsync.testdocs.control"
+            android:exported="true" />
     </application>
 </manifest>

@@ -224,6 +224,11 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.turbine)
     androidTestImplementation(libs.mockk.android)
+    // Installs the test DocumentsProvider APK before device tests (SAF tests, T040/T044).
+    androidTestUtil(
+        files(rootProject.file("testdocprovider/build/outputs/apk/debug/testdocprovider-debug.apk"))
+            .builtBy(":testdocprovider:assembleDebug"),
+    )
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)

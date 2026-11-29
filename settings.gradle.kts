@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ModernSMBSync"
 include(":app")
+include(":testdocprovider")

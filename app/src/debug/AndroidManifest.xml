@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Device tests reach the :testdocprovider control endpoint (package visibility, API 30+). -->
+    <queries>
+        <provider android:authorities="com.modernsmbsync.testdocs.control" />
+    </queries>
+</manifest>

@@ -28,8 +28,8 @@ class HomeScreenTest {
     fun localFolderCardShowsPathAndCount() {
         show(HomeUiState(local = LocalFolderUiState.Selected("Internal storage/DCIM", 42, 1_000)))
 
-        compose.onNodeWithTag("home_local_path").assertTextEquals("Internal storage/DCIM")
-        compose.onNodeWithTag("home_local_count").assertTextEquals("42 files")
+        compose.onNodeWithTag("home_local_path", useUnmergedTree = true).assertTextEquals("Internal storage/DCIM")
+        compose.onNodeWithTag("home_local_count", useUnmergedTree = true).assertTextEquals("42 files")
     }
 
     @Test

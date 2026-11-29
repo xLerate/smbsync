@@ -1,10 +1,8 @@
-package com.modernsmbsync.saf
+package com.modernsmbsync.testdocs
 
-import android.content.ContentResolver
 import android.content.Intent
 import android.database.Cursor
 import android.database.MatrixCursor
-import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -17,9 +15,8 @@ import java.io.FileNotFoundException
 import java.util.UUID
 
 /**
- * File-backed DocumentsProvider living in the test APK (its own process). Document IDs are paths
- * relative to filesDir, rooted at [ROOT_ID]. Tests create trees via [createTree], which also grants
- * the app a persistable read permission, so no picker is needed.
+ * File-backed DocumentsProvider for device tests. Document IDs are paths relative to filesDir,
+ * rooted at [ROOT_ID]. Trees are created through [TempDirControlProvider].
  */
 class TempDirDocumentsProvider : DocumentsProvider() {
     private val base: File get() = requireNotNull(context).filesDir
@@ -70,44 +67,17 @@ class TempDirDocumentsProvider : DocumentsProvider() {
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor =
         ParcelFileDescriptor.open(fileOf(documentId), ParcelFileDescriptor.MODE_READ_ONLY)
 
-    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-        if (method != METHOD_CREATE_TREE) return super.call(method, arg, extras)
-        val args = requireNotNull(extras)
-        val treeId = "$ROOT_ID/${args.getString(EXTRA_NAME) ?: UUID.randomUUID().toString()}"
-        val treeDir = File(base, treeId).apply {
-            deleteRecursively()
-            mkdirs()
-        }
-        args.getStringArrayList(EXTRA_DIRS).orEmpty().forEach { File(treeDir, it).mkdirs() }
-        val paths = args.getStringArrayList(EXTRA_PATHS).orEmpty()
-        val contents = args.getStringArrayList(EXTRA_CONTENTS).orEmpty()
-        paths.zip(contents).forEach { (path, content) ->
-            File(treeDir, path).apply { parentFile?.mkdirs() }.writeText(content)
-        }
-        val treeUri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, treeId)
-        args.getString(EXTRA_GRANT_TO)?.let { pkg ->
-            requireNotNull(context).grantUriPermission(
-                pkg,
-                treeUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
-                    Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
-            )
-        }
-        return Bundle().apply { putString(EXTRA_URI, treeUri.toString()) }
-    }
-
     companion object {
-        const val AUTHORITY = "com.modernsmbsync.test.documents"
+        const val AUTHORITY = "com.modernsmbsync.testdocs.documents"
         const val ROOT_ID = "root"
         const val ROOT_TITLE = "SmbSync Test"
-        private const val METHOD_CREATE_TREE = "createTree"
-        private const val EXTRA_NAME = "name"
-        private const val EXTRA_PATHS = "paths"
-        private const val EXTRA_CONTENTS = "contents"
-        private const val EXTRA_DIRS = "dirs"
-        private const val EXTRA_GRANT_TO = "grantTo"
-        private const val EXTRA_URI = "uri"
+        internal const val METHOD_CREATE_TREE = "createTree"
+        internal const val EXTRA_NAME = "name"
+        internal const val EXTRA_PATHS = "paths"
+        internal const val EXTRA_CONTENTS = "contents"
+        internal const val EXTRA_DIRS = "dirs"
+        internal const val EXTRA_GRANT_TO = "grantTo"
+        internal const val EXTRA_URI = "uri"
 
         private val ROOT_PROJECTION = arrayOf(
             Root.COLUMN_ROOT_ID,
@@ -124,29 +94,5 @@ class TempDirDocumentsProvider : DocumentsProvider() {
             Document.COLUMN_LAST_MODIFIED,
             Document.COLUMN_FLAGS,
         )
-
-        /**
-         * Creates (or replaces) the tree [name] below the provider root. With [grantTo], that package
-         * gets a persistable read grant, like a picker result. Returns the tree URI.
-         */
-        fun createTree(
-            resolver: ContentResolver,
-            files: Map<String, String>,
-            emptyDirs: List<String> = emptyList(),
-            name: String? = null,
-            grantTo: String? = null,
-        ): Uri {
-            val extras = Bundle().apply {
-                putString(EXTRA_NAME, name)
-                putStringArrayList(EXTRA_PATHS, ArrayList(files.keys))
-                putStringArrayList(EXTRA_CONTENTS, ArrayList(files.values))
-                putStringArrayList(EXTRA_DIRS, ArrayList(emptyDirs))
-                putString(EXTRA_GRANT_TO, grantTo)
-            }
-            val result = requireNotNull(
-                resolver.call(Uri.parse("content://$AUTHORITY"), METHOD_CREATE_TREE, null, extras),
-            )
-            return Uri.parse(result.getString(EXTRA_URI))
-        }
     }
 }

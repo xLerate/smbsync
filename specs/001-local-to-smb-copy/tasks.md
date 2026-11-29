@@ -356,31 +356,31 @@ screen shows its path and recursive file count (FR-001–003, FR-013 local part,
 
 ### Tests for User Story 1 (write first, observe FAIL) ⚠️
 
-- [ ] T039 [P] [US1] Write the abstract contract app/src/test/kotlin/com/modernsmbsync/data/local/LocalFileRepositoryContract.kt and run it via FakeLocalFileRepositoryTest.kt, using app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeLocalFileRepository.kt (in-memory tree):
+- [X] T039 [P] [US1] Write the abstract contract app/src/test/kotlin/com/modernsmbsync/data/local/LocalFileRepositoryContract.kt and run it via FakeLocalFileRepositoryTest.kt, using app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeLocalFileRepository.kt (in-memory tree): *(Done as: contract in app/src/sharedTest/kotlin/com/modernsmbsync/data/local/LocalFileRepositoryContract.kt so the device test T040 reuses the same cases)*
   - Recursion covers nested folders.
   - `stats.fileCount` equals `listFilesRecursive(..).size` (FR-003 == FR-014) and `totalSizeBytes` is the sum.
   - Order is depth-first with names sorted by `String.compareTo`.
   - An empty tree gives `fileCount == 0`.
   - `hasPermission` is false for an unknown URI.
-- [ ] T040 [P] [US1] Write the device test app/src/androidTest/kotlin/com/modernsmbsync/saf/SafLocalFileRepositoryTest.kt running T039's cases against `SafLocalFileRepository`:
+- [X] T040 [P] [US1] Write the device test app/src/androidTest/kotlin/com/modernsmbsync/saf/SafLocalFileRepositoryTest.kt running T039's cases against `SafLocalFileRepository`: *(Done as: the DocumentsProvider fixture lives in the new `:testdocprovider` APK, installed via androidTestUtil, with an unprotected control provider that creates trees and grants them; the androidTest APK cannot host it because it has no Kotlin stdlib in its own process)*
   - It uses a test `DocumentsProvider` app/src/androidTest/kotlin/com/modernsmbsync/saf/TempDirDocumentsProvider.kt (declared in app/src/androidTest/AndroidManifest.xml) backed by a temp directory with 3 levels and 1,500 small files.
   - Assert that `listFilesRecursive` over 1,500 files finishes under 5 s on the emulator.
-- [ ] T041 [P] [US1] Write app/src/test/kotlin/com/modernsmbsync/ui/localfolder/LocalFolderViewModelTest.kt (Turbine, FakeSettingsRepository, FakeLocalFileRepository, MainDispatcherRule):
+- [X] T041 [P] [US1] Write app/src/test/kotlin/com/modernsmbsync/ui/localfolder/LocalFolderViewModelTest.kt (Turbine, FakeSettingsRepository, FakeLocalFileRepository, MainDispatcherRule):
   - Restores the persisted folder on start (FR-002).
   - Selecting a URI takes the persistable permission, saves it, then emits `Loading` → `Selected(displayPath, fileCount, totalSizeBytes)`.
   - A cancelled picker or denied permission emits `PermissionNeeded`; the retry event emits `LaunchPicker` (US1 scenario 5).
   - A persisted folder whose permission is gone emits `NotSelected` with the reason "Folder access was removed" (data-model LocalFolder validation).
-- [ ] T042 [P] [US1] Write the Compose test (Robolectric) app/src/test/kotlin/com/modernsmbsync/ui/localfolder/LocalFolderScreenTest.kt against the stateless `LocalFolderScreen(state, onEvent)`:
+- [X] T042 [P] [US1] Write the Compose test (Robolectric) app/src/test/kotlin/com/modernsmbsync/ui/localfolder/LocalFolderScreenTest.kt against the stateless `LocalFolderScreen(state, onEvent)`:
   - Renders the path and "N files" (testTags `local_path`, `local_count`).
   - Shows a progress indicator while loading.
   - The permission-needed state shows the explanation text and a "Retry" button that emits `Retry`.
   - The "Select folder" button emits `PickFolder`.
-- [ ] T043 [P] [US1] Write app/src/test/kotlin/com/modernsmbsync/ui/home/HomeViewModelLocalFolderTest.kt and the local-folder card cases in app/src/test/kotlin/com/modernsmbsync/ui/home/HomeScreenTest.kt: the home state exposes the local display path and recursive count, and shows "No local folder selected" when none is set (US1 scenario 3, FR-013).
-- [ ] T044 [US1] Write the UiAutomator flow test app/src/androidTest/kotlin/com/modernsmbsync/saf/FolderPickerFlowTest.kt: open the `OpenDocumentTree` picker from the app, choose a folder, assert the home screen shows its path, relaunch the activity and assert it persists. Runs on API 24 and API 36.
+- [X] T043 [P] [US1] Write app/src/test/kotlin/com/modernsmbsync/ui/home/HomeViewModelLocalFolderTest.kt and the local-folder card cases in app/src/test/kotlin/com/modernsmbsync/ui/home/HomeScreenTest.kt: the home state exposes the local display path and recursive count, and shows "No local folder selected" when none is set (US1 scenario 3, FR-013).
+- [X] T044 [US1] Write the UiAutomator flow test app/src/androidTest/kotlin/com/modernsmbsync/saf/FolderPickerFlowTest.kt: open the `OpenDocumentTree` picker from the app, choose a folder, assert the home screen shows its path, relaunch the activity and assert it persists. Runs on API 24 and API 36. *(Done as: picks from the `:testdocprovider` root; clicks retry on StaleObjectException while the DocumentsUI drawer animates)*
 
 ### Implementation for User Story 1
 
-- [ ] T045 [US1] Implement the local file repository in app/src/main/kotlin/com/modernsmbsync/data/local/:
+- [X] T045 [US1] Implement the local file repository in app/src/main/kotlin/com/modernsmbsync/data/local/:
   - LocalFileRepository.kt: the interface from contracts/repository-interfaces.md.
   - SafLocalFileRepository.kt:
     - Uses `DocumentsContract.buildChildDocumentsUriUsingTree` queries with projection `_ID`, `DISPLAY_NAME`, `MIME_TYPE`, `SIZE`, and NOT `DocumentFile.listFiles()`.
@@ -389,14 +389,14 @@ screen shows its path and recursive file count (FR-001–003, FR-013 local part,
     - `hasPermission` checks `persistedUriPermissions`.
     - `openInput` uses `ContentResolver.openInputStream`; the caller closes it via `use {}`.
   - Make T039 and T040 green.
-- [ ] T046 [US1] Implement the local-folder screen in app/src/main/kotlin/com/modernsmbsync/ui/localfolder/:
+- [X] T046 [US1] Implement the local-folder screen in app/src/main/kotlin/com/modernsmbsync/ui/localfolder/: *(Done as: `NotSelectedReason` enum (NONE/ACCESS_REMOVED/READ_FAILED) on the NotSelected state)*
   - LocalFolderUiState.kt (sealed: `NotSelected`, `Loading`, `Selected`, `PermissionNeeded`).
   - LocalFolderViewModel.kt.
   - LocalFolderScreen.kt: the stateless `LocalFolderScreen` plus `LocalFolderRoute` with a `rememberLauncherForActivityResult(OpenDocumentTree())`.
   - Delete app/src/main/kotlin/com/modernsmbsync/viewmodel/LocalFolderViewModel.kt and app/src/main/kotlin/com/modernsmbsync/ui/screens/LocalFolderScreen.kt.
   - Make T041 and T042 green.
-- [ ] T047 [US1] Create app/src/main/kotlin/com/modernsmbsync/ui/home/HomeUiState.kt, HomeViewModel.kt and HomeScreen.kt containing the local-folder card. Move the content of the existing app/src/main/kotlin/com/modernsmbsync/viewmodel/HomeViewModel.kt and app/src/main/kotlin/com/modernsmbsync/ui/screens/HomeScreen.kt here, then delete the old files. Make T043 green.
-- [ ] T048 [US1] First add failing cases to app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt: Home → "Select local folder" opens `local_folder`; after a selection, back returns to `home`. Then wire `LocalFileRepository` into app/src/main/kotlin/com/modernsmbsync/AppContainer.kt and the `home` and `local_folder` routes into app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavHost.kt. Make these cases and T044 green (T044 on API 24 and API 36).
+- [X] T047 [US1] Create app/src/main/kotlin/com/modernsmbsync/ui/home/HomeUiState.kt, HomeViewModel.kt and HomeScreen.kt containing the local-folder card. Move the content of the existing app/src/main/kotlin/com/modernsmbsync/viewmodel/HomeViewModel.kt and app/src/main/kotlin/com/modernsmbsync/ui/screens/HomeScreen.kt here, then delete the old files. Make T043 green. *(Done as: the home card is titled "Local folder" and shows "Select local folder" while nothing is selected)*
+- [X] T048 [US1] First add failing cases to app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt: Home → "Select local folder" opens `local_folder`; after a selection, back returns to `home`. Then wire `LocalFileRepository` into app/src/main/kotlin/com/modernsmbsync/AppContainer.kt and the `home` and `local_folder` routes into app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavHost.kt. Make these cases and T044 green (T044 on API 24 and API 36).
 
 **Checkpoint**: US1 is independently functional. Run `./gradlew testDebugUnitTest
 connectedDebugAndroidTest`.

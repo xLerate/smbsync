@@ -12,6 +12,8 @@ import com.modernsmbsync.data.credentials.KeystoreCipher
 import com.modernsmbsync.data.credentials.KeystoreCredentialRepository
 import com.modernsmbsync.data.credentials.credentialsDataStore
 import com.modernsmbsync.data.db.AppDatabase
+import com.modernsmbsync.data.local.LocalFileRepository
+import com.modernsmbsync.data.local.SafLocalFileRepository
 import com.modernsmbsync.data.network.ConnectivityNetworkMonitor
 import com.modernsmbsync.data.network.NetworkMonitor
 import com.modernsmbsync.data.settings.DataStoreSettingsRepository
@@ -41,4 +43,6 @@ class AppContainer(
         ConnectivityNetworkMonitor(context.getSystemService(ConnectivityManager::class.java)),
     val database: AppDatabase =
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME).build(),
+    val localFileRepository: LocalFileRepository =
+        SafLocalFileRepository(context.applicationContext.contentResolver, dispatchers),
 )
