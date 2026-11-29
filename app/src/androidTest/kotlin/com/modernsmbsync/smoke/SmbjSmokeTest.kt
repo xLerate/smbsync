@@ -1,6 +1,9 @@
 package com.modernsmbsync.smoke
 
+import android.os.StrictMode
+import android.os.strictmode.Violation
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.modernsmbsync.BuildConfig
 import com.modernsmbsync.core.defaultAppDispatchers
@@ -15,6 +18,7 @@ import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,6 +29,7 @@ import org.junit.runner.RunWith
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Needs the Samba container from testing/samba/README.md; run with -PsmbTestPort=1445. */
 @RunWith(AndroidJUnit4::class)
@@ -62,5 +67,29 @@ class SmbjSmokeTest {
             assertEquals(RenameOutcome.RENAMED, session.rename("$root/a.part", "$root/a.txt").ok())
             assertTrue(RemoteEntry("$root/a.txt", false, 5) in session.listTree(root).ok())
         }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 28)
+    fun testConnectionDoesNoNetworkIoOnTheMainThread() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val violations = CopyOnWriteArrayList<Violation>()
+        lateinit var previous: StrictMode.ThreadPolicy
+        instrumentation.runOnMainSync {
+            previous = StrictMode.getThreadPolicy()
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder().detectNetwork().penaltyListener(Runnable::run) { violations += it }
+                    .build(),
+            )
+        }
+        try {
+            // ViewModels call the gateway from the main thread.
+            val result = runBlocking(Dispatchers.Main) { gateway.testConnection(connection, credential()) }
+            assertTrue("$result", result is ConnectionTestResult.Success)
+            instrumentation.waitForIdleSync()
+        } finally {
+            instrumentation.runOnMainSync { StrictMode.setThreadPolicy(previous) }
+        }
+        assertEquals(emptyList<Violation>(), violations.toList())
     }
 }

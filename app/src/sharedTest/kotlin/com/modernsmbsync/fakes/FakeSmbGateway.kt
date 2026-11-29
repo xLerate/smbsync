@@ -29,6 +29,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
     private val callLog = mutableListOf<String>()
     private val openFailures = ArrayDeque<SmbErrorType>()
     private var offline = false
+    private var generation = 0
     private var diskLimit = Long.MAX_VALUE
     private var bytesStored = 0L
 
@@ -102,6 +103,12 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
         offline = false
     }
 
+    /** Kills the connection of every session opened so far (as an idle drop does); new sessions work. */
+    @Synchronized
+    fun dropOpenSessions() {
+        generation++
+    }
+
     @Synchronized
     fun diskFullAfterBytes(n: Long) {
         diskLimit = n
@@ -145,6 +152,8 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
     private fun isOffline() = offline
 
     private inner class Session : SmbSession {
+        private val openedIn = generation
+
         override val dialect = DIALECT
         override val signed = false
         override val encrypted = true
@@ -245,6 +254,20 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
         }
 
         private var closed = false
+
+        private fun <T> guarded(
+            call: String,
+            path: String,
+            logged: String = path,
+            block: () -> SmbResult<T>,
+        ): SmbResult<T> = synchronized(this@FakeSmbGateway) {
+            if (openedIn != generation) {
+                record("$call:$logged")
+                err(SmbErrorType.NETWORK_UNREACHABLE)
+            } else {
+                this@FakeSmbGateway.guarded(call, path, logged, block)
+            }
+        }
 
         override fun close() = synchronized(this@FakeSmbGateway) {
             if (!closed) sessionsClosed++

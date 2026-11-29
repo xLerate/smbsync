@@ -117,6 +117,17 @@ class RemoteFolderViewModelTest {
     }
 
     @Test
+    fun sessionDroppedWhileIdleIsReopenedWithoutAnError() = runTest {
+        val vm = viewModel()
+        fake.dropOpenSessions()
+
+        go(vm, RemoteFolderEvent.Open(RemoteFolder("a", "a")))
+
+        assertEquals(RemoteFolderUiState("public", "a", folders("a/b")), vm.state)
+        assertEquals(2 to 1, gateway.opens to gateway.closes)
+    }
+
+    @Test
     fun unresponsiveServerTimesOutAfter10s() = runTest {
         fake.unresponsive = true
         val vm = RemoteFolderViewModel(settings, credentials, gateway, mainRule.dispatcher)
