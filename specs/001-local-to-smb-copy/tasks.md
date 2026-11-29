@@ -159,16 +159,16 @@ monitor, Room and DI.
 
 ### Characterization tests (MUST pass against the existing Java)
 
-- [ ] T014 [P] Write app/src/test/kotlin/com/modernsmbsync/util/FileUtilsCharacterizationTest.kt covering `FileUtils.sanitizeFilename`, `FileUtils.formatFileSize` and `FileUtils.getRelativePath`, with inputs including `a:b.txt`, `a?b.txt`, Unicode names, 0 B / 1023 B / 1 KiB / 1.5 GiB and nested paths. Run it green against app/src/main/java/com/modernsmbsync/util/FileUtils.java.
-- [ ] T015 [P] Write app/src/test/kotlin/com/modernsmbsync/data/model/ModelsCharacterizationTest.kt against the Java records:
+- [X] T014 [P] Write app/src/test/kotlin/com/modernsmbsync/util/FileUtilsCharacterizationTest.kt covering `FileUtils.sanitizeFilename`, `FileUtils.formatFileSize` and `FileUtils.getRelativePath`, with inputs including `a:b.txt`, `a?b.txt`, Unicode names, 0 B / 1023 B / 1 KiB / 1.5 GiB and nested paths. Run it green against app/src/main/java/com/modernsmbsync/util/FileUtils.java.
+- [X] T015 [P] Write app/src/test/kotlin/com/modernsmbsync/data/model/ModelsCharacterizationTest.kt against the Java records:
   - `LocalFolder` rejects a blank uri and negative counts.
   - `SmbConnection` rejects blank server address, share and username, and `getFullSmbPath()` has the current format.
   - `LogSeverity` has the values `INFO`, `WARNING`, `ERROR`, `CRITICAL` with their display names.
   - Run it green.
-- [ ] T016 [P] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/db/OperationLogDaoCharacterizationTest.kt using an in-memory `AppDatabase` (Java):
+- [X] T016 [P] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/db/OperationLogDaoCharacterizationTest.kt using an in-memory `AppDatabase` (Java):
   - `insert`, then `getLogsForOperation` ordering, `getLogsBySeverity`, `getLogCount` and `deleteOldLogs(cutoff)`.
   - Run it green.
-- [ ] T017 [P] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/local/datastore/PreferencesManagerCharacterizationTest.kt against `PreferencesManager` directly, NOT `ConfigRepositoryImpl`:
+- [X] T017 [P] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/data/local/datastore/PreferencesManagerCharacterizationTest.kt against `PreferencesManager` directly, NOT `ConfigRepositoryImpl`:
   - Why: the `ConfigRepositoryImpl` constructor always creates `KeystoreManager`, which builds a `MasterKey` and EncryptedSharedPreferences. Robolectric has no AndroidKeyStore provider, so construction throws `RuntimeException("Failed to initialize KeystoreManager")`.
   - Cover `putString`/`getString` round-trips for the keys `ConfigRepositoryImpl` uses for the local folder, SMB connection JSON and remote folder path; `getString` of a missing key; `remove`; and `clear`. Block on the returned `CompletableFuture`s in the test only.
   - Separately, record the key names and the JSON shape `ConfigRepositoryImpl` writes for `SmbConnection` (read from the Java source) as constants in the test, so T024 can confirm it uses the same field set.

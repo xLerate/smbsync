@@ -116,6 +116,12 @@ tasks.withType<Test>().matching { it.name.endsWith("UnitTest") }.configureEach {
     exclude(sambaTestPattern)
 }
 
+// Robolectric's SDK 36 sandbox requires a Java 21 runtime; bytecode stays at the Java 17 toolchain.
+val testJavaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType<Test>().configureEach {
+    javaLauncher = testJavaLauncher
+}
+
 val sambaTest = tasks.register<Test>("sambaTest") {
     description = "Runs SmbGateway integration tests against the Samba container (requires Docker)."
     group = "verification"
