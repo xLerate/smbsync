@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">Modern SMB Sync</string>
+    
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_local_folder">Select Local Folder</string>
+    <string name="nav_smb_config">Configure SMB</string>
+    <string name="nav_remote_folder">Select Remote Folder</string>
+    <string name="nav_copy_progress">Copy Progress</string>
+    <string name="nav_log_viewer">Log Viewer</string>
+    
+    <!-- Buttons -->
+    <string name="btn_select_folder">Select Folder</string>
+    <string name="btn_test_connection">Test Connection</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_copy_now">Copy Now</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_export_logs">Export Logs</string>
+    
+    <!-- Labels -->
+    <string name="label_local_folder">Local Folder</string>
+    <string name="label_remote_folder">Remote Folder</string>
+    <string name="label_server_address">Server Address</string>
+    <string name="label_share_name">Share Name</string>
+    <string name="label_username">Username</string>
+    <string name="label_password">Password</string>
+    <string name="label_not_configured">Not Configured</string>
+    
+    <!-- Messages -->
+    <string name="msg_connection_success">Connection successful</string>
+    <string name="msg_connection_failed">Connection failed</string>
+    <string name="msg_copy_complete">Copy complete</string>
+    <string name="msg_no_logs">No logs available</string>
+</resources>

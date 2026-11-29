@@ -1,0 +1,86 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+build/
+
+# Gradle files
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+.gradletasknamecache
+
+# Local configuration file
+local.properties
+
+# Android Studio
+*.iml
+.idea/
+.DS_Store
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+output.json
+
+# IntelliJ
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Keystore files
+*.jks
+*.keystore
+
+# External native build folder
+.cxx/
+
+# Google Services
+google-services.json
+
+# Android Profiling
+*.hprof
+
+# Logs
+*.log
+*.txt
+
+# Backup files
+*~
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Node modules (if using React Native tools)
+node_modules/
+
+# Misc
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.swo
+*.bak
+
+# Test results
+/test-results/
+/androidTest-results/
+
+# Kotlin 2.x compiler caches
+.kotlin/
+.env*
