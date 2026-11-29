@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.ui.localfolder.LocalFolderUiState
 import com.modernsmbsync.ui.navigation.Routes
 import org.junit.Assert.assertEquals
@@ -40,5 +41,21 @@ class HomeScreenTest {
         compose.onNodeWithText("Select local folder").performClick()
 
         assertEquals(listOf(Routes.LOCAL_FOLDER), routes)
+    }
+
+    @Test
+    fun serverCardShowsTheUncPath() {
+        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
+
+        compose.onNodeWithTag("home_server_path", useUnmergedTree = true).assertTextEquals("\\\\nas\\photos")
+    }
+
+    @Test
+    fun unconfiguredServerOpensTheConfiguration() {
+        show(HomeUiState())
+
+        compose.onNodeWithText("Server not configured").performClick()
+
+        assertEquals(listOf(Routes.SMB_CONFIG), routes)
     }
 }

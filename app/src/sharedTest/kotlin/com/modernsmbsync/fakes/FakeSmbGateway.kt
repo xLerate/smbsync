@@ -10,12 +10,16 @@ import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.InputStream
 
-/** In-memory SMB share with case-insensitive paths and injectable failures; consumes credentials like SmbjGateway. */
-class FakeSmbGateway : SmbGateway {
+/**
+ * In-memory SMB share with case-insensitive paths and injectable failures; consumes credentials like SmbjGateway.
+ * With [password] set, any other password fails with AUTHENTICATION_FAILED.
+ */
+class FakeSmbGateway(private val password: String? = null) : SmbGateway {
     private class Node(val path: String, val isDirectory: Boolean, var size: Long = 0)
 
     private val nodes = mutableMapOf<String, Node>()
@@ -23,6 +27,10 @@ class FakeSmbGateway : SmbGateway {
     private var offline = false
     private var diskLimit = Long.MAX_VALUE
     private var bytesStored = 0L
+
+    /** When true, [testConnection] and [open] never answer (until cancelled). */
+    @Volatile
+    var unresponsive = false
 
     @Synchronized
     fun failNext(path: String, type: SmbErrorType) {
@@ -45,14 +53,24 @@ class FakeSmbGateway : SmbGateway {
     }
 
     override suspend fun testConnection(connection: SmbConnection, credential: SmbCredential): ConnectionTestResult =
-        if (isOffline().also { credential.wipe() }) {
-            ConnectionTestResult.Failure(SmbErrorType.NETWORK_UNREACHABLE, message(SmbErrorType.NETWORK_UNREACHABLE))
-        } else {
-            ConnectionTestResult.Success(DIALECT, signed = false, encrypted = true)
+        when (val failure = connectFailure(credential)) {
+            null -> ConnectionTestResult.Success(DIALECT, signed = false, encrypted = true)
+            else -> ConnectionTestResult.Failure(failure, message(failure))
         }
 
     override suspend fun open(connection: SmbConnection, credential: SmbCredential): SmbResult<SmbSession> =
-        if (isOffline().also { credential.wipe() }) err(SmbErrorType.NETWORK_UNREACHABLE) else SmbResult.Ok(Session())
+        connectFailure(credential)?.let(::err) ?: SmbResult.Ok(Session())
+
+    private suspend fun connectFailure(credential: SmbCredential): SmbErrorType? {
+        val wrongPassword = password != null && !credential.password.contentEquals(password.toCharArray())
+        credential.wipe()
+        if (unresponsive) awaitCancellation()
+        return when {
+            isOffline() -> SmbErrorType.NETWORK_UNREACHABLE
+            wrongPassword -> SmbErrorType.AUTHENTICATION_FAILED
+            else -> null
+        }
+    }
 
     @Synchronized
     private fun isOffline() = offline

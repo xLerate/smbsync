@@ -120,7 +120,7 @@ class AppNavHostTest {
     }
 
     @Test
-    fun smbConnectionOpensAndReturns() = assertOpensAndReturns("SMB Connection", Routes.SMB_CONFIG)
+    fun serverRowOpensAndReturns() = assertOpensAndReturns("Server", Routes.SMB_CONFIG)
 
     @Test
     fun remoteFolderOpensAndReturns() = assertOpensAndReturns("Remote Folder", Routes.REMOTE_FOLDER)
