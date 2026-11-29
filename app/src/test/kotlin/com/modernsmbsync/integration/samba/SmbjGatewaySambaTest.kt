@@ -1,6 +1,7 @@
 package com.modernsmbsync.integration.samba
 
 import com.modernsmbsync.core.AppDispatchers
+import com.modernsmbsync.data.smb.RenameOutcome
 import com.modernsmbsync.data.smb.SmbEndpointConfig
 import com.modernsmbsync.data.smb.SmbErrorMapper
 import com.modernsmbsync.data.smb.SmbErrorMessages
@@ -12,13 +13,17 @@ import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.InputStream
 import java.net.ServerSocket
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 
 class SmbjGatewaySambaTest : SmbGatewayContract() {
     private fun gateway(port: Int = SambaContainer.port) = SmbjGateway(
@@ -93,6 +98,42 @@ class SmbjGatewaySambaTest : SmbGatewayContract() {
     fun listingMissingFolderIsPathNotFound() = runBlocking {
         val result = session.listFolders("does/not/exist")
         assertEquals(SmbErrorType.PATH_NOT_FOUND, (result as SmbResult.Err).type)
+    }
+
+    @Test
+    fun aHandleLeftOpenByADroppedSessionDoesNotBlockTheRetry() = runBlocking {
+        val part = "$root/stale.jpg.smbsync.part"
+        val handleOpen = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        // Stands in for the session that lost its network mid-upload: its write handle stays open on the server.
+        val stalled = object : InputStream() {
+            private var sent = false
+
+            override fun read(): Int = throw UnsupportedOperationException()
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (!sent) {
+                    sent = true
+                    b[off] = 1
+                    return 1
+                }
+                release.await()
+                return -1
+            }
+        }
+        val dropped = gateway().open(connection(), credential()).ok()
+        val stalledUpload = launch(Dispatchers.IO) { dropped.upload(stalled, part) { handleOpen.complete(Unit) } }
+        handleOpen.await()
+        try {
+            assertEquals(SmbResult.Ok(3L), session.upload("new".byteInputStream(), part) {})
+            assertEquals(SmbResult.Ok(RenameOutcome.RENAMED), session.rename(part, "$root/stale.jpg"))
+            assertEquals(SmbResult.Ok(3L), session.upload("new".byteInputStream(), part) {})
+            assertEquals(SmbResult.Ok(Unit), session.delete(part))
+        } finally {
+            release.countDown()
+            stalledUpload.join()
+            dropped.close()
+        }
     }
 
     private fun ConnectionTestResult.signedOrFalse() = (this as? ConnectionTestResult.Success)?.signed ?: false
