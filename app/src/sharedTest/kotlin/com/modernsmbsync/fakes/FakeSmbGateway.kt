@@ -12,6 +12,7 @@ import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import java.io.InputStream
 
@@ -23,7 +24,10 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
     private class Node(val path: String, val isDirectory: Boolean, var size: Long = 0)
 
     private val nodes = mutableMapOf<String, Node>()
-    private val pendingFailures = mutableMapOf<String, SmbErrorType>()
+    private val pendingFailures = mutableMapOf<String, ArrayDeque<SmbErrorType>>()
+    private val shortWrites = mutableMapOf<String, Int>()
+    private val callLog = mutableListOf<String>()
+    private val openFailures = ArrayDeque<SmbErrorType>()
     private var offline = false
     private var diskLimit = Long.MAX_VALUE
     private var bytesStored = 0L
@@ -32,9 +36,55 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
     @Volatile
     var unresponsive = false
 
+    /** Virtual time spent per uploaded chunk, to make transfers take time in tests. */
+    @Volatile
+    var chunkDelayMs = 0L
+
+    /** Runs before each upload starts, e.g. to simulate a network loss mid-run. */
+    @Volatile
+    var beforeUpload: ((remotePath: String) -> Unit)? = null
+
+    /** Runs before each rename, e.g. to simulate a concurrent writer creating the target. */
+    @Volatile
+    var beforeRename: ((toPath: String) -> Unit)? = null
+
+    /** Session calls in order, e.g. `upload:a.jpg.smbsync.part`, `rename:a.jpg.smbsync.part->a.jpg`. */
+    val calls: List<String> @Synchronized get() = callLog.toList()
+
+    /** Fails the next [times] calls on [path] with [type]. */
     @Synchronized
-    fun failNext(path: String, type: SmbErrorType) {
-        pendingFailures[key(path)] = type
+    fun failNext(path: String, type: SmbErrorType, times: Int = 1) {
+        val queue = pendingFailures.getOrPut(key(path)) { ArrayDeque() }
+        repeat(times) { queue += type }
+    }
+
+    /** The next [times] uploads to [path] store one byte less than they were given. */
+    @Synchronized
+    fun shortenNextUploads(path: String, times: Int = 1) {
+        shortWrites[key(path)] = times
+    }
+
+    /** Creates a file (and its parent folders) directly, bypassing sessions and failures. */
+    @Synchronized
+    fun putFile(path: String, size: Long = 1) {
+        val segments = path.split('/')
+        for (i in 1 until segments.size) {
+            val dir = segments.take(i).joinToString("/")
+            nodes.getOrPut(key(dir)) { Node(dir, isDirectory = true) }
+        }
+        nodes[key(path)] = Node(path, isDirectory = false, size = size)
+    }
+
+    @Synchronized
+    fun exists(path: String): Boolean = nodes.containsKey(key(path))
+
+    /** File paths currently stored, in original case. */
+    @Synchronized
+    fun files(): List<String> = nodes.values.filterNot { it.isDirectory }.map { it.path }.sorted()
+
+    @Synchronized
+    private fun record(call: String) {
+        callLog += call
     }
 
     @Synchronized
@@ -58,8 +108,16 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
             else -> ConnectionTestResult.Failure(failure, message(failure))
         }
 
-    override suspend fun open(connection: SmbConnection, credential: SmbCredential): SmbResult<SmbSession> =
-        connectFailure(credential)?.let(::err) ?: SmbResult.Ok(Session())
+    override suspend fun open(connection: SmbConnection, credential: SmbCredential): SmbResult<SmbSession> {
+        record("open")
+        return connectFailure(credential)?.let(::err) ?: SmbResult.Ok(Session())
+    }
+
+    /** Makes the next [times] [open] calls fail with [type]. */
+    @Synchronized
+    fun failNextOpen(type: SmbErrorType, times: Int = 1) {
+        repeat(times) { openFailures += type }
+    }
 
     private suspend fun connectFailure(credential: SmbCredential): SmbErrorType? {
         val wrongPassword = password != null && !credential.password.contentEquals(password.toCharArray())
@@ -68,7 +126,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
         return when {
             isOffline() -> SmbErrorType.NETWORK_UNREACHABLE
             wrongPassword -> SmbErrorType.AUTHENTICATION_FAILED
-            else -> null
+            else -> synchronized(this) { openFailures.removeFirstOrNull() }
         }
     }
 
@@ -80,7 +138,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
         override val signed = false
         override val encrypted = true
 
-        override suspend fun listFolders(path: String) = guarded(path) {
+        override suspend fun listFolders(path: String) = guarded("listFolders", path) {
             if (!isDir(path)) return@guarded err(SmbErrorType.PATH_NOT_FOUND)
             SmbResult.Ok(
                 children(path).filter { it.isDirectory && !name(it.path).startsWith(".") }
@@ -88,7 +146,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
             )
         }
 
-        override suspend fun listTree(rootPath: String) = guarded(rootPath) {
+        override suspend fun listTree(rootPath: String) = guarded("listTree", rootPath) {
             if (!isDir(rootPath)) return@guarded err(SmbErrorType.PATH_NOT_FOUND)
             val prefix = if (rootPath.isEmpty()) "" else key(rootPath) + "/"
             SmbResult.Ok(
@@ -97,7 +155,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
             )
         }
 
-        override suspend fun ensureDirectories(path: String) = guarded(path) {
+        override suspend fun ensureDirectories(path: String) = guarded("ensureDirectories", path) {
             val segments = path.split('/').filter { it.isNotEmpty() }
             for (i in segments.indices) {
                 val dir = segments.take(i + 1).joinToString("/")
@@ -109,38 +167,52 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
         }
 
         override suspend fun upload(input: InputStream, remotePath: String, onBytes: (Long) -> Unit): SmbResult<Long> {
-            synchronized(this@FakeSmbGateway) {
+            record("upload:$remotePath")
+            beforeUpload?.invoke(remotePath)
+            val node = synchronized(this@FakeSmbGateway) {
                 precheck(remotePath)?.let { return it }
                 if (!isDir(parent(remotePath))) return err(SmbErrorType.PATH_NOT_FOUND)
+                nodes[key(remotePath)]?.let { bytesStored -= it.size }
+                Node(remotePath, isDirectory = false).also { nodes[key(remotePath)] = it }
             }
             val buffer = ByteArray(BUFFER_SIZE)
             var written = 0L
             while (true) {
                 currentCoroutineContext().ensureActive()
+                if (chunkDelayMs > 0) delay(chunkDelayMs)
                 val n = input.read(buffer)
                 if (n < 0) break
                 synchronized(this@FakeSmbGateway) {
                     if (isOffline()) return err(SmbErrorType.NETWORK_UNREACHABLE)
                     if (bytesStored + n > diskLimit) return err(SmbErrorType.DISK_FULL)
                     bytesStored += n
+                    node.size += n
                 }
                 written += n
                 onBytes(written)
             }
             synchronized(this@FakeSmbGateway) {
-                val previous = nodes[key(remotePath)]
-                if (previous != null) bytesStored -= previous.size
-                nodes[key(remotePath)] = Node(remotePath, isDirectory = false, size = written)
+                val short = shortWrites[key(remotePath)] ?: 0
+                if (short > 0 && node.size > 0) {
+                    shortWrites[key(remotePath)] = short - 1
+                    node.size -= 1
+                    bytesStored -= 1
+                }
             }
             return SmbResult.Ok(written)
         }
 
-        override suspend fun size(remotePath: String) = guarded(remotePath) {
+        override suspend fun size(remotePath: String) = guarded("size", remotePath) {
             val node = nodes[key(remotePath)]
             if (node == null || node.isDirectory) err(SmbErrorType.PATH_NOT_FOUND) else SmbResult.Ok(node.size)
         }
 
-        override suspend fun rename(fromPath: String, toPath: String) = guarded(fromPath) {
+        override suspend fun rename(fromPath: String, toPath: String): SmbResult<RenameOutcome> {
+            beforeRename?.invoke(toPath)
+            return rename0(fromPath, toPath)
+        }
+
+        private fun rename0(fromPath: String, toPath: String) = guarded("rename", fromPath, "$fromPath->$toPath") {
             val node = nodes[key(fromPath)] ?: return@guarded err(SmbErrorType.PATH_NOT_FOUND)
             when {
                 nodes.containsKey(key(toPath)) -> SmbResult.Ok(RenameOutcome.TARGET_EXISTS)
@@ -155,7 +227,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
             }
         }
 
-        override suspend fun delete(remotePath: String) = guarded(remotePath) {
+        override suspend fun delete(remotePath: String) = guarded("delete", remotePath) {
             val node = nodes.remove(key(remotePath)) ?: return@guarded err(SmbErrorType.PATH_NOT_FOUND)
             bytesStored -= node.size
             SmbResult.Ok(Unit)
@@ -164,13 +236,19 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
         override fun close() = Unit
     }
 
-    private fun <T> guarded(path: String, block: () -> SmbResult<T>): SmbResult<T> = synchronized(this) {
+    private fun <T> guarded(
+        call: String,
+        path: String,
+        logged: String = path,
+        block: () -> SmbResult<T>,
+    ): SmbResult<T> = synchronized(this) {
+        record("$call:$logged")
         precheck(path) ?: block()
     }
 
     private fun precheck(path: String): SmbResult.Err? = when {
         offline -> err(SmbErrorType.NETWORK_UNREACHABLE)
-        else -> pendingFailures.remove(key(path))?.let(::err)
+        else -> pendingFailures[key(path)]?.removeFirstOrNull()?.let(::err)
     }
 
     private fun children(path: String): List<Node> {
