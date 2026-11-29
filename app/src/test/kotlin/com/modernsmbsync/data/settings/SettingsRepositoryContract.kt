@@ -13,7 +13,8 @@ abstract class SettingsRepositoryContract {
     /** Returns a fresh repository instance backed by the same persisted state as earlier calls in this test. */
     abstract fun newRepository(): SettingsRepository
 
-    private val folder = LocalFolder("content://com.android.externalstorage.documents/tree/primary%3ADCIM", "Internal storage/DCIM")
+    private val folder =
+        LocalFolder("content://com.android.externalstorage.documents/tree/primary%3ADCIM", "Internal storage/DCIM")
     private val connection = SmbConnection("nas.local", "data", "WORKGROUP", "user", "backup/photos")
 
     @Test

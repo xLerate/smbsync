@@ -218,8 +218,8 @@ monitor, Room and DI.
   - Adapt T016 to `runTest` with unchanged assertions.
   - The schema is still the legacy one; US4 T080 redefines v1.
   - Depends on T016.
-- [ ] T024 Write app/src/test/kotlin/com/modernsmbsync/data/settings/SettingsRepositoryTest.kt (Robolectric, DataStore in a temp dir), observe it fail, then implement:
-  - **Test**: reuse T017's key names and SmbConnection JSON field set (constants from PreferencesManagerCharacterizationTest) and assert round-trips through the `Flow`s; assert values survive a re-created repository instance.
+- [X] T024 Write app/src/test/kotlin/com/modernsmbsync/data/settings/SettingsRepositoryTest.kt (Robolectric, DataStore in a temp dir), observe it fail, then implement:
+  - **Test**: reuse T017's key names and SmbConnection JSON field set (constants from PreferencesManagerCharacterizationTest) and assert round-trips through the `Flow`s; assert values survive a re-created repository instance. *(Done as: a plain JVM test with an injected DataStore in a TemporaryFolder, no Robolectric needed; T017's legacy JSON constants are not reused, because the new store uses individual keys and T026 deletes T017.)*
   - **Interface** app/src/main/kotlin/com/modernsmbsync/data/settings/SettingsRepository.kt: `localFolder: Flow<LocalFolder?>`, `smbConnection: Flow<SmbConnection?>`, `suspend saveLocalFolder`, `saveSmbConnection`, `saveRemotePath`.
   - **Implementation** DataStoreSettingsRepository.kt: Preferences DataStore file `settings` with keys `local_tree_uri`, `local_display_path`, `smb_host`, `smb_share`, `smb_domain`, `smb_username`, `smb_remote_path`.
   - **Fake** app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeSettingsRepository.kt, which passes the same test via an abstract contract class SettingsRepositoryContract.kt.
