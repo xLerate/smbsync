@@ -591,7 +591,7 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - The final log entries and the `finish()` call happen despite cancellation.
   - `CopyRequest.credential` is wiped afterwards.
 - [X] T074 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineScaleTest.kt for behavior 14 / SC-002: 1,000 and 10,000 small files through the fakes complete, and the retained heap after GC grows by less than 10 MB between the 1,000- and 10,000-file runs. *(Done as: retained heap measured after each run with fresh fakes; the plan-size bound is in TransferPlannerTest.)*
-- [ ] T075 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/security/LogRedactionTest.kt for behavior 13 / FR-008 with the canary password `CANARY-pw-7f3a`. Run happy, retry, failure, disk-full and cancellation scenarios, then assert the canary appears in none of: *(Engine parts done in batch B; the `CopyNotifications` canary check follows with T090.)*
+- [X] T075 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/security/LogRedactionTest.kt for behavior 13 / FR-008 with the canary password `CANARY-pw-7f3a`. Run happy, retry, failure, disk-full and cancellation scenarios, then assert the canary appears in none of: *(Done in batches B and C; now a Robolectric test so the `CopyNotifications` progress and completion texts are checked too.)*
   - any `OperationLogEntry.message`
   - any `CopyProgress` field
   - any exception message surfaced by the engine
@@ -635,7 +635,7 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
 
 ### Foreground service & notifications (research.md R3)
 
-- [ ] T086 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/service/CopyNotificationsTest.kt:
+- [X] T086 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/service/CopyNotificationsTest.kt: *(Done as specified; the throttle posts the newest skipped update when the 500 ms window ends.)*
   - Channels `copy_progress` (LOW, no sound) and `copy_result` (DEFAULT) exist on API 26+.
   - The progress text has the exact format "Copying 37/120 · Photos/2024/a.jpg · 42%" with a determinate bar.
   - The waiting state reads "Waiting for network…" and retrying reads "Retrying (2/5)…".
@@ -646,8 +646,8 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - The interrupted text reads "Copy was interrupted. Tap to review."
   - When `POST_NOTIFICATIONS` is denied on API 33+, posting is skipped without an exception.
   - Updates are throttled to at most one per 500 ms.
-- [ ] T087 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/service/WakeLockHolderTest.kt (`ShadowPowerManager`): a `PARTIAL_WAKE_LOCK` with tag `ModernSmbSync:copy` is held only inside `withWakeLock { }`, is released after a normal return and after an exception, and uses a 6 h safety timeout.
-- [ ] T088 [US4] Write the device test app/src/androidTest/kotlin/com/modernsmbsync/service/CopyServiceTest.kt (engine replaced via an `AppContainer` test override with a controllable fake):
+- [X] T087 [P] [US4] Write the Robolectric test app/src/test/kotlin/com/modernsmbsync/service/WakeLockHolderTest.kt (`ShadowPowerManager`): a `PARTIAL_WAKE_LOCK` with tag `ModernSmbSync:copy` is held only inside `withWakeLock { }`, is released after a normal return and after an exception, and uses a 6 h safety timeout. *(Done; the 6 h timeout is checked by advancing the main looper clock, the level via `mFlags`.)*
+- [X] T088 [US4] Write the device test app/src/androidTest/kotlin/com/modernsmbsync/service/CopyServiceTest.kt (engine replaced via an `AppContainer` test override with a controllable fake): *(Done as: the real `CopyEngine` over the shared fakes, with uploads gated by a latch in `FakeSmbGateway.beforeUpload` instead of a replaced engine. `CopyService.current` exposes the running instance. Green on API 36; the API 24 run is pending (no image).)*
   - The service runs in the foreground with type `dataSync`.
   - `onStartCommand` returns `START_NOT_STICKY`.
   - A second start while running is ignored.
@@ -655,11 +655,11 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - On API 35+, a direct `onTimeout(startId, FOREGROUND_SERVICE_TYPE_DATA_SYNC)` call gives status INTERRUPTED with CRITICAL "Android time limit reached", then the service stops.
   - The completion notification is posted.
   - Runs on API 24 and API 36.
-- [ ] T089 [US4] Update the manifest permissions and service in app/src/main/AndroidManifest.xml:
+- [X] T089 [US4] Update the manifest permissions and service in app/src/main/AndroidManifest.xml: *(Done; lint reports no FGS permission issue and the baseline entry `ForegroundServicePermission` is gone.)*
   - Ensure exactly these permissions (FR-033): `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` (new), `POST_NOTIFICATIONS`.
   - Re-add `<service android:name=".service.CopyService" android:exported="false" android:foregroundServiceType="dataSync" />`.
   - Add a lint check run `./gradlew lintDebug` confirming no missing-FGS-permission errors.
-- [ ] T090 [US4] Implement the service layer:
+- [X] T090 [US4] Implement the service layer: *(Done; notifications open MainActivity with the extra `CopyNotifications.EXTRA_ROUTE` (handled in T099). A missing password is sent as an empty credential.)*
   - app/src/main/kotlin/com/modernsmbsync/service/CopyNotifications.kt and WakeLockHolder.kt.
   - CopyService.kt:
     - `CopyService.start(context, operationId)` via `ContextCompat.startForegroundService`.

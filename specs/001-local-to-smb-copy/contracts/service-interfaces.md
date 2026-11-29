@@ -138,3 +138,6 @@ start any copy. [FR-037]
 Notifications are built with `NotificationCompat`, and channels are created on API 26+. If
 `POST_NOTIFICATIONS` is denied (API 33+), notifications are skipped silently, but the FGS still
 runs. Notification text never includes credentials.
+Tapping a notification opens `MainActivity` with the route (`summary/{operationId}` or
+`copy_progress`) in the extra `CopyNotifications.EXTRA_ROUTE`. Progress updates are throttled to one
+per 500 ms; the newest skipped update is posted when the window ends.
