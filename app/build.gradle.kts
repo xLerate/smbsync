@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -77,6 +78,29 @@ kotlin {
 room {
     schemaDirectory("$projectDir/schemas")
 }
+
+kover {
+    currentProject {
+        // Coverage is collected from testDebugUnitTest; the `critical` variant scopes the 80% gate.
+        copyVariant("critical", "debug")
+    }
+    reports {
+        variant("critical") {
+            filters {
+                includes {
+                    classes("com.modernsmbsync.domain.*", "com.modernsmbsync.data.smb.*")
+                }
+            }
+            verify {
+                rule("Critical-path line coverage") {
+                    minBound(80)
+                }
+            }
+        }
+    }
+}
+
+tasks.named("koverVerify") { dependsOn("koverVerifyCritical") }
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)

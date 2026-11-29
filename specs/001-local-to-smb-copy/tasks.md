@@ -95,12 +95,12 @@ R11. The existing Java code must still compile at the end of this phase.
   - Keep `srcDirs("src/main/java", "src/main/kotlin")` until T038.
   - Depends on T003.
 - [X] T005 Edit gradle.properties: remove `android.enableJetifier=true`; set `org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8`; keep the parallel and configuration-cache settings.
-- [ ] T006 [P] Add .editorconfig and Spotless:
+- [X] T006 [P] Add .editorconfig and Spotless:
   - .editorconfig at the repo root: `ktlint_code_style = intellij_idea` (Kotlin official conventions), `max_line_length = 120`, `ktlint_function_naming_ignore_when_annotated_with = Composable`.
   - Spotless in build.gradle.kts: ktlint 1.8.0 for `**/*.kt` and `**/*.gradle.kts`, excluding `**/build/**`.
   - Run `./gradlew spotlessApply` once on the existing Kotlin and commit the result separately.
   - Depends on T004.
-- [ ] T007 [P] Configure Kover in app/build.gradle.kts:
+- [X] T007 [P] Configure Kover in app/build.gradle.kts:
   - Coverage from `testDebugUnitTest` (T010 adds `sambaTest` once it exists).
   - A verify rule requiring minimum 80% line coverage for classes in `com.modernsmbsync.domain.*` and `com.modernsmbsync.data.smb.*`.
   - Depends on T004.
