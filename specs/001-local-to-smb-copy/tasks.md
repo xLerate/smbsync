@@ -224,7 +224,7 @@ monitor, Room and DI.
   - **Implementation** DataStoreSettingsRepository.kt: Preferences DataStore file `settings` with keys `local_tree_uri`, `local_display_path`, `smb_host`, `smb_share`, `smb_domain`, `smb_username`, `smb_remote_path`.
   - **Fake** app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeSettingsRepository.kt, which passes the same test via an abstract contract class SettingsRepositoryContract.kt.
   - Depends on T020.
-- [ ] T025 Write the device contract test app/src/androidTest/kotlin/com/modernsmbsync/credentials/KeystoreCredentialRepositoryTest.kt and the JVM contract app/src/test/kotlin/com/modernsmbsync/data/credentials/CredentialRepositoryContract.kt run by FakeCredentialRepositoryTest.kt, observe them fail, then implement:
+- [X] T025 Write the device contract test app/src/androidTest/kotlin/com/modernsmbsync/credentials/KeystoreCredentialRepositoryTest.kt and the JVM contract app/src/test/kotlin/com/modernsmbsync/data/credentials/CredentialRepositoryContract.kt run by FakeCredentialRepositoryTest.kt, observe them fail, then implement:
   - **Contract** (contracts/repository-interfaces.md › CredentialRepository):
     - Round-trip.
     - Stored bytes in the DataStore file do not contain the UTF-8 plaintext.
@@ -236,6 +236,7 @@ monitor, Room and DI.
     - CredentialRepository.kt (interface).
     - KeystoreCredentialRepository.kt: separate Preferences DataStore file `credentials`, key `smb_password_enc`.
     - app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeCredentialRepository.kt.
+  - *(Done as: the contract lives in app/src/sharedTest so the device test extends it too. KeystoreCredentialRepositoryJvmTest also runs it against the real repository and cipher with a software AES key, which adds the no-plaintext, corrupted-blob and lost-key cases. The device test passed on API 36; API 24 is pending a system image.)*
   - **Backup exclusion**: add app/src/main/res/xml/data_extraction_rules.xml and app/src/main/res/xml/backup_rules.xml excluding `datastore/credentials.preferences_pb`, and reference them from AndroidManifest.xml (`android:dataExtractionRules`, `android:fullBackupContent`).
   - Depends on T020.
 - [ ] T026 Delete the replaced config and keystore code:

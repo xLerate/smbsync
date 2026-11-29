@@ -23,7 +23,10 @@ import java.security.KeyStore
 @RunWith(AndroidJUnit4::class)
 class KeystoreCredentialRepositoryTest : CredentialRepositoryContract() {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val file = File(ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, "credentials-test.preferences_pb")
+    private val file = File(
+        ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir,
+        "credentials-test.preferences_pb",
+    )
         .also { it.delete() }
     private val dataStore = PreferenceDataStoreFactory.create(scope = scope) { file }
 
