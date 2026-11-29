@@ -717,10 +717,11 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
 - [ ] T106 [P] Add a known-vulnerability check for dependencies (constitution Security Standards › Dependencies; Review Requirements › third-party libraries):
   - Add the Gradle plugin `org.owasp.dependencycheck` 13.0.0 to gradle/libs.versions.toml and apply it in build.gradle.kts.
   - Configure it to scan `debugRuntimeClasspath` and `releaseRuntimeClasspath` only (not test or tooling configurations), with `failBuildOnCVSS = 7.0f`.
-  - Read the NVD API key from the environment variable `NVD_API_KEY`; never commit it.
+  - Read the NVD API key from the environment variable `NVD_API_KEY`; never commit it. The key is optional.
+  - Run the check in GitHub Actions on a schedule (`.github/workflows/dependency-check.yml`, `on: schedule` daily or weekly, plus `workflow_dispatch`), not on every build. A scheduled run is not affected by the NVD rate limit, so no API key is required. If the repository secret `NVD_API_KEY` is set, pass it as an environment variable.
   - Record suppressions only in config/dependency-check-suppressions.xml, each with a justification comment and an expiry date.
   - Run `./gradlew dependencyCheckAnalyze`. Resolve every finding with CVSS ≥ 7 by upgrading the dependency, or suppress it with a justification. Pay particular attention to smbj, bcprov-jdk18on, mbassador and asn-one.
-  - Document the command and the `NVD_API_KEY` requirement in README.md (T104).
+  - Document the command, the scheduled CI workflow and the optional `NVD_API_KEY` in README.md (T104).
 - [ ] T107 Perform the security review of the critical paths (constitution Review Requirements › critical path code; Security Standards; OWASP Mobile Top 10). Record each check with pass/fail and evidence (file:line or test name) in specs/001-local-to-smb-copy/checklists/security-review.md:
   - **Credential storage** (FR-007, SC-013): the password exists only as Keystore AES-256-GCM ciphertext in DataStore; there is no plaintext copy in SharedPreferences, Room, `SavedStateHandle`, Intent extras or `toString()`; the legacy EncryptedSharedPreferences entries are deleted after migration.
   - **Backup exclusion**: on an API 31+ emulator and an API 24–30 emulator, `adb shell bmgr backupnow com.modernsmbsync` followed by inspection of the backup set shows that the credential file is absent.
