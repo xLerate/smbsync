@@ -33,4 +33,14 @@ class HomeViewModelServerTest {
 
         assertNull(state.serverPath)
     }
+
+    @Test
+    fun exposesTheRemoteFolderPathSeparately() = runTest {
+        val settings = FakeSettingsRepository(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a/b"))
+
+        val state = HomeViewModel(settings, FakeLocalFileRepository()).settled()
+
+        assertEquals("\\\\nas\\photos", state.serverPath)
+        assertEquals("\\\\nas\\photos\\a\\b", state.remoteFolderPath)
+    }
 }

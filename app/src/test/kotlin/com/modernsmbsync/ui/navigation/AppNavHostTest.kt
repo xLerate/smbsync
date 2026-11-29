@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.app.ActivityOptionsCompat
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
@@ -22,11 +23,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.modernsmbsync.AppContainer
 import com.modernsmbsync.data.db.AppDatabase
 import com.modernsmbsync.domain.model.SmbConnection
+import com.modernsmbsync.domain.model.SmbCredential
+import com.modernsmbsync.domain.model.SmbResult
 import com.modernsmbsync.fakes.FakeCredentialRepository
 import com.modernsmbsync.fakes.FakeLocalFileRepository
 import com.modernsmbsync.fakes.FakeNetworkMonitor
 import com.modernsmbsync.fakes.FakeSettingsRepository
 import com.modernsmbsync.fakes.FakeSmbGateway
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -61,15 +65,26 @@ class AppNavHostTest {
         }
     }
 
+    private val connection = SmbConnection("nas", "share", "", "user", "")
+    private val gateway = FakeSmbGateway().apply {
+        runBlocking {
+            (open(connection, SmbCredential("pw".toCharArray())) as SmbResult.Ok).value.ensureDirectories("2024")
+        }
+    }
+    private val settings = FakeSettingsRepository(smbConnection = connection)
+
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+    }
+
+    private fun launch(settings: FakeSettingsRepository = this.settings) {
         val container = AppContainer(
-            context,
-            settingsRepository = FakeSettingsRepository(smbConnection = SmbConnection("nas", "share", "", "user", "")),
-            credentialRepository = FakeCredentialRepository(),
-            smbGateway = FakeSmbGateway(),
+            ApplicationProvider.getApplicationContext(),
+            settingsRepository = settings,
+            credentialRepository = FakeCredentialRepository("pw"),
+            smbGateway = gateway,
             networkMonitor = FakeNetworkMonitor(),
             localFileRepository = localFiles,
             database = database,
@@ -89,7 +104,11 @@ class AppNavHostTest {
 
     private fun currentRoute() = navController.currentDestination?.route
 
+    private fun waitForText(text: String) =
+        compose.waitUntil { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
     private fun assertOpensAndReturns(entryPoint: String, route: String) {
+        launch()
         compose.onNodeWithText(entryPoint).performClick()
         compose.waitForIdle()
         assertEquals(route, currentRoute())
@@ -100,13 +119,17 @@ class AppNavHostTest {
     }
 
     @Test
-    fun startsAtHome() = assertEquals(Routes.HOME, currentRoute())
+    fun startsAtHome() {
+        launch()
+        assertEquals(Routes.HOME, currentRoute())
+    }
 
     @Test
     fun localFolderOpensAndReturns() = assertOpensAndReturns("Select local folder", Routes.LOCAL_FOLDER)
 
     @Test
     fun selectedFolderIsShownOnHomeAfterBack() {
+        launch()
         compose.onNodeWithText("Select local folder").performClick()
         compose.onNodeWithText("Select folder").performClick()
         compose.waitUntil { compose.onAllNodesWithText("Internal storage/Pictures").fetchSemanticsNodes().isNotEmpty() }
@@ -123,5 +146,47 @@ class AppNavHostTest {
     fun serverRowOpensAndReturns() = assertOpensAndReturns("Server", Routes.SMB_CONFIG)
 
     @Test
-    fun remoteFolderOpensAndReturns() = assertOpensAndReturns("Remote Folder", Routes.REMOTE_FOLDER)
+    fun remoteFolderOpensAndReturns() = assertOpensAndReturns("Remote folder", Routes.REMOTE_FOLDER)
+
+    @Test
+    fun savingTheServerOpensTheRemoteFolder() {
+        launch()
+        compose.onNodeWithText("Server").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save anyway").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Routes.REMOTE_FOLDER, currentRoute())
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.HOME, currentRoute())
+    }
+
+    @Test
+    fun selectingAFolderReturnsHomeWithThePath() {
+        launch()
+        compose.onNodeWithText("Remote folder").performClick()
+        waitForText("2024")
+
+        compose.onNodeWithText("2024").performClick()
+        waitForText("Select this folder")
+        compose.waitUntil { compose.onAllNodesWithText("2024").fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithText("Select this folder").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Routes.HOME, currentRoute())
+        waitForText("\\\\nas\\share\\2024")
+    }
+
+    @Test
+    fun remoteFolderIsNotReachableWithoutAServer() {
+        launch(FakeSettingsRepository())
+
+        compose.onNodeWithText("Remote folder").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Routes.HOME, currentRoute())
+    }
 }

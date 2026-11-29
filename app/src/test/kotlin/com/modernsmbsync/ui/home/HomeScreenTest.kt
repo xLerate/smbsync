@@ -58,4 +58,23 @@ class HomeScreenTest {
 
         assertEquals(listOf(Routes.SMB_CONFIG), routes)
     }
+
+    @Test
+    fun remoteCardShowsTheFullPathAndOpensTheBrowser() {
+        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a/b")))
+
+        compose.onNodeWithTag("home_server_path", useUnmergedTree = true).assertTextEquals("\\\\nas\\photos")
+        compose.onNodeWithTag("home_remote_path", useUnmergedTree = true)
+            .assertTextEquals("\\\\nas\\photos\\a\\b")
+            .performClick()
+
+        assertEquals(listOf(Routes.REMOTE_FOLDER), routes)
+    }
+
+    @Test
+    fun emptyRemotePathIsTheShareRoot() {
+        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
+
+        compose.onNodeWithTag("home_remote_path", useUnmergedTree = true).assertTextEquals("Share root")
+    }
 }

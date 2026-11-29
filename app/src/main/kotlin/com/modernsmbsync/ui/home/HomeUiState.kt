@@ -9,5 +9,7 @@ data class HomeUiState(
 ) {
     val serverPath: String? get() = smbConnection?.displayPath()
 
+    val remoteFolderPath: String? get() = null
+
     val isConfigured: Boolean get() = local is LocalFolderUiState.Selected && smbConnection != null
 }
