@@ -1,0 +1,53 @@
+package com.modernsmbsync.data.settings
+
+import com.modernsmbsync.domain.model.LocalFolder
+import com.modernsmbsync.domain.model.SmbConnection
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** contracts/repository-interfaces.md › SettingsRepository; run against the real store and the fake. */
+abstract class SettingsRepositoryContract {
+    /** Returns a fresh repository instance backed by the same persisted state as earlier calls in this test. */
+    abstract fun newRepository(): SettingsRepository
+
+    private val folder = LocalFolder("content://com.android.externalstorage.documents/tree/primary%3ADCIM", "Internal storage/DCIM")
+    private val connection = SmbConnection("nas.local", "data", "WORKGROUP", "user", "backup/photos")
+
+    @Test
+    fun initiallyEmpty() = runTest {
+        val repo = newRepository()
+        assertNull(repo.localFolder.first())
+        assertNull(repo.smbConnection.first())
+    }
+
+    @Test
+    fun savedValuesAreEmitted() = runTest {
+        val repo = newRepository()
+        repo.saveLocalFolder(folder)
+        repo.saveSmbConnection(connection)
+        assertEquals(folder, repo.localFolder.first())
+        assertEquals(connection, repo.smbConnection.first())
+    }
+
+    @Test
+    fun saveRemotePath_updatesOnlyTheRemotePath() = runTest {
+        val repo = newRepository()
+        repo.saveSmbConnection(connection)
+        repo.saveRemotePath("archive/2024")
+        assertEquals(connection.copy(remotePath = "archive/2024"), repo.smbConnection.first())
+    }
+
+    @Test
+    fun valuesSurviveARecreatedRepository() = runTest {
+        newRepository().apply {
+            saveLocalFolder(folder)
+            saveSmbConnection(connection)
+        }
+        val recreated = newRepository()
+        assertEquals(folder, recreated.localFolder.first())
+        assertEquals(connection, recreated.smbConnection.first())
+    }
+}
