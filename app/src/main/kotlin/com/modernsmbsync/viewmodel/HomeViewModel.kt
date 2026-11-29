@@ -4,21 +4,19 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.modernsmbsync.data.model.SmbConnection
 import com.modernsmbsync.data.model.LocalFolder
+import com.modernsmbsync.data.model.SmbConnection
 import com.modernsmbsync.repository.ConfigRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class HomeViewModel(
-    private val configRepository: ConfigRepository
-) : ViewModel() {
+class HomeViewModel(private val configRepository: ConfigRepository) : ViewModel() {
 
     data class UiState(
         val localFolder: LocalFolder? = null,
         val smbConnection: SmbConnection? = null,
-        val isConfigured: Boolean = false
+        val isConfigured: Boolean = false,
     )
 
     private val _uiState = MutableLiveData(UiState())
@@ -33,18 +31,18 @@ class HomeViewModel(
                 val smbConnection = withContext(Dispatchers.IO) {
                     configRepository.getSmbConnection().get()
                 }
-                
+
                 _uiState.value = UiState(
                     localFolder = localFolder,
                     smbConnection = smbConnection,
-                    isConfigured = localFolder != null && smbConnection != null
+                    isConfigured = localFolder != null && smbConnection != null,
                 )
             } catch (e: Exception) {
                 _uiState.value = UiState()
             }
         }
     }
-    
+
     fun refresh() {
         loadConfiguration()
     }

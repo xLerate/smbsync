@@ -1,12 +1,49 @@
 package com.modernsmbsync.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Domain
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Password
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -19,10 +56,7 @@ import com.modernsmbsync.viewmodel.SmbConfigViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SmbConfigScreen(
-    navController: NavController,
-    viewModel: SmbConfigViewModel
-) {
+fun SmbConfigScreen(navController: NavController, viewModel: SmbConfigViewModel) {
     val server by viewModel.server.observeAsState("")
     val share by viewModel.share.observeAsState("")
     val username by viewModel.username.observeAsState("")
@@ -31,9 +65,9 @@ fun SmbConfigScreen(
     val isLoading by viewModel.isLoading.observeAsState(false)
     val errorMessage by viewModel.errorMessage.observeAsState()
     val connectionState by viewModel.connectionState.observeAsState(SmbConnection.ConnectionState.UNTESTED)
-    
+
     var showPassword by remember { mutableStateOf(false) }
-    
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -42,44 +76,44 @@ fun SmbConfigScreen(
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.Filled.ArrowBack, "Back")
                     }
-                }
+                },
             )
-        }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (errorMessage != null) {
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                    ),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Error,
                             contentDescription = "Error",
-                            tint = MaterialTheme.colorScheme.onErrorContainer
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
                         )
                         Text(
                             text = errorMessage!!,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            color = MaterialTheme.colorScheme.onErrorContainer,
                         )
                     }
                 }
             }
-            
+
             OutlinedTextField(
                 value = server,
                 onValueChange = { viewModel.updateServer(it) },
@@ -88,9 +122,9 @@ fun SmbConfigScreen(
                 leadingIcon = { Icon(Icons.Filled.Cloud, "Server") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !isLoading
+                enabled = !isLoading,
             )
-            
+
             OutlinedTextField(
                 value = share,
                 onValueChange = { viewModel.updateShare(it) },
@@ -99,9 +133,9 @@ fun SmbConfigScreen(
                 leadingIcon = { Icon(Icons.Filled.Folder, "Share") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !isLoading
+                enabled = !isLoading,
             )
-            
+
             OutlinedTextField(
                 value = username,
                 onValueChange = { viewModel.updateUsername(it) },
@@ -109,9 +143,9 @@ fun SmbConfigScreen(
                 leadingIcon = { Icon(Icons.Filled.Person, "Username") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !isLoading
+                enabled = !isLoading,
             )
-            
+
             OutlinedTextField(
                 value = password,
                 onValueChange = { viewModel.updatePassword(it) },
@@ -121,7 +155,7 @@ fun SmbConfigScreen(
                     IconButton(onClick = { showPassword = !showPassword }) {
                         Icon(
                             if (showPassword) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                            if (showPassword) "Hide password" else "Show password"
+                            if (showPassword) "Hide password" else "Show password",
                         )
                     }
                 },
@@ -129,9 +163,9 @@ fun SmbConfigScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !isLoading
+                enabled = !isLoading,
             )
-            
+
             OutlinedTextField(
                 value = domain,
                 onValueChange = { viewModel.updateDomain(it) },
@@ -139,20 +173,20 @@ fun SmbConfigScreen(
                 leadingIcon = { Icon(Icons.Filled.Domain, "Domain") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !isLoading
+                enabled = !isLoading,
             )
-            
+
             val isFormValid = server.isNotBlank() && share.isNotBlank()
-            
+
             Button(
                 onClick = { viewModel.testConnection() },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading && isFormValid
+                enabled = !isLoading && isFormValid,
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onPrimary,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Testing...")
@@ -162,25 +196,27 @@ fun SmbConfigScreen(
                     Text("Test Connection")
                 }
             }
-            
+
             if (connectionState != SmbConnection.ConnectionState.UNTESTED) {
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = when (connectionState) {
-                            SmbConnection.ConnectionState.CONNECTED -> 
+                            SmbConnection.ConnectionState.CONNECTED ->
                                 MaterialTheme.colorScheme.primaryContainer
-                            SmbConnection.ConnectionState.FAILED -> 
+
+                            SmbConnection.ConnectionState.FAILED ->
                                 MaterialTheme.colorScheme.errorContainer
+
                             else -> MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    )
+                        },
+                    ),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = when (connectionState) {
@@ -190,12 +226,14 @@ fun SmbConfigScreen(
                             },
                             contentDescription = null,
                             tint = when (connectionState) {
-                                SmbConnection.ConnectionState.CONNECTED -> 
+                                SmbConnection.ConnectionState.CONNECTED ->
                                     MaterialTheme.colorScheme.primary
-                                SmbConnection.ConnectionState.FAILED -> 
+
+                                SmbConnection.ConnectionState.FAILED ->
                                     MaterialTheme.colorScheme.onErrorContainer
+
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                            },
                         )
                         Text(
                             text = when (connectionState) {
@@ -203,19 +241,19 @@ fun SmbConfigScreen(
                                 SmbConnection.ConnectionState.FAILED -> "Connection failed"
                                 else -> "Connection not tested"
                             },
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 }
             }
-            
+
             if (connectionState == SmbConnection.ConnectionState.CONNECTED) {
                 Button(
                     onClick = {
                         viewModel.saveConfiguration()
                         navController.popBackStack()
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Filled.Save, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))

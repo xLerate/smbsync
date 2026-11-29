@@ -10,14 +10,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class LocalFolderViewModel(
-    private val configRepository: ConfigRepository
-) : ViewModel() {
+class LocalFolderViewModel(private val configRepository: ConfigRepository) : ViewModel() {
 
     data class UiState(
         val selectedPath: String? = null,
         val isLoading: Boolean = false,
-        val errorMessage: String? = null
+        val errorMessage: String? = null,
     )
 
     private val _uiState = MutableLiveData(UiState())
@@ -30,14 +28,14 @@ class LocalFolderViewModel(
     fun saveSelection() {
         viewModelScope.launch {
             _uiState.value = _uiState.value?.copy(isLoading = true, errorMessage = null)
-            
+
             try {
                 _uiState.value?.selectedPath?.let { path ->
                     val folder = LocalFolder(
                         path,
                         path,
                         0,
-                        0
+                        0,
                     )
                     withContext(Dispatchers.IO) {
                         configRepository.saveLocalFolder(folder).get()
@@ -47,7 +45,7 @@ class LocalFolderViewModel(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value?.copy(
                     isLoading = false,
-                    errorMessage = e.message
+                    errorMessage = e.message,
                 )
             }
         }
@@ -56,19 +54,19 @@ class LocalFolderViewModel(
     fun loadConfiguration() {
         viewModelScope.launch {
             _uiState.value = _uiState.value?.copy(isLoading = true)
-            
+
             try {
                 val folder = withContext(Dispatchers.IO) {
                     configRepository.getLocalFolder().get()
                 }
                 _uiState.value = _uiState.value?.copy(
                     selectedPath = folder?.uri(),
-                    isLoading = false
+                    isLoading = false,
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value?.copy(
                     isLoading = false,
-                    errorMessage = e.message
+                    errorMessage = e.message,
                 )
             }
         }

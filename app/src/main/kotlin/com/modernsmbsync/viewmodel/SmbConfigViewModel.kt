@@ -11,10 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SmbConfigViewModel(
-    private val configRepository: ConfigRepository,
-    private val smbRepository: SmbRepository
-) : ViewModel() {
+class SmbConfigViewModel(private val configRepository: ConfigRepository, private val smbRepository: SmbRepository) :
+    ViewModel() {
 
     private val _server = MutableLiveData("")
     val server: LiveData<String> = _server
@@ -64,7 +62,7 @@ class SmbConfigViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
-            
+
             try {
                 val connection = SmbConnection(
                     _server.value ?: "",
@@ -73,13 +71,13 @@ class SmbConfigViewModel(
                     _domain.value ?: "",
                     "",
                     SmbConnection.ConnectionState.UNTESTED,
-                    null
+                    null,
                 )
-                
+
                 val result = withContext(Dispatchers.IO) {
                     smbRepository.testConnection(connection, _password.value ?: "").get()
                 }
-                
+
                 _connectionState.value = if (result.success()) {
                     SmbConnection.ConnectionState.CONNECTED
                 } else {
@@ -101,7 +99,7 @@ class SmbConfigViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
-            
+
             try {
                 val connection = SmbConnection(
                     _server.value ?: "",
@@ -110,9 +108,9 @@ class SmbConfigViewModel(
                     _domain.value ?: "",
                     "",
                     _connectionState.value ?: SmbConnection.ConnectionState.UNTESTED,
-                    null
+                    null,
                 )
-                
+
                 withContext(Dispatchers.IO) {
                     configRepository.saveSmbConnection(connection).get()
                     configRepository.saveSmbPassword(_password.value ?: "").get()
@@ -128,7 +126,7 @@ class SmbConfigViewModel(
     fun loadConfiguration() {
         viewModelScope.launch {
             _isLoading.value = true
-            
+
             try {
                 val connection = withContext(Dispatchers.IO) {
                     configRepository.getSmbConnection().get()
@@ -136,7 +134,7 @@ class SmbConfigViewModel(
                 val storedPassword = withContext(Dispatchers.IO) {
                     configRepository.getSmbPassword().get()
                 }
-                
+
                 connection?.let {
                     _server.value = it.server()
                     _share.value = it.share()

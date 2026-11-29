@@ -7,21 +7,15 @@ import androidx.lifecycle.viewModelScope
 import com.modernsmbsync.repository.SmbRepository
 import kotlinx.coroutines.launch
 
-class RemoteFolderViewModel(
-    private val smbRepository: SmbRepository
-) : ViewModel() {
+class RemoteFolderViewModel(private val smbRepository: SmbRepository) : ViewModel() {
 
-    data class BrowseItem(
-        val name: String,
-        val isDirectory: Boolean,
-        val size: Long = 0
-    )
+    data class BrowseItem(val name: String, val isDirectory: Boolean, val size: Long = 0)
 
     data class UiState(
         val currentPath: String = "",
         val items: List<BrowseItem> = emptyList(),
         val isLoading: Boolean = false,
-        val errorMessage: String? = null
+        val errorMessage: String? = null,
     )
 
     private val _uiState = MutableLiveData(UiState())
@@ -53,21 +47,21 @@ class RemoteFolderViewModel(
     private fun loadFolder(path: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value?.copy(isLoading = true, errorMessage = null)
-            
+
             try {
                 // TODO: Implement actual SMB folder listing
                 // For now, return empty list
                 val items = emptyList<BrowseItem>()
-                
+
                 _uiState.value = _uiState.value?.copy(
                     currentPath = path,
                     items = items,
-                    isLoading = false
+                    isLoading = false,
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value?.copy(
                     isLoading = false,
-                    errorMessage = e.message
+                    errorMessage = e.message,
                 )
             }
         }
