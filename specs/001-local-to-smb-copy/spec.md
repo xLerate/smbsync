@@ -248,6 +248,7 @@ As a user, I want to tap a "Copy Now" button so that my selected local files are
 - Mirror/Archive/Move sync modes (MVP is copy-only)
 - Advanced conflict resolution options (overwrite, rename, ask user, compare dates/sizes)
 - SMB1 protocol support (excluded for security)
+- Custom SMB port: the MVP always uses TCP 445. A later story adds an "Advanced" section in the server dialog for a non-default port (e.g. NAS behind port forwarding or Samba in a container); until then the port can only be changed for debug builds via `-PsmbTestPort` (2026-11-29: a phone build installed with `-PsmbTestPort=1445` could not reach the user's server on 445)
 - Integration with external schedulers (Tasker, etc.)
 - Automatic resume of an operation after app process death or device reboot (planned as a separate story)
 - Batch operations or sync history
