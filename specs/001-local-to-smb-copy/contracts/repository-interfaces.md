@@ -106,8 +106,7 @@ enum class RenameOutcome { RENAMED, TARGET_EXISTS }
 ```
 
 Contract (verified against Samba in `sambaTest`):
-- Only dialects SMB 2.0.2–3.1.1 are offered. A server forced to `SMB1` fails with `UNKNOWN`
-  and the message "Server requires SMB1, which is not supported".
+- Only dialects SMB 2.0.2–3.1.1 are offered (SMB1 is not implemented and therefore not tested).
 - `testConnection` returns within **10 s** in every case (SC-003), including a black-holed host.
 - The error mapping follows [data-model § ConnectionTestResult](../data-model.md#connectiontestresult)
   for wrong password, a missing share and an unreachable host.

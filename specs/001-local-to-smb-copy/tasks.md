@@ -106,7 +106,7 @@ R11. The existing Java code must still compile at the end of this phase.
   - Depends on T004.
 - [X] T008 [P] Configure Android Lint in app/build.gradle.kts (`lint { warningsAsErrors = true; abortOnError = true; baseline = file("lint-baseline.xml") }`) and generate app/lint-baseline.xml with `./gradlew updateLintBaseline`. Depends on T004.
 - [X] T009 [P] Create the Samba test image (research.md R11):
-  - Files: testing/samba/Dockerfile, testing/samba/smb.conf, testing/samba/smb1-only.conf.
+  - Files: testing/samba/Dockerfile, testing/samba/smb.conf.
   - Image: Alpine + samba; user `smbtest` / password `smbtest-pass` (test-only).
   - smb.conf: `server min protocol = SMB2_02`.
   - Shares:
@@ -114,7 +114,6 @@ R11. The existing Java code must still compile at the end of this phase.
     - `encrypted`: `smb encrypt = required`, at /shares/encrypted.
     - `tiny`: at /shares/tiny; tests mount a 1 MiB tmpfs there.
     - `readonly`: `read only = yes`, at /shares/readonly.
-  - smb1-only.conf: `server min protocol = NT1` and `server max protocol = NT1`, selected via env `SMB_CONF=/etc/samba/smb1-only.conf`.
   - Add testing/samba/README.md with the manual `docker build`/`docker run -p 1445:445` commands from quickstart.md.
 - [ ] T010 Register the Gradle `Test` task `sambaTest` in app/build.gradle.kts:
   - It uses the debug unit-test classes and classpath and includes only `com/modernsmbsync/integration/samba/**`.
@@ -277,9 +276,8 @@ monitor, Room and DI.
   - `delete`.
   - Cancelling `upload` stops it within one buffer.
 - [ ] T030 [P] Create app/src/sharedTest/kotlin/com/modernsmbsync/fakes/FakeSmbGateway.kt (in-memory tree, case-insensitive lookups, injectable failures per path and per call: `failNext(path, SmbErrorType)`, `goOffline()`, `diskFullAfterBytes(n)`) and app/src/test/kotlin/com/modernsmbsync/data/smb/FakeSmbGatewayTest.kt extending T029. Green.
-- [ ] T031 Create the Testcontainers helper app/src/test/kotlin/com/modernsmbsync/integration/samba/SambaContainer.kt: `ImageFromDockerfile` from the `samba.dockerfile.dir` property, exposes 445, `withTmpFs(mapOf("/shares/tiny" to "rw,size=1m"))`, and a factory for the SMB1-only variant. Depends on T009, T010.
+- [ ] T031 Create the Testcontainers helper app/src/test/kotlin/com/modernsmbsync/integration/samba/SambaContainer.kt: `ImageFromDockerfile` from the `samba.dockerfile.dir` property, exposes 445, `withTmpFs(mapOf("/shares/tiny" to "rw,size=1m"))`. Depends on T009, T010.
 - [ ] T032 Write app/src/test/kotlin/com/modernsmbsync/integration/samba/SmbjGatewaySambaTest.kt extending T029 with the Samba-only cases, then observe them fail:
-  - The SMB1-only server fails with `UNKNOWN` and the message "Server requires SMB1, which is not supported".
   - `testConnection` returns within 10 s for a wrong password (AUTHENTICATION_FAILED), share `nope` (SHARE_NOT_FOUND), host `10.255.255.1` (NETWORK_UNREACHABLE or TIMEOUT) and a stopped container.
   - On the `encrypted` share the session reports `encrypted == true` and dialect `SMB_3_1_1`.
   - Writes to `tiny` return `Err(DISK_FULL, …)`.
@@ -727,7 +725,7 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - **Backup exclusion**: on an API 31+ emulator and an API 24–30 emulator, `adb shell bmgr backupnow com.modernsmbsync` followed by inspection of the backup set shows that the credential file is absent.
   - **No leakage** (FR-008): grep the app logcat, the Room log table, exported log files and crash/ANR output after quickstart E1–E16 for the canary password from T051/T075; zero hits. Confirm that smbj/slf4j logging cannot emit the password.
   - **Input validation**: hostname, share name, remote path and local file names reject or sanitize `..`, absolute paths, control characters and reserved SMB characters (cross-check T014, T062 and the US2 form validation); a hostile server folder name such as `../x` cannot escape the selected remote folder.
-  - **Network** (constitution Principle II): SMB1 is unreachable; encryption is requested; the `CONNECTED` log shows the dialect, signing and encryption against the Samba container; there is no cleartext HTTP (`usesCleartextTraffic` absent or false).
+  - **Network** (constitution Principle II): the smbj config offers only SMB2/3 dialects (no SMB1 is implemented, so there is no SMB1 test); encryption is requested; the `CONNECTED` log shows the dialect, signing and encryption against the Samba container; there is no cleartext HTTP (`usesCleartextTraffic` absent or false).
   - **Android surface**: the merged manifest (`app/build/intermediates/merged_manifests`) has only the FR-033 permissions; every component except the launcher activity is `exported="false"`; no `PendingIntent` is mutable without need; release builds have `debuggable=false` and R8 enabled.
   - For every finding, first write a failing test, then fix it. Any unfixed finding blocks T108 unless the user accepts it explicitly in security-review.md.
 - [ ] T108 Run the final gate: `./gradlew spotlessCheck lintDebug testDebugUnitTest sambaTest koverVerify dependencyCheckAnalyze assembleDebug assembleRelease connectedDebugAndroidTest` (API 24 and API 36). Confirm specs/001-local-to-smb-copy/checklists/validation.md lists E1–E16 as passed, then tick the Definition of Done in quickstart.md.

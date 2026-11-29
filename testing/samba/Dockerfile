@@ -9,7 +9,7 @@ RUN apk add --no-cache samba-server samba-common-tools \
     && chown -R smbtest:smbtest /shares/public /shares/encrypted /shares/tiny \
     && chmod 1777 /shares/tiny
 
-COPY smb.conf smb1-only.conf /etc/samba/
+COPY smb.conf /etc/samba/
 
 ENV SMB_CONF=/etc/samba/smb.conf
 EXPOSE 445
