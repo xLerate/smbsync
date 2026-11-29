@@ -239,7 +239,7 @@ monitor, Room and DI.
   - *(Done as: the contract lives in app/src/sharedTest so the device test extends it too. KeystoreCredentialRepositoryJvmTest also runs it against the real repository and cipher with a software AES key, which adds the no-plaintext, corrupted-blob and lost-key cases. The device test passed on API 36; API 24 is pending a system image.)*
   - **Backup exclusion**: add app/src/main/res/xml/data_extraction_rules.xml and app/src/main/res/xml/backup_rules.xml excluding `datastore/credentials.preferences_pb`, and reference them from AndroidManifest.xml (`android:dataExtractionRules`, `android:fullBackupContent`).
   - Depends on T020.
-- [ ] T026 Delete the replaced config and keystore code:
+- [X] T026 Delete the replaced config and keystore code:
   - Delete app/src/main/java/com/modernsmbsync/repository/ConfigRepository.java, ConfigRepositoryImpl.java, app/src/main/java/com/modernsmbsync/data/local/datastore/PreferencesManager.java and app/src/main/java/com/modernsmbsync/util/KeystoreManager.java.
   - Change HomeViewModel, LocalFolderViewModel and SmbConfigViewModel in app/src/main/kotlin/com/modernsmbsync/viewmodel/ to use `SettingsRepository` and `CredentialRepository` with `viewModelScope` coroutines, keeping their current behavior.
   - Delete T017 (superseded by T024).

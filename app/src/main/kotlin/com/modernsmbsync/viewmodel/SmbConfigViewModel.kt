@@ -4,15 +4,20 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.modernsmbsync.data.credentials.CredentialRepository
+import com.modernsmbsync.data.settings.SettingsRepository
 import com.modernsmbsync.domain.model.SmbConnection
-import com.modernsmbsync.repository.ConfigRepository
 import com.modernsmbsync.repository.SmbRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SmbConfigViewModel(private val configRepository: ConfigRepository, private val smbRepository: SmbRepository) :
-    ViewModel() {
+class SmbConfigViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val credentialRepository: CredentialRepository,
+    private val smbRepository: SmbRepository,
+) : ViewModel() {
 
     enum class ConnectionState { UNTESTED, TESTING, CONNECTED, FAILED }
 
@@ -109,10 +114,8 @@ class SmbConfigViewModel(private val configRepository: ConfigRepository, private
                     remotePath = "",
                 )
 
-                withContext(Dispatchers.IO) {
-                    configRepository.saveSmbConnection(connection).get()
-                    configRepository.saveSmbPassword(_password.value ?: "").get()
-                }
+                settingsRepository.saveSmbConnection(connection)
+                credentialRepository.savePassword((_password.value ?: "").toCharArray())
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             } finally {
@@ -126,12 +129,8 @@ class SmbConfigViewModel(private val configRepository: ConfigRepository, private
             _isLoading.value = true
 
             try {
-                val connection = withContext(Dispatchers.IO) {
-                    configRepository.getSmbConnection().get()
-                }
-                val storedPassword = withContext(Dispatchers.IO) {
-                    configRepository.getSmbPassword().get()
-                }
+                val connection = settingsRepository.smbConnection.first()
+                val storedPassword = credentialRepository.loadPassword()?.password?.let(::String)
 
                 connection?.let {
                     _server.value = it.host
