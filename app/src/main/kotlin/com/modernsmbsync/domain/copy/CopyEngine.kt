@@ -5,10 +5,29 @@ import com.modernsmbsync.core.Clock
 import com.modernsmbsync.data.db.OperationRepository
 import com.modernsmbsync.data.local.LocalFileRepository
 import com.modernsmbsync.data.network.NetworkMonitor
+import com.modernsmbsync.data.smb.RenameOutcome
 import com.modernsmbsync.data.smb.SmbGateway
+import com.modernsmbsync.data.smb.SmbSession
 import com.modernsmbsync.domain.model.CopyOperation
+import com.modernsmbsync.domain.model.CopyPhase
 import com.modernsmbsync.domain.model.CopyProgress
+import com.modernsmbsync.domain.model.LogAction
+import com.modernsmbsync.domain.model.LogSeverity
+import com.modernsmbsync.domain.model.OperationStatus
+import com.modernsmbsync.domain.model.PlannedFile
+import com.modernsmbsync.domain.model.SmbCredential
+import com.modernsmbsync.domain.model.SmbErrorType
+import com.modernsmbsync.domain.model.SmbResult
+import com.modernsmbsync.domain.model.SourceFile
+import com.modernsmbsync.domain.model.displayDialect
 import com.modernsmbsync.domain.retry.RetryPolicy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 
 /** Copies a local folder to the SMB target (contracts/service-interfaces.md › CopyEngine, behaviors 1–14). */
 class CopyEngine(
@@ -21,5 +40,451 @@ class CopyEngine(
     private val clock: Clock,
     private val dispatchers: AppDispatchers,
 ) {
-    suspend fun run(request: CopyRequest, onProgress: (CopyProgress) -> Unit): CopyOperation = TODO()
+    /** Always wipes [CopyRequest.credential]; rethrows cancellation after finalizing as INTERRUPTED. */
+    suspend fun run(request: CopyRequest, onProgress: (CopyProgress) -> Unit): CopyOperation =
+        withContext(dispatchers.io) { Run(request, onProgress).execute() }
+
+    private sealed interface Step {
+        data object Done : Step
+
+        data object TargetExists : Step
+
+        data class Fail(val type: SmbErrorType?, val reason: String, val sizeMismatch: Boolean = false) : Step
+    }
+
+    private enum class Outcome { COPIED, SKIPPED, FAILED, DISK_FULL }
+
+    private inner class Run(private val request: CopyRequest, private val onProgress: (CopyProgress) -> Unit) {
+        private val opId = request.operationId
+        private val target = request.connection.remotePath.trim('/')
+        private val scanner = RemoteScanner(logger)
+        private val planner = TransferPlanner(logger)
+        private val rate = RateWindow()
+
+        private var operation = CopyOperation(
+            id = opId,
+            startedAtEpochMs = clock.nowEpochMs(),
+            finishedAtEpochMs = null,
+            status = OperationStatus.RUNNING,
+            sourceDisplayPath = request.localFolder.displayPath,
+            targetDisplayPath = request.connection.displayPath(),
+            totalFiles = 0,
+            totalBytes = 0,
+            copiedFiles = 0,
+            skippedFiles = 0,
+            failedFiles = 0,
+            bytesTransferred = 0,
+        )
+        private var session: SmbSession? = null
+        private var currentPart: String? = null
+        private var phase: CopyPhase? = null
+        private var currentFile: String? = null
+        private var processed = 0
+        private var uploadTotalBytes = 0L
+        private var inFlightBytes = 0L
+        private var retryAttempt = 0
+        private var lastEmitAt = 0L
+        private var copyingStartedAt: Long? = null
+
+        suspend fun execute(): CopyOperation = try {
+            operations.start(operation)
+            log(
+                LogSeverity.INFO,
+                LogAction.OPERATION_STARTED,
+                null,
+                "Copy started: ${operation.sourceDisplayPath} → ${operation.targetDisplayPath}",
+            )
+            emit(CopyPhase.PREPARING)
+            copy()
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                deletePart()
+                if (generateSequence<Throwable>(e) { it.cause }.any { it is CopyTimeLimitException }) {
+                    log(
+                        LogSeverity.CRITICAL,
+                        LogAction.OPERATION_INTERRUPTED,
+                        currentFile,
+                        "Android time limit reached; copy stopped",
+                    )
+                } else {
+                    log(LogSeverity.WARNING, LogAction.OPERATION_INTERRUPTED, currentFile, "Copy was interrupted")
+                }
+                finish(OperationStatus.INTERRUPTED)
+            }
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            withContext(NonCancellable) {
+                deletePart()
+                log(
+                    LogSeverity.CRITICAL,
+                    LogAction.OPERATION_FINISHED,
+                    currentFile,
+                    "Unexpected error (${e.javaClass.simpleName}); copy stopped",
+                )
+                finish(OperationStatus.COMPLETED_WITH_ERRORS)
+            }
+        } finally {
+            runCatching { session?.close() }
+            request.credential.wipe()
+        }
+
+        private suspend fun copy(): CopyOperation {
+            val files = try {
+                localFiles.listFilesRecursive(request.localFolder.treeUri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                log(LogSeverity.CRITICAL, LogAction.SOURCE_UNREADABLE, null, "Cannot read the local folder")
+                return finish(OperationStatus.COMPLETED_WITH_ERRORS)
+            }
+            operation = operation.copy(totalFiles = files.size, totalBytes = files.sumOf { it.sizeBytes })
+            operations.updateCounters(operation)
+
+            val connected = connect()
+            if (connected is SmbResult.Err) {
+                return failAll(
+                    files,
+                    LogAction.CONNECTION_FAILED,
+                    "Cannot connect",
+                    connected.type,
+                )
+            }
+            val open = session!!
+            log(
+                LogSeverity.INFO,
+                LogAction.CONNECTED,
+                null,
+                "Connected (${displayDialect(
+                    open.dialect,
+                )}, signing ${onOff(open.signed)}, encryption ${onOff(open.encrypted)})",
+            )
+
+            emit(CopyPhase.SCANNING_REMOTE)
+            val index = when (val scanned = scanner.scan(open, opId, target)) {
+                is SmbResult.Ok -> scanned.value
+
+                is SmbResult.Err -> return failAll(
+                    files,
+                    LogAction.CONNECTION_FAILED,
+                    "Cannot read the target folder",
+                    scanned.type,
+                )
+            }
+            val plan = planner.plan(opId, files, index).files
+            uploadTotalBytes = plan.filterNot { it.alreadyExists }.sumOf { it.source.sizeBytes }
+
+            emit(CopyPhase.COPYING)
+            for ((i, file) in plan.withIndex()) {
+                currentFile = file.remoteRelativePath
+                retryAttempt = 0
+                val outcome = if (file.alreadyExists) {
+                    log(LogSeverity.INFO, LogAction.SKIPPED, file.remoteRelativePath, "Skipped: already exists")
+                    Outcome.SKIPPED
+                } else {
+                    transfer(file)
+                }
+                if (outcome == Outcome.DISK_FULL) {
+                    log(
+                        LogSeverity.CRITICAL,
+                        LogAction.DISK_FULL,
+                        file.remoteRelativePath,
+                        "Remote share is full; copy stopped",
+                    )
+                    plan.subList(i, plan.size).forEach {
+                        log(
+                            LogSeverity.ERROR,
+                            LogAction.FAILED,
+                            it.remoteRelativePath,
+                            "Not copied: insufficient space",
+                        )
+                    }
+                    count(Outcome.FAILED, plan.size - i)
+                    return finish(OperationStatus.STOPPED_DISK_FULL)
+                }
+                count(outcome, 1)
+                if (processed % COUNTER_INTERVAL == 0) operations.updateCounters(operation)
+                emit(CopyPhase.COPYING)
+            }
+            return finish(
+                if (operation.failedFiles ==
+                    0
+                ) {
+                    OperationStatus.COMPLETED
+                } else {
+                    OperationStatus.COMPLETED_WITH_ERRORS
+                },
+            )
+        }
+
+        private fun count(outcome: Outcome, n: Int) {
+            processed += n
+            operation = when (outcome) {
+                Outcome.COPIED -> operation.copy(copiedFiles = operation.copiedFiles + n)
+                Outcome.SKIPPED -> operation.copy(skippedFiles = operation.skippedFiles + n)
+                Outcome.FAILED, Outcome.DISK_FULL -> operation.copy(failedFiles = operation.failedFiles + n)
+            }
+        }
+
+        private suspend fun failAll(
+            files: List<SourceFile>,
+            action: LogAction,
+            what: String,
+            type: SmbErrorType,
+        ): CopyOperation {
+            log(LogSeverity.CRITICAL, action, null, "$what: ${reason(type)}")
+            files.forEach { log(LogSeverity.ERROR, LogAction.FAILED, it.relativePath, "Not copied: ${reason(type)}") }
+            count(Outcome.FAILED, files.size)
+            return finish(OperationStatus.COMPLETED_WITH_ERRORS)
+        }
+
+        private suspend fun transfer(file: PlannedFile): Outcome {
+            val path = file.remoteRelativePath
+            var attempt = 1
+            while (true) {
+                retryAttempt = attempt - 1
+                val step = attemptOnce(file)
+                when {
+                    step == Step.Done -> {
+                        operation =
+                            operation.copy(bytesTransferred = operation.bytesTransferred + file.source.sizeBytes)
+                        log(LogSeverity.INFO, LogAction.COPIED, path, "Copied (${formatSize(file.source.sizeBytes)})")
+                        return Outcome.COPIED
+                    }
+
+                    step == Step.TargetExists -> {
+                        deletePart()
+                        log(
+                            LogSeverity.INFO,
+                            LogAction.SKIPPED,
+                            path,
+                            "Skipped: already exists (created during the copy)",
+                        )
+                        return Outcome.SKIPPED
+                    }
+                }
+                val fail = step as Step.Fail
+                if (fail.type == SmbErrorType.DISK_FULL) {
+                    deletePart()
+                    return Outcome.DISK_FULL
+                }
+                if (fail.sizeMismatch) deletePart()
+                if (!fail.sizeMismatch && !network.isOnline.first()) {
+                    waitForNetwork()
+                    continue
+                }
+                val retryable = fail.sizeMismatch || (fail.type != null && retryPolicy.isTransient(fail.type))
+                if (!retryable || attempt >= retryPolicy.maxAttemptsPerFile) {
+                    deletePart()
+                    val suffix = if (retryable) " after $attempt attempts" else ""
+                    log(LogSeverity.ERROR, LogAction.FAILED, path, "Not copied: ${fail.reason}$suffix")
+                    return Outcome.FAILED
+                }
+                val next = "retrying (attempt ${attempt + 1}/${retryPolicy.maxAttemptsPerFile})"
+                if (fail.sizeMismatch) {
+                    log(LogSeverity.ERROR, LogAction.RETRYING, path, "${fail.reason}; $next")
+                } else {
+                    log(LogSeverity.WARNING, LogAction.RETRYING, path, "${fail.reason}; $next")
+                }
+                retryAttempt = attempt
+                emit(CopyPhase.COPYING)
+                delay(retryPolicy.delayForAttempt(attempt))
+                if (!fail.sizeMismatch) connect()
+                attempt++
+            }
+        }
+
+        private suspend fun attemptOnce(file: PlannedFile): Step {
+            val open = session ?: when (val reconnected = connect()) {
+                is SmbResult.Ok -> reconnected.value
+                is SmbResult.Err -> return Step.Fail(reconnected.type, reason(reconnected.type))
+            }
+            val finalPath = join(target, file.remoteRelativePath)
+            val partPath = finalPath + RemoteScanner.PART_SUFFIX
+            val parent = finalPath.substringBeforeLast('/', "")
+            if (parent.isNotEmpty()) open.ensureDirectories(parent).failure()?.let { return it }
+
+            currentPart = partPath
+            inFlightBytes = 0
+            val uploaded = try {
+                localFiles.openInput(file.source.documentUri).use { input ->
+                    open.upload(input, partPath) { bytes ->
+                        inFlightBytes = bytes
+                        emit(CopyPhase.COPYING)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                return Step.Fail(null, "cannot read the local file")
+            } finally {
+                inFlightBytes = 0
+            }
+            uploaded.failure()?.let { return it }
+
+            val size = when (val checked = open.size(partPath)) {
+                is SmbResult.Ok -> checked.value
+                is SmbResult.Err -> return checked.failure()!!
+            }
+            if (size != file.source.sizeBytes) {
+                return Step.Fail(
+                    null,
+                    "Size mismatch (expected ${file.source.sizeBytes} B, got $size B)",
+                    sizeMismatch = true,
+                )
+            }
+            return when (val renamed = open.rename(partPath, finalPath)) {
+                is SmbResult.Err -> renamed.failure()!!
+
+                is SmbResult.Ok -> if (renamed.value == RenameOutcome.RENAMED) {
+                    currentPart = null
+                    Step.Done
+                } else {
+                    Step.TargetExists
+                }
+            }
+        }
+
+        private suspend fun waitForNetwork() {
+            emit(CopyPhase.WAITING_FOR_NETWORK)
+            log(LogSeverity.ERROR, LogAction.WAITING_FOR_NETWORK, currentFile, "Network lost; waiting for it to return")
+            var tick = 1
+            while (true) {
+                withTimeoutOrNull(retryPolicy.delayForAttempt(tick)) { network.isOnline.first { it } }
+                if (connect() is SmbResult.Ok) break
+                tick++
+            }
+            log(LogSeverity.INFO, LogAction.NETWORK_RESTORED, currentFile, "Network restored; resuming")
+            emit(CopyPhase.COPYING)
+        }
+
+        /** Opens a fresh session; the gateway wipes the credential it gets, so it gets a copy. */
+        private suspend fun connect(): SmbResult<SmbSession> {
+            session?.let { runCatching { it.close() } }
+            session = null
+            val result = smb.open(request.connection, SmbCredential(request.credential.password.copyOf()))
+            if (result is SmbResult.Ok) session = result.value
+            return result
+        }
+
+        private suspend fun deletePart() {
+            val part = currentPart ?: return
+            currentPart = null
+            session?.delete(part)
+        }
+
+        private suspend fun finish(status: OperationStatus): CopyOperation {
+            emit(CopyPhase.FINISHING)
+            operation = operation.copy(status = status, finishedAtEpochMs = clock.nowEpochMs())
+            if (status != OperationStatus.INTERRUPTED) {
+                log(
+                    LogSeverity.INFO,
+                    LogAction.OPERATION_FINISHED,
+                    null,
+                    "Finished: copied ${operation.copiedFiles}, skipped ${operation.skippedFiles}, " +
+                        "failed ${operation.failedFiles}",
+                )
+            }
+            operations.finish(operation)
+            logger.flush()
+            currentFile = null
+            emit(CopyPhase.DONE)
+            return operation
+        }
+
+        /** Emits on every phase change, otherwise at most every [PROGRESS_INTERVAL_MS]. */
+        private fun emit(newPhase: CopyPhase) {
+            val now = clock.nowEpochMs()
+            val changed = newPhase != phase
+            phase = newPhase
+            if (newPhase == CopyPhase.COPYING && copyingStartedAt == null) copyingStartedAt = now
+            val transferred = operation.bytesTransferred + inFlightBytes
+            rate.record(now, transferred)
+            if (!changed && now - lastEmitAt < PROGRESS_INTERVAL_MS) return
+            lastEmitAt = now
+            val bytesPerSecond = rate.bytesPerSecond()
+            val started = copyingStartedAt
+            val eta = if (newPhase != CopyPhase.COPYING || started == null || now - started < ETA_WARMUP_MS ||
+                bytesPerSecond == 0L
+            ) {
+                null
+            } else {
+                val remaining = (uploadTotalBytes - transferred).coerceAtLeast(0)
+                (remaining + bytesPerSecond - 1) / bytesPerSecond
+            }
+            onProgress(
+                CopyProgress(
+                    operationId = opId,
+                    phase = newPhase,
+                    currentFile = currentFile,
+                    processedFiles = processed,
+                    totalFiles = operation.totalFiles,
+                    bytesTransferred = transferred,
+                    totalBytes = uploadTotalBytes,
+                    bytesPerSecond = bytesPerSecond,
+                    etaSeconds = eta,
+                    retryAttempt = retryAttempt,
+                ),
+            )
+        }
+
+        private fun log(severity: LogSeverity, action: LogAction, path: String?, message: String) =
+            logger.log(opId, severity, action, path, message)
+    }
+
+    private fun SmbResult<*>.failure(): Step.Fail? = (this as? SmbResult.Err)?.let {
+        Step.Fail(it.type, reason(it.type))
+    }
+
+    /** Average transfer rate over the last [WINDOW_MS]. */
+    private class RateWindow {
+        private val times = ArrayDeque<Long>()
+        private val bytes = ArrayDeque<Long>()
+
+        fun record(now: Long, transferred: Long) {
+            if (times.isNotEmpty() && now - times.last() < SAMPLE_INTERVAL_MS) return
+            times.addLast(now)
+            bytes.addLast(transferred)
+            while (now - times.first() > WINDOW_MS) {
+                times.removeFirst()
+                bytes.removeFirst()
+            }
+        }
+
+        fun bytesPerSecond(): Long {
+            if (times.size < 2) return 0
+            val elapsed = times.last() - times.first()
+            return if (elapsed <= 0) 0 else (bytes.last() - bytes.first()) * MS_PER_SECOND / elapsed
+        }
+    }
+
+    private companion object {
+        const val PROGRESS_INTERVAL_MS = 250L
+        const val ETA_WARMUP_MS = 3_000L
+        const val COUNTER_INTERVAL = 50
+        const val WINDOW_MS = 5_000L
+        const val SAMPLE_INTERVAL_MS = 100L
+        const val MS_PER_SECOND = 1_000L
+
+        fun join(dir: String, name: String) = if (dir.isEmpty()) name else "$dir/$name"
+
+        fun onOff(enabled: Boolean) = if (enabled) "on" else "off"
+
+        fun reason(type: SmbErrorType) = when (type) {
+            SmbErrorType.NETWORK_UNREACHABLE -> "server not reachable"
+            SmbErrorType.AUTHENTICATION_FAILED -> "authentication error"
+            SmbErrorType.SHARE_NOT_FOUND -> "share not found"
+            SmbErrorType.TIMEOUT -> "timeout"
+            SmbErrorType.ACCESS_DENIED -> "access denied"
+            SmbErrorType.DISK_FULL -> "insufficient space"
+            SmbErrorType.PATH_NOT_FOUND -> "remote path not found"
+            SmbErrorType.UNKNOWN -> "unexpected error"
+        }
+
+        fun formatSize(bytes: Long): String = when {
+            bytes < 1024 -> "$bytes B"
+            bytes < 1024 * 1024 -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+            bytes < 1024L * 1024 * 1024 -> String.format(Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024))
+            else -> String.format(Locale.ROOT, "%.2f GB", bytes / (1024.0 * 1024 * 1024))
+        }
+    }
 }

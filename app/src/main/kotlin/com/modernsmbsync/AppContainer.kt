@@ -12,6 +12,10 @@ import com.modernsmbsync.data.credentials.KeystoreCipher
 import com.modernsmbsync.data.credentials.KeystoreCredentialRepository
 import com.modernsmbsync.data.credentials.credentialsDataStore
 import com.modernsmbsync.data.db.AppDatabase
+import com.modernsmbsync.data.db.LogRepository
+import com.modernsmbsync.data.db.OperationRepository
+import com.modernsmbsync.data.db.RoomLogRepository
+import com.modernsmbsync.data.db.RoomOperationRepository
 import com.modernsmbsync.data.local.LocalFileRepository
 import com.modernsmbsync.data.local.SafLocalFileRepository
 import com.modernsmbsync.data.network.ConnectivityNetworkMonitor
@@ -24,6 +28,13 @@ import com.modernsmbsync.data.smb.SmbEndpointConfig
 import com.modernsmbsync.data.smb.SmbErrorMapper
 import com.modernsmbsync.data.smb.SmbGateway
 import com.modernsmbsync.data.smb.SmbjGateway
+import com.modernsmbsync.domain.copy.CopyEngine
+import com.modernsmbsync.domain.copy.CopyStateHolder
+import com.modernsmbsync.domain.copy.InterruptedOperationDetector
+import com.modernsmbsync.domain.copy.OperationLogger
+import com.modernsmbsync.domain.retry.RetryPolicy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 
 /** Manual DI: real defaults, overridable per parameter in tests. */
 class AppContainer(
@@ -45,4 +56,22 @@ class AppContainer(
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME).build(),
     val localFileRepository: LocalFileRepository =
         SafLocalFileRepository(context.applicationContext.contentResolver, dispatchers),
+    /** Outlives screens and the copy service; used for log flushes and start-up work. */
+    val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.io),
+    val operationRepository: OperationRepository = RoomOperationRepository(database),
+    val logRepository: LogRepository = RoomLogRepository(database, dispatchers.io),
+    val operationLogger: OperationLogger = OperationLogger(logRepository, clock, applicationScope),
+    val copyEngine: CopyEngine = CopyEngine(
+        localFileRepository,
+        smbGateway,
+        operationRepository,
+        operationLogger,
+        networkMonitor,
+        RetryPolicy(),
+        clock,
+        dispatchers,
+    ),
+    val copyStateHolder: CopyStateHolder = CopyStateHolder(),
+    val interruptedOperationDetector: InterruptedOperationDetector =
+        InterruptedOperationDetector(operationRepository, operationLogger, clock),
 )

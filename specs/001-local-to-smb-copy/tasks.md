@@ -559,7 +559,7 @@ device.
 Each test maps to a numbered behavior in contracts/service-interfaces.md › CopyEngine. All use the
 fakes, `StandardTestDispatcher` and `FakeClock`.
 
-- [ ] T070 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineHappyPathTest.kt for behaviors 1, 2, 3, 4, 5, 11 and 12:
+- [X] T070 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineHappyPathTest.kt for behaviors 1, 2, 3, 4, 5, 11 and 12: *(Done as: progress `totalBytes` counts only the files to upload, so skipped files do not distort the ETA.)*
   - A RUNNING row is created.
   - `CONNECTED` is logged with the dialect, signing and encryption state.
   - `.part` files are cleaned.
@@ -569,13 +569,13 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - The final status is COMPLETED and `copied + skipped + failed == total`.
   - `onProgress` is called at most every 250 ms plus at each phase change.
   - `etaSeconds` follows data-model.md › CopyProgress: "`(totalBytes - bytesTransferred) / bytesPerSecond`, rounded up", `null` when `bytesPerSecond == 0`, outside `COPYING`, and during the first 3 s of `COPYING` (constitution IV).
-- [ ] T071 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineRetryTest.kt for behaviors 6 and 7:
+- [X] T071 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineRetryTest.kt for behaviors 6 and 7:
   - A transient failure succeeds on attempt 3, with WARNING `RETRYING` logged twice.
   - After 5 attempts the file is FAILED ERROR and the engine continues.
   - `FakeNetworkMonitor` going offline mid-file puts the phase into WAITING_FOR_NETWORK, logs ERROR once and consumes no attempts.
   - Going online resumes within 30 s of virtual time, even when the next backoff tick is later (SC-008).
   - No duplicate uploads of completed files (FR-032).
-- [ ] T072 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineFailureTest.kt for behaviors 2 (failure), 5 (verification), 8 and 9:
+- [X] T072 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineFailureTest.kt for behaviors 2 (failure), 5 (verification), 8 and 9:
   - **Session failure**: authentication failure at session open fails fast: CRITICAL, every file FAILED with the reason without any upload attempt, and status COMPLETED_WITH_ERRORS.
   - **Auth expiry mid-run** (spec edge case "credentials expire", contract behavior 8): AUTHENTICATION_FAILED on file 2 of 4 gives FAILED ERROR "authentication error" for that file; files 3 and 4 are still attempted.
   - **Size mismatch**: the `.part` is deleted, ERROR is logged, the file is retried, and after 5 mismatches it is FAILED.
@@ -586,21 +586,21 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
     - Files 2–5 are FAILED "insufficient space".
     - The status is STOPPED_DISK_FULL and no further uploads are attempted.
   - **SC-006**: zero `.part` files and no final-named partial file remain in FakeSmbGateway after every scenario.
-- [ ] T073 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineCancellationTest.kt for behavior 10:
+- [X] T073 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineCancellationTest.kt for behavior 10: *(Done as: also covers the time-limit cause `CopyTimeLimitException` → CRITICAL.)*
   - Cancelling the job mid-upload deletes the current `.part` and gives status INTERRUPTED.
   - The final log entries and the `finish()` call happen despite cancellation.
   - `CopyRequest.credential` is wiped afterwards.
-- [ ] T074 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineScaleTest.kt for behavior 14 / SC-002: 1,000 and 10,000 small files through the fakes complete, and the retained heap after GC grows by less than 10 MB between the 1,000- and 10,000-file runs.
-- [ ] T075 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/security/LogRedactionTest.kt for behavior 13 / FR-008 with the canary password `CANARY-pw-7f3a`. Run happy, retry, failure, disk-full and cancellation scenarios, then assert the canary appears in none of:
+- [X] T074 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineScaleTest.kt for behavior 14 / SC-002: 1,000 and 10,000 small files through the fakes complete, and the retained heap after GC grows by less than 10 MB between the 1,000- and 10,000-file runs. *(Done as: retained heap measured after each run with fresh fakes; the plan-size bound is in TransferPlannerTest.)*
+- [ ] T075 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/security/LogRedactionTest.kt for behavior 13 / FR-008 with the canary password `CANARY-pw-7f3a`. Run happy, retry, failure, disk-full and cancellation scenarios, then assert the canary appears in none of: *(Engine parts done in batch B; the `CopyNotifications` canary check follows with T090.)*
   - any `OperationLogEntry.message`
   - any `CopyProgress` field
   - any exception message surfaced by the engine
   - the `LogRepository.export` output
   - the `CopyNotifications` texts (from T086)
-- [ ] T076 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyStateHolderTest.kt and InterruptedOperationDetectorTest.kt:
+- [X] T076 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyStateHolderTest.kt and InterruptedOperationDetectorTest.kt:
   - The holder exposes `progress`, `isRunning` and `lastResult` as `StateFlow`s.
   - The detector marks RUNNING rows INTERRUPTED, logs WARNING `OPERATION_INTERRUPTED` per row and starts no copy (FR-037).
-- [ ] T077 [P] [US4] Write the copy-flow Samba integration test app/src/test/kotlin/com/modernsmbsync/integration/samba/CopyEngineSambaTest.kt (real `SmbjGateway`, FakeLocalFileRepository backed by temp files):
+- [X] T077 [P] [US4] Write the copy-flow Samba integration test app/src/test/kotlin/com/modernsmbsync/integration/samba/CopyEngineSambaTest.kt (real `SmbjGateway`, FakeLocalFileRepository backed by temp files): *(Done as: in-memory FakeLocalFileRepository instead of temp files.)*
   - 50 nested files copied to `public`.
   - A second run skips all 50.
   - A leftover `.part` placed beforehand is removed.
@@ -624,14 +624,14 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - Depends on T080.
 - [X] T082 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/OperationLogger.kt (batching 100 entries / 1 s, `flush()` inside `withContext(NonCancellable)`). Make T067 green. *(Done as: `log()` is non-suspending so it works in cancelled coroutines; the 1 s timer runs on an injected scope.)*
 - [X] T083 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/RemoteScanner.kt and TransferPlanner.kt. Make T068 and T069 green. Depends on T078, T082. *(Done as: `RemoteIndex` lives in RemoteScanner.kt and indexes files only.)*
-- [ ] T084 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/CopyEngine.kt and CopyRequest.kt per contracts/service-interfaces.md behaviors 1–14:
+- [X] T084 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/CopyEngine.kt and CopyRequest.kt per contracts/service-interfaces.md behaviors 1–14: *(Done as: new LogActions CONNECTION_FAILED, SOURCE_UNREADABLE and DISK_FULL for operation-level CRITICAL entries; connect and target-scan failures at start fail fast without retries; a transiently failed upload keeps its `.part` because the retry overwrites it; the network wait is `withTimeoutOrNull(backoff) { isOnline.first { it } }`; `displayDialect` moved to domain/model.)*
   - Transfer files sequentially, streaming through a single 1 MiB buffer.
   - Wait with `merge(network.isOnline.filter { it }, backoffTimer)`.
   - Write counters every 50 files.
   - Run finalization in `withContext(NonCancellable)`.
   - Make T070, T071, T072, T073, T074, T075 (engine parts) and T077 green.
   - Depends on T079, T081, T083.
-- [ ] T085 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/CopyStateHolder.kt and InterruptedOperationDetector.kt, and run the detector from `ModernSmbSyncApp.onCreate` on an application-scoped `CoroutineScope(SupervisorJob() + dispatchers.io)` owned by `AppContainer`. Register all new US4 dependencies in app/src/main/kotlin/com/modernsmbsync/AppContainer.kt. Make T076 green.
+- [X] T085 [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/CopyStateHolder.kt and InterruptedOperationDetector.kt, and run the detector from `ModernSmbSyncApp.onCreate` on an application-scoped `CoroutineScope(SupervisorJob() + dispatchers.io)` owned by `AppContainer`. Register all new US4 dependencies in app/src/main/kotlin/com/modernsmbsync/AppContainer.kt. Make T076 green. *(Done as: `CopyStateHolder` adds `tryStart()`, `update()` and `finish()`.)*
 
 ### Foreground service & notifications (research.md R3)
 

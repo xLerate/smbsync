@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.modernsmbsync.R
 import com.modernsmbsync.data.smb.messageRes
 import com.modernsmbsync.domain.model.SmbValidationError.Field
+import com.modernsmbsync.domain.model.displayDialect
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -241,7 +242,3 @@ private fun StatusBadge(@StringRes label: Int) {
         )
     }
 }
-
-/** Formats smbj dialect names such as `SMB_3_1_1` as `SMB 3.1.1`. */
-internal fun displayDialect(dialect: String): String = Regex("""^SMB_(\d+(?:_\d+)*)$""").matchEntire(dialect)
-    ?.let { "SMB " + it.groupValues[1].replace('_', '.') } ?: dialect

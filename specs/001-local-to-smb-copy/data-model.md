@@ -297,9 +297,12 @@ enum class LogSeverity { INFO, WARNING, ERROR, CRITICAL }
 enum class LogAction {
     OPERATION_STARTED, OPERATION_FINISHED, OPERATION_INTERRUPTED,
     CONNECTED,          // dialect / signing / encryption (Principle II)
+    CONNECTION_FAILED,  // session or target scan failed before the first file
+    SOURCE_UNREADABLE,  // local folder could not be listed
     PART_FILE_REMOVED,  // FR-035
     RENAMED,            // sanitization / collision (FR-036)
     COPIED, SKIPPED, FAILED, RETRYING, WAITING_FOR_NETWORK, NETWORK_RESTORED,
+    DISK_FULL,          // operation stopped (R8)
 }
 ```
 
@@ -313,8 +316,8 @@ enum class LogAction {
 |----------|---------|
 | INFO | COPIED, SKIPPED, PART_FILE_REMOVED, CONNECTED, OPERATION_* (normal) |
 | WARNING | RENAMED, OPERATION_INTERRUPTED, RETRYING |
-| ERROR | FAILED (per file), WAITING_FOR_NETWORK |
-| CRITICAL | disk full stop, FGS time limit, authentication failure before the first file |
+| ERROR | FAILED (per file), WAITING_FOR_NETWORK, RETRYING (size mismatch) |
+| CRITICAL | DISK_FULL, OPERATION_INTERRUPTED (FGS time limit), CONNECTION_FAILED, SOURCE_UNREADABLE |
 
 **Writes**: log entries are written in batches of up to 100 or every 1 s, and flushed at the end.
 Each write runs in its own coroutine with `NonCancellable` during finalization, so the final
