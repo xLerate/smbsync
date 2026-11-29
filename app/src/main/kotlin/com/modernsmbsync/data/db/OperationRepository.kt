@@ -13,6 +13,8 @@ interface OperationRepository {
     /** Turns every RUNNING row into INTERRUPTED and returns the updated rows (FR-037). */
     suspend fun markRunningAsInterrupted(nowEpochMs: Long): List<CopyOperation>
 
+    fun observe(id: String): Flow<CopyOperation?>
+
     fun latest(): Flow<CopyOperation?>
 
     /** Newest first. */

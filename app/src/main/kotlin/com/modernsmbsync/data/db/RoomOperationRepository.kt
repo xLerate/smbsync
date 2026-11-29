@@ -16,6 +16,8 @@ class RoomOperationRepository(database: AppDatabase) : OperationRepository {
     override suspend fun markRunningAsInterrupted(nowEpochMs: Long): List<CopyOperation> =
         dao.markRunningAsInterrupted(nowEpochMs).map { it.toDomain() }
 
+    override fun observe(id: String): Flow<CopyOperation?> = dao.observe(id).map { it?.toDomain() }
+
     override fun latest(): Flow<CopyOperation?> = dao.recent(1).map { it.firstOrNull()?.toDomain() }
 
     override fun recent(limit: Int): Flow<List<CopyOperation>> = dao.recent(limit).map { rows ->

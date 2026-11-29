@@ -11,10 +11,19 @@ class CopyStateHolder {
     private val _progress = MutableStateFlow<CopyProgress?>(null)
     private val _isRunning = MutableStateFlow(false)
     private val _lastResult = MutableStateFlow<CopyOperation?>(null)
+    private val _requestedId = MutableStateFlow<String?>(null)
 
     val progress: StateFlow<CopyProgress?> = _progress.asStateFlow()
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
     val lastResult: StateFlow<CopyOperation?> = _lastResult.asStateFlow()
+
+    /** The run the UI asked for last; the progress screen ignores results of other runs. */
+    val requestedId: StateFlow<String?> = _requestedId.asStateFlow()
+
+    /** Called by the UI right before it starts CopyService with [operationId]. */
+    fun request(operationId: String) {
+        TODO("T095 $operationId")
+    }
 
     /** Returns false if a copy is already running. */
     fun tryStart(): Boolean {

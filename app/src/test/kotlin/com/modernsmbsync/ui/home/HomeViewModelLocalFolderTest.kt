@@ -27,14 +27,14 @@ class HomeViewModelLocalFolderTest {
     fun exposesDisplayPathAndRecursiveCount() = runTest {
         val settings = FakeSettingsRepository(localFolder = LocalFolder(treeUri, "Internal storage/Music"))
 
-        val local = HomeViewModel(settings, localFiles).settledLocal()
+        val local = homeViewModel(settings, localFiles).settledLocal()
 
         assertEquals(LocalFolderUiState.Selected("Internal storage/Music", 3, 3), local)
     }
 
     @Test
     fun notSelectedWithoutAFolder() = runTest {
-        val local = HomeViewModel(FakeSettingsRepository(), localFiles).settledLocal()
+        val local = homeViewModel(localFiles = localFiles).settledLocal()
 
         assertEquals(LocalFolderUiState.NotSelected(), local)
     }

@@ -5,6 +5,7 @@ import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.OperationStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -42,6 +43,8 @@ class FakeOperationRepository(private val logs: FakeLogRepository? = null) : Ope
         rows.update { current -> current + interrupted.associateBy { it.id } }
         return interrupted
     }
+
+    override fun observe(id: String): Flow<CopyOperation?> = rows.map { it[id] }.distinctUntilChanged()
 
     override fun latest(): Flow<CopyOperation?> = recent(1).map { it.firstOrNull() }
 

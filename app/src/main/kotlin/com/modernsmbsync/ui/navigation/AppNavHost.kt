@@ -17,11 +17,27 @@ import com.modernsmbsync.ui.smbconfig.SmbConfigRoute
 import com.modernsmbsync.ui.smbconfig.SmbConfigViewModel
 
 @Composable
-fun AppNavHost(navController: NavHostController, container: AppContainer, modifier: Modifier = Modifier) {
+fun AppNavHost(
+    navController: NavHostController,
+    container: AppContainer,
+    modifier: Modifier = Modifier,
+    @Suppress("UnusedParameter") externalRoute: String? = null,
+) {
     NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
         composable(Routes.HOME) {
             HomeRoute(
-                viewModel = viewModel { HomeViewModel(container.settingsRepository, container.localFileRepository) },
+                viewModel = viewModel {
+                    HomeViewModel(
+                        container.settingsRepository,
+                        container.localFileRepository,
+                        container.credentialRepository,
+                        container.smbGateway,
+                        container.networkMonitor,
+                        container.copyStateHolder,
+                        container.operationRepository,
+                        container.dispatchers.io,
+                    )
+                },
                 onNavigate = { navController.navigate(it) },
             )
         }

@@ -48,6 +48,11 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
     @Volatile
     var beforeRename: ((toPath: String) -> Unit)? = null
 
+    /** Sessions returned by [open] that were not closed yet. */
+    val openSessions: Int @Synchronized get() = sessionsOpened - sessionsClosed
+    private var sessionsOpened = 0
+    private var sessionsClosed = 0
+
     /** Session calls in order, e.g. `upload:a.jpg.smbsync.part`, `rename:a.jpg.smbsync.part->a.jpg`. */
     val calls: List<String> @Synchronized get() = callLog.toList()
 
@@ -110,7 +115,13 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
 
     override suspend fun open(connection: SmbConnection, credential: SmbCredential): SmbResult<SmbSession> {
         record("open")
-        return connectFailure(credential)?.let(::err) ?: SmbResult.Ok(Session())
+        return connectFailure(credential)?.let(::err)
+            ?: SmbResult.Ok(
+                synchronized(this) {
+                    sessionsOpened++
+                    Session()
+                },
+            )
     }
 
     /** Makes the next [times] [open] calls fail with [type]. */
@@ -233,7 +244,12 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
             SmbResult.Ok(Unit)
         }
 
-        override fun close() = Unit
+        private var closed = false
+
+        override fun close() = synchronized(this@FakeSmbGateway) {
+            if (!closed) sessionsClosed++
+            closed = true
+        }
     }
 
     private fun <T> guarded(

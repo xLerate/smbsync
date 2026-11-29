@@ -28,6 +28,9 @@ interface CopyOperationDao {
         return running.map { it.copy(status = INTERRUPTED, finishedAtEpochMs = nowEpochMs) }
     }
 
+    @Query("SELECT * FROM copy_operations WHERE id = :id")
+    fun observe(id: String): Flow<CopyOperationEntity?>
+
     @Query("SELECT * FROM copy_operations ORDER BY started_at DESC LIMIT :limit")
     fun recent(limit: Int): Flow<List<CopyOperationEntity>>
 

@@ -1,11 +1,24 @@
 package com.modernsmbsync.ui.home
 
+import android.Manifest
+import android.app.Application
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.modernsmbsync.R
+import com.modernsmbsync.domain.model.CopyOperation
+import com.modernsmbsync.domain.model.OperationStatus
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.ui.localfolder.LocalFolderUiState
 import com.modernsmbsync.ui.navigation.Routes
@@ -13,6 +26,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
@@ -20,10 +34,38 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private val routes = mutableListOf<String>()
+    private val events = mutableListOf<HomeEvent>()
+    private val permissionRequests = mutableListOf<Any?>()
+
+    /** Answers every permission request with "denied". */
+    private val registryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?,
+            ) {
+                permissionRequests += input
+                dispatchResult(requestCode, false)
+            }
+        }
+    }
+
+    private val ready = HomeUiState(
+        local = LocalFolderUiState.Selected("Internal storage/Pictures", 2, 6),
+        smbConnection = SmbConnection("nas", "share", "", "user", "backup"),
+        hasPassword = true,
+    )
 
     private fun show(state: HomeUiState) = compose.setContent {
-        HomeScreen(state = state, onNavigate = { routes += it })
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+            HomeScreen(state = state, onNavigate = { routes += it }, onEvent = { events += it })
+        }
     }
+
+    private fun grantNotifications() = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        .grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
     @Test
     fun localFolderCardShowsPathAndCount() {
@@ -76,5 +118,96 @@ class HomeScreenTest {
         show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
 
         compose.onNodeWithTag("home_remote_path", useUnmergedTree = true).assertTextEquals("Share root")
+    }
+
+    @Test
+    fun copyNowSendsTheEvent() {
+        show(ready)
+
+        compose.onNodeWithText("Copy Now").performClick()
+
+        assertEquals(listOf<HomeEvent>(HomeEvent.CopyNow), events)
+    }
+
+    @Test
+    fun blockersAreListedAndDisableCopyNow() {
+        show(ready.copy(hasPassword = false, isOnline = false))
+
+        compose.onNodeWithText("Save the server password").assertExists()
+        compose.onNodeWithText("No network connection").assertExists()
+        compose.onNodeWithText("Copy Now").assertIsNotEnabled()
+    }
+
+    @Test
+    fun thePreflightShowsAProgressIndicator() {
+        show(ready.copy(copyStep = CopyStep.Checking))
+
+        compose.onNodeWithTag("home_copy_checking").assertExists()
+        compose.onNodeWithText("Checking server…").assertExists()
+    }
+
+    @Test
+    fun aFailedPreflightShowsTheTypedMessage() {
+        show(ready.copy(copyStep = CopyStep.Failed(R.string.smb_error_path_not_found)))
+
+        compose.onNodeWithTag("home_copy_error", useUnmergedTree = true).assertTextEquals("Remote folder not found")
+    }
+
+    @Test
+    fun anEmptyFolderShowsTheExactMessage() {
+        show(ready.copy(copyStep = CopyStep.Failed(R.string.home_copy_empty)))
+
+        compose.onNodeWithTag("home_copy_error", useUnmergedTree = true).assertTextEquals(
+            "No files found in selected folder or subfolders. Please select a different folder or add files.",
+        )
+    }
+
+    @Test
+    fun theConfirmationShowsCountAndSizeAndConfirms() {
+        grantNotifications()
+        show(ready.copy(copyStep = CopyStep.Confirm(fileCount = 2, totalSizeBytes = 1_536)))
+
+        compose.onNodeWithText("Copy 2 files (1.5 KB) to \\\\nas\\share\\backup?").assertExists()
+        compose.onNodeWithText("Start copy").performClick()
+
+        assertEquals(listOf<HomeEvent>(HomeEvent.Confirm), events)
+        assertEquals(emptyList<Any?>(), permissionRequests)
+    }
+
+    @Test
+    fun undecidedNotificationsShowTheRationaleThenAskAndStillStartWhenDenied() {
+        show(ready.copy(copyStep = CopyStep.Confirm(fileCount = 2, totalSizeBytes = 6)))
+
+        compose.onNodeWithText("Start copy").performClick()
+        compose.onNodeWithText("Copy notifications").assertExists()
+        assertEquals(emptyList<HomeEvent>(), events)
+
+        compose.onNodeWithText("Continue").performClick()
+
+        assertEquals(listOf<Any?>(Manifest.permission.POST_NOTIFICATIONS), permissionRequests)
+        assertEquals(listOf<HomeEvent>(HomeEvent.Confirm), events)
+        compose.onNodeWithText("Notifications are off. The copy runs anyway; open the app to see its result.")
+            .assertExists()
+    }
+
+    @Test
+    fun aRunningCopyOpensTheProgress() {
+        show(ready.copy(isRunning = true))
+
+        compose.onNodeWithText("Copy in progress").performClick()
+
+        assertEquals(listOf(Routes.COPY_PROGRESS), routes)
+        assertEquals(emptyList<HomeEvent>(), events)
+    }
+
+    @Test
+    fun anInterruptedLastCopyShowsTheBannerWithItsLog() {
+        val interrupted = CopyOperation("op-9", 1, 2, OperationStatus.INTERRUPTED, "src", "dst", 2, 6, 1, 0, 0, 4)
+        show(ready.copy(lastOperation = interrupted))
+
+        compose.onNodeWithText("Last copy was interrupted").assertExists()
+        compose.onNodeWithText("View log").performClick()
+
+        assertEquals(listOf(Routes.logs("op-9")), routes)
     }
 }

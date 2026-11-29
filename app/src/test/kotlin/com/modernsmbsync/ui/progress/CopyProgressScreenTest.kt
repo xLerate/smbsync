@@ -1,0 +1,75 @@
+package com.modernsmbsync.ui.progress
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.modernsmbsync.domain.model.CopyPhase
+import com.modernsmbsync.domain.model.CopyProgress
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CopyProgressScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val copying = CopyProgress(
+        operationId = "op",
+        phase = CopyPhase.COPYING,
+        currentFile = "2024/b.jpg",
+        processedFiles = 3,
+        totalFiles = 10,
+        bytesTransferred = 1_048_576,
+        totalBytes = 10_485_760,
+        bytesPerSecond = 524_288,
+        etaSeconds = 240,
+        retryAttempt = 0,
+    )
+
+    private fun show(progress: CopyProgress?) = compose.setContent {
+        CopyProgressScreen(CopyProgressUiState(progress), onNavigateUp = {})
+    }
+
+    @Test
+    fun showsAllProgressDetails() {
+        show(copying)
+
+        compose.onNodeWithText("Copying files").assertExists()
+        compose.onNodeWithText("2024/b.jpg").assertExists()
+        compose.onNodeWithText("3/10 files").assertExists()
+        compose.onNodeWithText("10%").assertExists()
+        compose.onNodeWithText("1.0 MB of 10.0 MB").assertExists()
+        compose.onNodeWithText("512.0 KB/s").assertExists()
+        compose.onNodeWithText("about 4 min left").assertExists()
+    }
+
+    @Test
+    fun longEtasShowHoursAndMinutes() {
+        show(copying.copy(etaSeconds = 3_900))
+
+        compose.onNodeWithText("about 1 h 5 min left").assertExists()
+    }
+
+    @Test
+    fun anUnknownEtaIsCalculating() {
+        show(copying.copy(etaSeconds = null))
+
+        compose.onNodeWithText("Calculating…").assertExists()
+    }
+
+    @Test
+    fun showsTheWaitingForNetworkState() {
+        show(copying.copy(phase = CopyPhase.WAITING_FOR_NETWORK))
+
+        compose.onNodeWithText("Waiting for network…").assertExists()
+    }
+
+    @Test
+    fun showsStartingBeforeTheFirstUpdateAndHasNoCancel() {
+        show(null)
+
+        compose.onNodeWithText("Starting copy…").assertExists()
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+}

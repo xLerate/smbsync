@@ -100,4 +100,68 @@
     </plurals>
     <string name="notification_failed">Copy failed. Tap to review.</string>
     <string name="notification_interrupted">Copy was interrupted. Tap to review.</string>
+
+    <!-- Home: Copy Now (US4) -->
+    <string name="home_copy_in_progress">Copy in progress</string>
+    <string name="home_copy_checking">Checking server…</string>
+    <string name="home_copy_empty">No files found in selected folder or subfolders. Please select a different folder or add files.</string>
+    <string name="home_blocker_folder">Select a local folder and allow access</string>
+    <string name="home_blocker_config">Set up the server connection</string>
+    <string name="home_blocker_password">Save the server password</string>
+    <string name="home_blocker_offline">No network connection</string>
+    <string name="home_confirm_title">Start copy?</string>
+    <plurals name="home_confirm_message">
+        <item quantity="one">Copy %1$d file (%2$s) to %3$s?</item>
+        <item quantity="other">Copy %1$d files (%2$s) to %3$s?</item>
+    </plurals>
+    <string name="home_confirm_start">Start copy</string>
+    <string name="home_notification_rationale_title">Copy notifications</string>
+    <string name="home_notification_rationale">Allow notifications to follow the copy and see its result while the app is in the background.</string>
+    <string name="home_notification_continue">Continue</string>
+    <string name="home_notifications_denied">Notifications are off. The copy runs anyway; open the app to see its result.</string>
+    <string name="home_interrupted">Last copy was interrupted</string>
+    <string name="home_view_log">View log</string>
+    <string name="home_last_copy">Last copy</string>
+
+    <!-- Copy progress (US4) -->
+    <string name="progress_title">Copy progress</string>
+    <string name="progress_starting">Starting copy…</string>
+    <string name="progress_phase_preparing">Preparing…</string>
+    <string name="progress_phase_scanning">Checking remote folder…</string>
+    <string name="progress_phase_copying">Copying files</string>
+    <string name="progress_phase_waiting">Waiting for network…</string>
+    <string name="progress_phase_finishing">Finishing…</string>
+    <string name="progress_phase_done">Done</string>
+    <string name="progress_files">%1$d/%2$d files</string>
+    <string name="progress_percent">%d%%</string>
+    <string name="progress_bytes">%1$s of %2$s</string>
+    <string name="progress_speed">%s/s</string>
+    <string name="progress_eta_minutes">about %d min left</string>
+    <string name="progress_eta_hours">about %1$d h %2$d min left</string>
+    <string name="progress_eta_calculating">Calculating…</string>
+
+    <!-- Summary (US4) -->
+    <string name="summary_title">Copy summary</string>
+    <string name="summary_status_running">Copy in progress</string>
+    <string name="summary_status_completed">Copy complete</string>
+    <string name="summary_status_with_errors">Completed with errors</string>
+    <string name="summary_status_disk_full">Stopped: remote share is full</string>
+    <string name="summary_status_interrupted">Copy was interrupted</string>
+    <string name="summary_copied">Copied</string>
+    <string name="summary_skipped">Skipped</string>
+    <string name="summary_failed">Failed</string>
+    <string name="summary_transferred">Transferred</string>
+    <string name="summary_duration">Duration</string>
+    <string name="summary_view_logs">View logs</string>
+    <string name="summary_not_found">This copy is no longer available</string>
+
+    <!-- Log viewer (US4) -->
+    <string name="logs_title">Copy log</string>
+    <string name="logs_export">Export log</string>
+    <string name="logs_export_done">Log exported</string>
+    <string name="logs_export_failed">Log export failed</string>
+    <string name="severity_info">Info</string>
+    <string name="severity_warning">Warning</string>
+    <string name="severity_error">Error</string>
+    <string name="severity_critical">Critical</string>
 </resources>

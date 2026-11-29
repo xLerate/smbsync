@@ -1,5 +1,7 @@
 package com.modernsmbsync.ui.navigation
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -22,6 +24,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.modernsmbsync.AppContainer
 import com.modernsmbsync.data.db.AppDatabase
+import com.modernsmbsync.domain.model.CopyOperation
+import com.modernsmbsync.domain.model.LocalFolder
+import com.modernsmbsync.domain.model.OperationStatus
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbResult
@@ -30,6 +35,7 @@ import com.modernsmbsync.fakes.FakeLocalFileRepository
 import com.modernsmbsync.fakes.FakeNetworkMonitor
 import com.modernsmbsync.fakes.FakeSettingsRepository
 import com.modernsmbsync.fakes.FakeSmbGateway
+import com.modernsmbsync.service.CopyService
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,6 +43,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class AppNavHostTest {
@@ -79,8 +86,10 @@ class AppNavHostTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
     }
 
-    private fun launch(settings: FakeSettingsRepository = this.settings) {
-        val container = AppContainer(
+    private lateinit var container: AppContainer
+
+    private fun launch(settings: FakeSettingsRepository = this.settings, externalRoute: String? = null) {
+        container = AppContainer(
             ApplicationProvider.getApplicationContext(),
             settingsRepository = settings,
             credentialRepository = FakeCredentialRepository("pw"),
@@ -94,7 +103,7 @@ class AppNavHostTest {
                 navigatorProvider.addNavigator(ComposeNavigator())
             }
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickerOwner) {
-                AppNavHost(navController, container)
+                AppNavHost(navController, container, externalRoute = externalRoute)
             }
         }
     }
@@ -185,6 +194,66 @@ class AppNavHostTest {
         launch(FakeSettingsRepository())
 
         compose.onNodeWithText("Remote folder").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Routes.HOME, currentRoute())
+    }
+
+    private fun backStack() = navController.currentBackStack.value.mapNotNull { it.destination.route }
+
+    @Test
+    fun copyNowConfirmsThenFollowsProgressToSummaryAndLogs() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        localFiles.grant(pickedTree)
+        launch(FakeSettingsRepository(LocalFolder(pickedTree, "Internal storage/Pictures"), connection))
+        waitForText("2 files")
+
+        compose.onNodeWithText("Copy Now").performClick()
+        waitForText("Start copy")
+        compose.onNodeWithText("Start copy").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Routes.COPY_PROGRESS, currentRoute())
+        val operationId = checkNotNull(container.copyStateHolder.requestedId.value)
+        val started = shadowOf(app).nextStartedService
+        assertEquals(operationId, started.getStringExtra(CopyService.EXTRA_OPERATION_ID))
+
+        // Stand-in for CopyService: the run starts and ends.
+        val result = CopyOperation(operationId, 1, 2, OperationStatus.COMPLETED, "src", "dst", 2, 2, 2, 0, 0, 2)
+        runBlocking { container.operationRepository.start(result) }
+        container.copyStateHolder.tryStart()
+        container.copyStateHolder.finish(result)
+        waitForText("View logs")
+
+        assertEquals(Routes.SUMMARY, currentRoute())
+        assertEquals(listOf(Routes.HOME, Routes.SUMMARY), backStack())
+
+        compose.onNodeWithText("View logs").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.LOGS, currentRoute())
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.SUMMARY, currentRoute())
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.HOME, currentRoute())
+    }
+
+    @Test
+    fun aNotificationRouteOpensTheSummaryAboveHome() {
+        launch(externalRoute = Routes.summary("op-7"))
+        compose.waitForIdle()
+
+        assertEquals(Routes.SUMMARY, currentRoute())
+        assertEquals("op-7", navController.currentBackStackEntry?.arguments?.getString(Routes.ARG_OPERATION_ID))
+        assertEquals(listOf(Routes.HOME, Routes.SUMMARY), backStack())
+    }
+
+    @Test
+    fun unknownExternalRoutesAreIgnored() {
+        launch(externalRoute = Routes.SMB_CONFIG)
         compose.waitForIdle()
 
         assertEquals(Routes.HOME, currentRoute())

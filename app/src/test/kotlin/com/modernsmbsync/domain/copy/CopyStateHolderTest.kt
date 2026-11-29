@@ -39,4 +39,17 @@ class CopyStateHolderTest {
         assertTrue(holder.tryStart())
         assertNull(holder.progress.value)
     }
+
+    @Test
+    fun requestingARunClearsTheOldProgressButKeepsTheOldResult() {
+        holder.tryStart()
+        holder.update(progress)
+        holder.finish(result)
+
+        holder.request("next")
+
+        assertEquals("next", holder.requestedId.value)
+        assertNull(holder.progress.value)
+        assertEquals(result, holder.lastResult.value)
+    }
 }

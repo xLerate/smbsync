@@ -49,7 +49,12 @@ fun HomeRoute(viewModel: HomeViewModel, onNavigate: (String) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(state: HomeUiState, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    state: HomeUiState,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    @Suppress("UnusedParameter") onEvent: (HomeEvent) -> Unit = {},
+) {
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text("Modern SMB Sync") }) },
