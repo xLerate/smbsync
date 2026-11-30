@@ -1,7 +1,10 @@
 package com.modernsmbsync.data.smb
 
 import com.hierynomus.msdtyp.AccessMask
+import com.hierynomus.msdtyp.FileTime
 import com.hierynomus.msfscc.FileAttributes
+import com.hierynomus.msfscc.fileinformation.FileBasicInformation
+import com.hierynomus.msfscc.fileinformation.FileBasicInformation.DONT_SET
 import com.hierynomus.mssmb2.SMB2CreateDisposition
 import com.hierynomus.mssmb2.SMB2CreateOptions
 import com.hierynomus.mssmb2.SMB2ShareAccess
@@ -93,7 +96,14 @@ internal class SmbjSession(
         share.getFileInformation(smb(remotePath)).standardInformation.endOfFile
     }
 
-    override suspend fun setLastModified(remotePath: String, epochMs: Long): SmbResult<Unit> = SmbResult.Ok(Unit)
+    // Set on a fresh handle after the write handle is closed, so the server cannot bump the time on close.
+    // Attributes 0 and DONT_SET leave everything except the last-write time unchanged (MS-FSCC 2.4.7).
+    override suspend fun setLastModified(remotePath: String, epochMs: Long) = call {
+        share.setFileInformation(
+            smb(remotePath),
+            FileBasicInformation(DONT_SET, DONT_SET, FileTime.ofEpochMillis(epochMs), DONT_SET, 0),
+        )
+    }
 
     override suspend fun rename(fromPath: String, toPath: String) = call {
         share.open(

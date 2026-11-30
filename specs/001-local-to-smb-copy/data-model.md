@@ -150,6 +150,7 @@ data class SourceFile(
     val documentUri: String,     // SAF document URI
     val relativePath: String,    // original, '/'-separated, e.g. "Photos/2024/pic:1.jpg"
     val sizeBytes: Long,
+    val lastModifiedMs: Long = 0, // COLUMN_LAST_MODIFIED; 0 = unknown, server time kept (FR-038)
 )
 
 data class PlannedFile(
@@ -303,6 +304,7 @@ enum class LogAction {
     RENAMED,            // sanitization / collision (FR-036)
     COPIED, SKIPPED, FAILED, RETRYING, WAITING_FOR_NETWORK, NETWORK_RESTORED,
     DISK_FULL,          // operation stopped (R8)
+    TIMESTAMP_NOT_SET,  // server rejected the source modified time; file still copied (FR-038)
 }
 ```
 
@@ -315,7 +317,7 @@ enum class LogAction {
 | Severity | Actions |
 |----------|---------|
 | INFO | COPIED, SKIPPED, PART_FILE_REMOVED, CONNECTED, OPERATION_* (normal) |
-| WARNING | RENAMED, OPERATION_INTERRUPTED, RETRYING |
+| WARNING | RENAMED, OPERATION_INTERRUPTED, RETRYING, TIMESTAMP_NOT_SET |
 | ERROR | FAILED (per file), WAITING_FOR_NETWORK, RETRYING (size mismatch) |
 | CRITICAL | DISK_FULL, OPERATION_INTERRUPTED (FGS time limit), CONNECTION_FAILED, SOURCE_UNREADABLE |
 

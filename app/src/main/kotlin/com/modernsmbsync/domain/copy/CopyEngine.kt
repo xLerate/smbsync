@@ -332,6 +332,7 @@ class CopyEngine(
                     sizeMismatch = true,
                 )
             }
+            keepLastModified(open, file, partPath)
             return when (val renamed = open.rename(partPath, finalPath)) {
                 is SmbResult.Err -> renamed.failure()!!
 
@@ -341,6 +342,20 @@ class CopyEngine(
                 } else {
                     Step.TargetExists
                 }
+            }
+        }
+
+        /** FR-038: a server that rejects the time only costs a warning; the copy itself succeeded. */
+        private suspend fun keepLastModified(open: SmbSession, file: PlannedFile, partPath: String) {
+            val modified = file.source.lastModifiedMs
+            if (modified <= 0) return
+            open.setLastModified(partPath, modified).failure()?.let {
+                log(
+                    LogSeverity.WARNING,
+                    LogAction.TIMESTAMP_NOT_SET,
+                    file.remoteRelativePath,
+                    "Modified time not kept (${it.reason})",
+                )
             }
         }
 

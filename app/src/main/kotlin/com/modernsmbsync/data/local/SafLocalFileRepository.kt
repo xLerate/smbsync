@@ -3,6 +3,7 @@ package com.modernsmbsync.data.local
 import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -32,6 +33,7 @@ class SafLocalFileRepository(private val resolver: ContentResolver, private val 
             override val name: String,
             override val relativePath: String,
             val sizeBytes: Long,
+            val lastModifiedMs: Long,
         ) : Entry
     }
 
@@ -66,6 +68,7 @@ class SafLocalFileRepository(private val resolver: ContentResolver, private val 
                     DocumentsContract.buildDocumentUriUsingTree(tree, entry.documentId).toString(),
                     entry.relativePath,
                     entry.sizeBytes,
+                    entry.lastModifiedMs,
                 )
 
                 // Pushed in descending order so they pop in ascending (depth-first, sorted) order.
@@ -87,7 +90,7 @@ class SafLocalFileRepository(private val resolver: ContentResolver, private val 
                     if (c.getString(2) == Document.MIME_TYPE_DIR) {
                         add(Entry.Dir(id, name, path))
                     } else {
-                        add(Entry.File(id, name, path, if (c.isNull(3)) 0L else c.getLong(3)))
+                        add(Entry.File(id, name, path, c.longOrZero(3), c.longOrZero(4)))
                     }
                 }
             }
@@ -99,12 +102,15 @@ class SafLocalFileRepository(private val resolver: ContentResolver, private val 
         resolver.openInputStream(documentUri.toUri()) ?: throw FileNotFoundException(documentUri)
     }
 
+    private fun Cursor.longOrZero(column: Int) = if (isNull(column)) 0L else getLong(column)
+
     private companion object {
         val PROJECTION = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE,
             Document.COLUMN_SIZE,
+            Document.COLUMN_LAST_MODIFIED,
         )
     }
 }

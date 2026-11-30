@@ -97,6 +97,7 @@ interface SmbSession : Closeable {
     suspend fun ensureDirectories(path: String): SmbResult<Unit>
     suspend fun upload(input: InputStream, remotePath: String, onBytes: (Long) -> Unit): SmbResult<Long>
     suspend fun size(remotePath: String): SmbResult<Long>
+    suspend fun setLastModified(remotePath: String, epochMs: Long): SmbResult<Unit>   // last-write time only (FR-038)
     suspend fun rename(fromPath: String, toPath: String): SmbResult<RenameOutcome>   // never overwrites
     suspend fun delete(remotePath: String): SmbResult<Unit>
 }
@@ -112,6 +113,7 @@ Contract (verified against Samba in `sambaTest`):
   for wrong password, a missing share and an unreachable host.
 - `upload` creates or overwrites the given path and returns the number of bytes written.
 - `rename(..)` returns `TARGET_EXISTS` instead of overwriting.
+- A last-write time set with `setLastModified` is kept by `rename` (FR-038).
 - Against the `encrypted` share, the session reports `encrypted == true`.
 - `upload` is cancellable: cancelling the coroutine stops the write within one buffer.
 
