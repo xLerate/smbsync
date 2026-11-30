@@ -722,7 +722,7 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - **Android surface**: the merged manifest (`app/build/intermediates/merged_manifests`) has only the FR-033 permissions; every component except the launcher activity is `exported="false"`; no `PendingIntent` is mutable without need; release builds have `debuggable=false` and R8 enabled.
   - For every finding, first write a failing test, then fix it. Any unfixed finding blocks T108 unless the user accepts it explicitly in security-review.md.
   *(Done: F1, F3, F6 fixed test-first (b4cef48, fb97bf6); F2 (Compose password text visible to accessibility services) and F5 (no dependency scan, T106) accepted by the user; API 24–30 backup check deferred with T100.)*
-- [ ] T108 Run the final gate: `./gradlew spotlessCheck lintDebug testDebugUnitTest sambaTest koverVerify assembleDebug assembleRelease connectedDebugAndroidTest` (API 36). Confirm specs/001-local-to-smb-copy/checklists/validation.md lists the API 36 and physical-device scenarios as passed (API 24 and E15 are in the backlog with T100), then tick the Definition of Done in quickstart.md.
+- [X] T108 Run the final gate: `./gradlew spotlessCheck lintDebug testDebugUnitTest sambaTest koverVerify assembleDebug assembleRelease connectedDebugAndroidTest` (API 36). Confirm specs/001-local-to-smb-copy/checklists/validation.md lists the API 36 and physical-device scenarios as passed (API 24 and E15 are in the backlog with T100), then tick the Definition of Done in quickstart.md. *(Done 2026-11-30: full gate green on API 36 (20/20 device tests, sambaTest green); validation.md complete for API 36 and the phone; API 24 and E15 remain in backlog T100.)*
 
 ---
 

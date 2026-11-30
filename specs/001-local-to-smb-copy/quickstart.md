@@ -84,10 +84,10 @@ Each scenario lists the spec references it proves. Run each on API 24 and API 36
 
 ## Definition of done for this feature
 
-- [ ] Kotlin Migration Gate complete: zero `.java` files, and RxJava, Gson, jcifs-ng and
+- [x] Kotlin Migration Gate complete: zero `.java` files, and RxJava, Gson, jcifs-ng and
       `security-crypto` removed.
-- [ ] All four test commands pass. `koverVerify` passes.
-- [ ] E1–E14 and E16 pass on API 36. (API 24 and E15 on a physical device: backlog T100.)
-- [ ] `checklists/security-review.md` is complete, with no open findings (or each one explicitly accepted).
-- [ ] `spotlessCheck` and `lintDebug` are clean.
-- [ ] README updated: setup, Samba test instructions, permissions explanation.
+- [x] All four test commands pass. `koverVerify` passes.
+- [x] E1–E14 and E16 pass on API 36. (API 24 and E15 on a physical device: backlog T100.)
+- [x] `checklists/security-review.md` is complete, with no open findings (or each one explicitly accepted).
+- [x] `spotlessCheck` and `lintDebug` are clean.
+- [x] README updated: setup, Samba test instructions, permissions explanation.
