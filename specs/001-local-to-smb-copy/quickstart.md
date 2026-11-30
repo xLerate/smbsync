@@ -34,7 +34,7 @@ find app/src -name '*.java' | wc -l      # → 0 after the Kotlin migration phas
 ./gradlew sambaTest                      # JVM: SmbGateway contract tests against Samba container (needs Docker)
 ./gradlew koverVerify                    # >80% line coverage on domain/ and data/smb/
 ./gradlew connectedDebugAndroidTest      # device: SAF, foreground service, notification, Keystore, API-24 smoke
-NVD_API_KEY=… ./gradlew dependencyCheckAnalyze   # known-vulnerability scan; fails on CVSS ≥ 7
+NVD_API_KEY=… ./gradlew dependencyCheckAnalyze   # known-vulnerability scan; fails on CVSS ≥ 7 (backlog T106, not yet set up)
 ```
 
 Expected:
@@ -86,7 +86,7 @@ Each scenario lists the spec references it proves. Run each on API 24 and API 36
 
 - [ ] Kotlin Migration Gate complete: zero `.java` files, and RxJava, Gson, jcifs-ng and
       `security-crypto` removed.
-- [ ] All four test commands pass. `koverVerify` passes. `dependencyCheckAnalyze` reports nothing at CVSS ≥ 7 (or each is suppressed with a justification).
+- [ ] All four test commands pass. `koverVerify` passes.
 - [ ] E1–E14 and E16 pass on API 24 and API 36. E15 passes on one physical device.
 - [ ] `checklists/security-review.md` is complete, with no open findings (or each one explicitly accepted).
 - [ ] `spotlessCheck` and `lintDebug` are clean.

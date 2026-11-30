@@ -154,7 +154,7 @@ Each phase leaves the app building and its tests green.
   - R8 rules for smbj.
   - Quickstart E1–E16 on API 24 and API 36.
   - README.
-  - OWASP dependency-check (`dependencyCheckAnalyze`, CVSS ≥ 7 fails the build).
+  - OWASP dependency-check (`dependencyCheckAnalyze`, CVSS ≥ 7 fails the build): moved to the backlog (T106) on 2026-11-30.
   - Security review recorded in checklists/security-review.md.
   - Constitution PATCH.
 

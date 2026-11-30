@@ -715,14 +715,6 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
 - [ ] T103 Run `./gradlew koverVerify`. If `domain/` or `data/smb/` is under 80% line coverage, add the missing tests (test-first for any behavior found untested).
 - [ ] T104 [P] Update README.md: requirements (JDK 17, SDK 37), build and test commands (the quickstart.md commands), the Samba test setup (testing/samba/README.md), a permissions explanation (FR-033: why each is needed, notification denial behavior), and the known limits (no auto-resume, Android 15+ 6 h data-sync limit).
 - [x] T105 [P] (Done early, before implementation, to resolve analyze finding C3; constitution is now v2.0.1.) Amend .specify/memory/constitution.md as a PATCH (2.0.0 → 2.0.1): change Technical Context "currently jcifs-ng" to "currently smbj (Apache 2.0, SMB 2.0.2–3.1.1)", replace the Performance Benchmarks item "UI responsiveness: 60fps during browsing and copy operations" with the testable wording of spec SC-011 (lists of 2,000 entries scroll without visible stutter; no disk or network access on the main thread, enforced by StrictMode in debug builds), set Last Amended to the change date, and remove the Sync Impact Report HTML comment after recording the change in the commit message.
-- [ ] T106 [P] Add a known-vulnerability check for dependencies (constitution Security Standards › Dependencies; Review Requirements › third-party libraries):
-  - Add the Gradle plugin `org.owasp.dependencycheck` 13.0.0 to gradle/libs.versions.toml and apply it in build.gradle.kts.
-  - Configure it to scan `debugRuntimeClasspath` and `releaseRuntimeClasspath` only (not test or tooling configurations), with `failBuildOnCVSS = 7.0f`.
-  - Read the NVD API key from the environment variable `NVD_API_KEY`; never commit it. The key is optional.
-  - Run the check in GitHub Actions on a schedule (`.github/workflows/dependency-check.yml`, `on: schedule` daily or weekly, plus `workflow_dispatch`), not on every build. A scheduled run is not affected by the NVD rate limit, so no API key is required. If the repository secret `NVD_API_KEY` is set, pass it as an environment variable.
-  - Record suppressions only in config/dependency-check-suppressions.xml, each with a justification comment and an expiry date.
-  - Run `./gradlew dependencyCheckAnalyze`. Resolve every finding with CVSS ≥ 7 by upgrading the dependency, or suppress it with a justification. Pay particular attention to smbj, bcprov-jdk18on, mbassador and asn-one.
-  - Document the command, the scheduled CI workflow and the optional `NVD_API_KEY` in README.md (T104).
 - [ ] T107 Perform the security review of the critical paths (constitution Review Requirements › critical path code; Security Standards; OWASP Mobile Top 10). Record each check with pass/fail and evidence (file:line or test name) in specs/001-local-to-smb-copy/checklists/security-review.md:
   - **Credential storage** (FR-007, SC-013): the password exists only as Keystore AES-256-GCM ciphertext in DataStore; there is no plaintext copy in SharedPreferences, Room, `SavedStateHandle`, Intent extras or `toString()`; the legacy EncryptedSharedPreferences entries are deleted after migration.
   - **Backup exclusion**: on an API 31+ emulator and an API 24–30 emulator, `adb shell bmgr backupnow com.modernsmbsync` followed by inspection of the backup set shows that the credential file is absent.
@@ -731,7 +723,23 @@ fakes, `StandardTestDispatcher` and `FakeClock`.
   - **Network** (constitution Principle II): the smbj config offers only SMB2/3 dialects (no SMB1 is implemented, so there is no SMB1 test); encryption is requested; the `CONNECTED` log shows the dialect, signing and encryption against the Samba container; there is no cleartext HTTP (`usesCleartextTraffic` absent or false).
   - **Android surface**: the merged manifest (`app/build/intermediates/merged_manifests`) has only the FR-033 permissions; every component except the launcher activity is `exported="false"`; no `PendingIntent` is mutable without need; release builds have `debuggable=false` and R8 enabled.
   - For every finding, first write a failing test, then fix it. Any unfixed finding blocks T108 unless the user accepts it explicitly in security-review.md.
-- [ ] T108 Run the final gate: `./gradlew spotlessCheck lintDebug testDebugUnitTest sambaTest koverVerify dependencyCheckAnalyze assembleDebug assembleRelease connectedDebugAndroidTest` (API 24 and API 36). Confirm specs/001-local-to-smb-copy/checklists/validation.md lists E1–E16 as passed, then tick the Definition of Done in quickstart.md.
+- [ ] T108 Run the final gate: `./gradlew spotlessCheck lintDebug testDebugUnitTest sambaTest koverVerify assembleDebug assembleRelease connectedDebugAndroidTest` (API 24 and API 36). Confirm specs/001-local-to-smb-copy/checklists/validation.md lists E1–E16 as passed, then tick the Definition of Done in quickstart.md.
+
+---
+
+## Backlog (deferred)
+
+Tasks moved out of this feature. They are not required for T108.
+
+- [ ] T106 Add a known-vulnerability check for dependencies (constitution Security Standards › Dependencies; Review Requirements › third-party libraries):
+  - Add the Gradle plugin `org.owasp.dependencycheck` 13.0.0 to gradle/libs.versions.toml and apply it in build.gradle.kts.
+  - Configure it to scan `debugRuntimeClasspath` and `releaseRuntimeClasspath` only (not test or tooling configurations), with `failBuildOnCVSS = 7.0f`.
+  - Read the NVD API key from the environment variable `NVD_API_KEY`; never commit it. The key is optional.
+  - Run the check in GitHub Actions on a schedule (`.github/workflows/dependency-check.yml`, `on: schedule` daily or weekly, plus `workflow_dispatch`), not on every build. A scheduled run is not affected by the NVD rate limit, so no API key is required. If the repository secret `NVD_API_KEY` is set, pass it as an environment variable.
+  - Record suppressions only in config/dependency-check-suppressions.xml, each with a justification comment and an expiry date.
+  - Run `./gradlew dependencyCheckAnalyze`. Resolve every finding with CVSS ≥ 7 by upgrading the dependency, or suppress it with a justification. Pay particular attention to smbj, bcprov-jdk18on, mbassador and asn-one.
+  - Document the command, the scheduled CI workflow and the optional `NVD_API_KEY` in README.md (T104).
+  *(Moved to the backlog on 2026-11-30 at the user's request; not part of this feature's final gate.)*
 
 ---
 
