@@ -17,6 +17,9 @@ class FakeLocalFileRepository : LocalFileRepository {
     private val documents = mutableMapOf<String, ByteArray>()
     private val permitted = mutableSetOf<String>()
 
+    /** Last-modified times by relative path, reported on [SourceFile]; missing paths report 0. */
+    var lastModified: Map<String, Long> = emptyMap()
+
     /** When true, [takePersistablePermission] fails as if the user denied access. */
     var denyPermission = false
 
@@ -66,7 +69,7 @@ class FakeLocalFileRepository : LocalFileRepository {
                 node.files[name]?.let { content ->
                     val uri = "$treeUri/document/$path"
                     documents[uri] = content
-                    result += SourceFile(uri, path, content.size.toLong())
+                    result += SourceFile(uri, path, content.size.toLong(), lastModified[path] ?: 0)
                 }
                 node.dirs[name]?.let { walk(it, "$path/") }
             }

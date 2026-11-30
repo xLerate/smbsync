@@ -31,6 +31,9 @@ interface SmbSession : Closeable {
 
     suspend fun size(remotePath: String): SmbResult<Long>
 
+    /** Sets the last-write time of an existing file; other times stay unchanged. */
+    suspend fun setLastModified(remotePath: String, epochMs: Long): SmbResult<Unit>
+
     /** Never overwrites an existing target. */
     suspend fun rename(fromPath: String, toPath: String): SmbResult<RenameOutcome>
 

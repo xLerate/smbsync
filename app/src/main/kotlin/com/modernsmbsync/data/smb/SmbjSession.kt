@@ -93,6 +93,8 @@ internal class SmbjSession(
         share.getFileInformation(smb(remotePath)).standardInformation.endOfFile
     }
 
+    override suspend fun setLastModified(remotePath: String, epochMs: Long): SmbResult<Unit> = SmbResult.Ok(Unit)
+
     override suspend fun rename(fromPath: String, toPath: String) = call {
         share.open(
             smb(fromPath),

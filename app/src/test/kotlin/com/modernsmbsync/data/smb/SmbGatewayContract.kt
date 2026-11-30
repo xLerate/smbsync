@@ -23,6 +23,9 @@ abstract class SmbGatewayContract {
 
     protected lateinit var session: SmbSession
 
+    /** The last-write time of [path] as stored on the server, read outside [session]. */
+    protected abstract fun lastModifiedOf(path: String): Long
+
     @Before
     fun openContractSession() = runBlocking { session = openSession() }
 
@@ -37,6 +40,16 @@ abstract class SmbGatewayContract {
     }
 
     protected suspend fun put(path: String, content: String) = session.upload(content.byteInputStream(), path) {}.ok()
+
+    @Test
+    fun setLastModifiedIsKeptByRename() = runBlocking {
+        put(p("a.part"), "abc")
+
+        session.setLastModified(p("a.part"), PAST_MS).ok()
+        session.rename(p("a.part"), p("a.txt")).ok()
+
+        assertEquals(PAST_MS, lastModifiedOf(p("a.txt")))
+    }
 
     @Test
     fun listFoldersReturnsVisibleDirectoriesOnly() = runBlocking {
@@ -145,5 +158,9 @@ abstract class SmbGatewayContract {
         private companion object {
             const val CHUNK = 64L * 1024
         }
+    }
+
+    private companion object {
+        const val PAST_MS = 1_500_000_000_123L
     }
 }

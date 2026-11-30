@@ -16,4 +16,5 @@ enum class LogAction {
     WAITING_FOR_NETWORK,
     NETWORK_RESTORED,
     DISK_FULL,
+    TIMESTAMP_NOT_SET,
 }

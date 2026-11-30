@@ -21,7 +21,7 @@ import java.io.InputStream
  * With [password] set, any other password fails with AUTHENTICATION_FAILED.
  */
 class FakeSmbGateway(private val password: String? = null) : SmbGateway {
-    private class Node(val path: String, val isDirectory: Boolean, var size: Long = 0)
+    private class Node(val path: String, val isDirectory: Boolean, var size: Long = 0, var lastModified: Long = 0)
 
     private val nodes = mutableMapOf<String, Node>()
     private val pendingFailures = mutableMapOf<String, ArrayDeque<SmbErrorType>>()
@@ -80,6 +80,14 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
         }
         nodes[key(path)] = Node(path, isDirectory = false, size = size)
     }
+
+    /** Last-write time set via [SmbSession.setLastModified]; 0 when never set. */
+    @Synchronized
+    fun lastModified(path: String): Long = nodes.getValue(key(path)).lastModified
+
+    /** When true, [SmbSession.setLastModified] fails as on a server that rejects it. */
+    @Volatile
+    var rejectTimestamps = false
 
     @Synchronized
     fun exists(path: String): Boolean = nodes.containsKey(key(path))
@@ -227,6 +235,21 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
             if (node == null || node.isDirectory) err(SmbErrorType.PATH_NOT_FOUND) else SmbResult.Ok(node.size)
         }
 
+        override suspend fun setLastModified(remotePath: String, epochMs: Long) =
+            guarded("setLastModified", remotePath) {
+                val node = nodes[key(remotePath)]
+                when {
+                    node == null || node.isDirectory -> err(SmbErrorType.PATH_NOT_FOUND)
+
+                    rejectTimestamps -> err(SmbErrorType.ACCESS_DENIED)
+
+                    else -> {
+                        node.lastModified = epochMs
+                        SmbResult.Ok(Unit)
+                    }
+                }
+            }
+
         override suspend fun rename(fromPath: String, toPath: String): SmbResult<RenameOutcome> {
             beforeRename?.invoke(toPath)
             return rename0(fromPath, toPath)
@@ -241,7 +264,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
 
                 else -> {
                     nodes.remove(key(fromPath))
-                    nodes[key(toPath)] = Node(toPath, node.isDirectory, node.size)
+                    nodes[key(toPath)] = Node(toPath, node.isDirectory, node.size, node.lastModified)
                     SmbResult.Ok(RenameOutcome.RENAMED)
                 }
             }

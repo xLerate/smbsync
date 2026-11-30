@@ -1,5 +1,8 @@
 package com.modernsmbsync.integration.samba
 
+import com.hierynomus.smbj.SMBClient
+import com.hierynomus.smbj.auth.AuthenticationContext
+import com.hierynomus.smbj.share.DiskShare
 import com.modernsmbsync.core.AppDispatchers
 import com.modernsmbsync.data.smb.RenameOutcome
 import com.modernsmbsync.data.smb.SmbEndpointConfig
@@ -43,6 +46,14 @@ class SmbjGatewaySambaTest : SmbGatewayContract() {
         val session = (gateway().open(connection(), credential()) as SmbResult.Ok).value
         session.ensureDirectories(root).ok()
         return session
+    }
+
+    override fun lastModifiedOf(path: String): Long = SMBClient().use { client ->
+        val session = client.connect(SambaContainer.host, SambaContainer.port)
+            .authenticate(AuthenticationContext(SambaContainer.USER, SambaContainer.PASSWORD.toCharArray(), ""))
+        (session.connectShare("public") as DiskShare).use {
+            it.getFileInformation(path.replace('/', '\\')).basicInformation.lastWriteTime.toEpochMillis()
+        }
     }
 
     private fun assertFailsWithin10s(expected: Set<SmbErrorType>, block: suspend () -> ConnectionTestResult) =

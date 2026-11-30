@@ -37,6 +37,17 @@ class SafLocalFileRepositoryTest : LocalFileRepositoryContract() {
     }
 
     @Test
+    fun reportsTheLastModifiedTime() = runTest {
+        val before = System.currentTimeMillis() - 2_000
+        val tree = createTree(mapOf("a.txt" to "a"), emptyList())
+        assertTrue(repository.takePersistablePermission(tree))
+
+        val modified = repository.listFilesRecursive(tree).single().lastModifiedMs
+
+        assertTrue("$modified", modified in before..System.currentTimeMillis() + 2_000)
+    }
+
+    @Test
     fun listsFifteenHundredFilesWithinFiveSeconds() = runTest(timeout = 60.seconds) {
         // 3 levels: 10 folders × 10 subfolders × 15 files.
         val files = buildMap {

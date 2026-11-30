@@ -19,6 +19,8 @@ class FakeSmbGatewayTest : SmbGatewayContract() {
 
     override suspend fun openSession(): SmbSession = gateway.open(connection, SmbCredential("pw".toCharArray())).ok()
 
+    override fun lastModifiedOf(path: String) = gateway.lastModified(path)
+
     private fun SmbResult<*>.errType() = (this as SmbResult.Err).type
 
     @Test
