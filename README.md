@@ -1,167 +1,110 @@
-# Modern SMB Sync MVP
+# Modern SMB Sync
 
-A modern Android application for copying files from local Android folders to SMB network shares with unattended operation and comprehensive logging.
+An Android app that copies a local folder (picked with the Storage Access Framework) to a folder
+on an SMB 2/3 share. Copies run unattended in a foreground service, skip files that already exist,
+and are written to the server as `.smbsync.part` files that are renamed only after the size checks
+out. Every run is logged with INFO / WARNING / ERROR / CRITICAL entries that you can filter and
+export.
 
-## Project Status
+Feature spec, plan and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local-to-smb-copy/).
 
-🚧 **In Development** - Phase 1 & 2 Foundation Complete (28/149 tasks)
+## Features
 
-See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for detailed progress.
+- Pick a local source folder (SAF; the read permission is persisted).
+- Configure an SMB server (host, share, domain, user, password) and test the connection. The test
+  shows the negotiated dialect and whether signing and encryption are on.
+- Browse the share and pick the target folder.
+- Copy Now: recursive copy that keeps the folder structure and the files' last-modified time.
+  Existing files are skipped, and names Windows cannot store are sanitized (`a:b.txt` → `a_b.txt`).
+- Survives a locked screen and network loss: waits for the network, retries with backoff, and
+  reconnects. If the process is killed, the run is marked as interrupted and the next run cleans
+  up leftover `.part` files.
+- Progress screen and notification with ETA, a summary, and a log viewer with severity filter and
+  `.txt` export.
 
-## Features (MVP)
+## Tech stack
 
-- **Local Folder Selection**: Use Android Storage Access Framework to select source folders
-- **SMB Configuration**: Configure and test SMB2/3 connections with encrypted credential storage
-- **Remote Folder Browsing**: Navigate SMB share folder structure
-- **Unattended File Copy**: Background operation with foreground service and wake lock
-- **Structured Logging**: INFO/WARNING/ERROR/CRITICAL logging with export capability
-- **Material 3 UI**: Modern Jetpack Compose interface
-
-## Tech Stack
-
-- **Language**: Java 21 (LTS)
-- **UI**: Jetpack Compose + Material 3
-- **Architecture**: MVVM with Repository pattern
-- **Database**: Room 2.6.1 (SQLite)
-- **Configuration**: DataStore Preferences
-- **Security**: Android Keystore (EncryptedSharedPreferences)
-- **SMB Client**: jcifs-ng 2.1.10 (SMB2/SMB3)
-- **Min SDK**: 26 (Android 8.0)
-- **Target SDK**: 34 (Android 14)
-
-## Project Structure
+- Kotlin 2.4, JVM target 17; Jetpack Compose with Material 3; Navigation Compose
+- Room (operations and logs), Preferences DataStore (settings)
+- [smbj](https://github.com/hierynomus/smbj) 0.15 (SMB 2.0.2–3.1.1; SMB1 is not supported)
+- Coroutines and Flow; manual dependency injection (`AppContainer`)
+- minSdk 24, targetSdk 36, compileSdk 37
 
 ```
-app/src/main/java/com/modernsmbsync/
-├── data/
-│   ├── model/              # Domain models (records & classes)
-│   ├── local/
-│   │   ├── database/       # Room database + DAOs
-│   │   └── datastore/      # DataStore preferences
-│   └── remote/             # SMB client (TODO)
-├── repository/             # Data access interfaces
-├── ui/
-│   ├── theme/              # Material 3 theme
-│   ├── screens/            # Compose screens (TODO)
-│   └── components/         # Reusable UI (TODO)
-├── viewmodel/              # ViewModels (TODO)
-├── service/                # Background services (TODO)
-└── util/                   # Utilities
-
-specs/001-local-to-smb-copy/
-├── plan.md                 # Implementation plan
-├── data-model.md           # Entity documentation
-├── research.md             # Technology decisions
-├── quickstart.md           # Developer guide
-├── contracts/              # Interface specifications
-└── tasks.md                # Complete task breakdown (149 tasks)
+app/src/main/kotlin/com/modernsmbsync/
+├── core/      dispatchers, clock, StrictMode setup
+├── data/      credentials, db (Room), local (SAF), network, settings, smb (smbj gateway)
+├── domain/    copy engine, models, name sanitizing, retry policy
+├── service/   foreground copy service, notifications, wake lock
+└── ui/        Compose screens: home, local/remote folder, SMB config, progress, summary, logs
 ```
 
-## Quick Start
+## Requirements
 
-### Prerequisites
+| Tool | Version |
+|------|---------|
+| JDK | 17 and 21 (the build targets 17; tests run on 21, which Robolectric's SDK 36 sandbox needs) |
+| Android SDK | platform 37, build-tools 36, an API 36 emulator image |
+| Docker | any recent version (only for the Samba tests) |
 
-- Android Studio Otter (2025.2.1) or later
-- JDK 21 (LTS)
-- Android SDK with API 26+ and API 34
-
-### Build
+## Build and test
 
 ```bash
-./gradlew build
+./gradlew assembleDebug                  # app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug                   # install on the connected device
+
+./gradlew spotlessCheck lintDebug        # ktlint formatting + Android Lint (spotlessApply fixes formatting)
+./gradlew testDebugUnitTest              # JVM: domain, ViewModels, Robolectric (Room, DataStore, Compose)
+./gradlew sambaTest                      # SMB gateway contract tests against a Samba container (Docker)
+./gradlew koverVerify                    # ≥ 80% line coverage on domain/ and data/smb/
+./gradlew connectedDebugAndroidTest      # device: SAF, foreground service, notifications, Keystore
 ```
 
-### Run
+`connectedDebugAndroidTest` needs a running emulator or device. The SAF tests use the helper
+documents provider in `:testdocprovider`, which Gradle installs alongside the test APK.
+
+## Testing against Samba
+
+`sambaTest` builds and starts its own container from [`testing/samba/`](testing/samba/README.md)
+(shares `public`, `encrypted` with `smb encrypt = required`, and `readonly`).
+
+For manual tests on an emulator or phone, run the same image yourself:
 
 ```bash
-./gradlew installDebug
-# or use Android Studio Run button
+docker build -t smbsync-samba testing/samba
+docker run --rm -d --name smbsync-samba -p 1445:445 smbsync-samba
+./gradlew installDebug -PsmbTestPort=1445
 ```
 
-## Development
+- Emulator: host `10.0.2.2`, share `public`, user `smbtest`, password `smbtest-pass`
+  (test-only credentials from the Dockerfile).
+- Phone on the same LAN: use your computer's LAN IP as the host.
+- `-PsmbTestPort` changes the port for **every** server in that debug build. Install without it
+  to connect to a real server on port 445. Release builds always use 445.
 
-### Completed Foundation
+## Permissions
 
-✅ Data models with validation  
-✅ Room database schema  
-✅ Repository interfaces  
-✅ Utility classes (Keystore, Network, File, Retry)  
-✅ Gradle configuration  
-✅ AndroidManifest permissions  
+| Permission | Why |
+|------------|-----|
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Talk to the SMB server; detect network loss and wait for it to come back. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Keep a copy running with the screen locked or the app in the background. |
+| `WAKE_LOCK` | A partial wake lock keeps the CPU awake during a copy; it is released when the run ends. |
+| `POST_NOTIFICATIONS` (Android 13+) | Show copy progress and the result. Asked for, after a short explanation, when you confirm your first copy. If you deny it, the copy still runs; progress is shown in the app only, with a note explaining why. |
 
-### Next Steps
+The source folder is accessed through SAF: the app can read only the folder you picked, and you
+can revoke that in the system settings. No storage permission is requested.
 
-1. Complete UI theme (Type.java, Theme.java)
-2. Create MainActivity and AppNavigation
-3. Implement User Story 1 (Local Folder Selection)
-4. Implement User Story 2 (SMB Configuration)
-5. Implement User Story 3 (Remote Folder Browsing)
-6. Implement User Story 4 (File Copy Operation)
+The SMB password is encrypted with an AES-256-GCM key held in the Android Keystore. The
+encrypted value is stored in a DataStore file that is excluded from backups and device transfer.
+The password is never logged.
 
-See `tasks.md` for detailed task breakdown.
+## Known limits
 
-### Testing
-
-```bash
-# Unit tests
-./gradlew test
-
-# Instrumentation tests
-./gradlew connectedAndroidTest
-```
-
-## Documentation
-
-- **[Implementation Status](IMPLEMENTATION_STATUS.md)**: Current progress
-- **[Tasks](specs/001-local-to-smb-copy/tasks.md)**: Complete task list (149 tasks)
-- **[Plan](specs/001-local-to-smb-copy/plan.md)**: Architecture and design decisions
-- **[Data Model](specs/001-local-to-smb-copy/data-model.md)**: Entity definitions
-- **[Quickstart](specs/001-local-to-smb-copy/quickstart.md)**: Developer onboarding guide
-- **[Research](specs/001-local-to-smb-copy/research.md)**: Technology choices
-
-## Key Design Decisions
-
-- **Java 21 Records**: Immutable data models (LocalFolder, SmbConnection, FileItem, etc.)
-- **Virtual Threads**: Used for retry logic and concurrent operations (Java 21 feature)
-- **Foreground Service**: Required for unattended background operation on Android 8.0+
-- **Partial Wake Lock**: Allows network activity while device sleeps
-- **Room Indexes**: Optimized queries for operation_id, severity, timestamp
-- **Exponential Backoff**: Retry policy prevents network storms
-- **SAF**: Storage Access Framework for scoped storage compliance
-
-## Constitution Compliance
-
-All development follows the project constitution principles:
-
-1. ✅ **Data Integrity First**: File verification, transaction logs, no silent failures
-2. ✅ **Protocol Robustness**: SMB2/3 only, retry logic, connection validation
-3. ✅ **Modern Android Standards**: Compose, Material 3, Java 21, AndroidX-native
-4. ✅ **Observability**: Structured logging with 4 severity levels
-5. ✅ **MVP-First**: Strict scope, independently testable stories
-
-## Contributing
-
-1. Check `tasks.md` for uncompleted tasks
-2. Follow the task order (respect dependencies)
-3. Refer to `quickstart.md` for development patterns
-4. Run tests before committing
-5. Update `IMPLEMENTATION_STATUS.md` when completing tasks
-
-## License
-
-[To be determined]
-
-## SMB Server Testing
-
-For testing, you can use:
-- Synology NAS
-- Windows File Sharing
-- Samba on Linux
-
-See `quickstart.md` for setup instructions.
-
----
-
-**Current Status**: Foundation complete. Ready for UI implementation.
-
-For questions or issues, refer to the documentation in `specs/001-local-to-smb-copy/`.
+- No automatic resume: an interrupted run (process killed, or Android 15+'s 6-hour data-sync
+  limit reached) is marked as interrupted, and you start it again with Copy Now. Already-copied
+  files are skipped.
+- One-way copy only: nothing is deleted on the server, and files that changed after they were
+  copied are not updated.
+- Only the last-modified time is kept; the creation time on the server is the copy time.
+- The SMB port is fixed at 445; there is no server discovery yet (both are planned, see the spec's
+  Out of Scope section).
