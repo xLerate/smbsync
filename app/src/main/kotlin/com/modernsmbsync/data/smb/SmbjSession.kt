@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 import java.io.InputStream
 
 /** A directory entry name a server may return; false for `.`, `..` and names with path separators. */
-internal fun isPlainEntryName(name: String): Boolean = true
+internal fun isPlainEntryName(name: String): Boolean = name != "." && name != ".." && '/' !in name && '\\' !in name
 
 internal class SmbjSession(
     private val client: SMBClient,
@@ -47,7 +47,7 @@ internal class SmbjSession(
         while (pending.isNotEmpty()) {
             val dir = pending.removeFirst()
             for (info in share.list(smb(dir))) {
-                if (info.fileName == "." || info.fileName == "..") continue
+                if (!isPlainEntryName(info.fileName)) continue
                 val path = join(dir, info.fileName)
                 val isDirectory = info.has(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
                 result += RemoteEntry(path, isDirectory, if (isDirectory) 0 else info.endOfFile)
@@ -165,7 +165,7 @@ internal class SmbjSession(
         fileAttributes and attribute.value != 0L
 
     private fun com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation.isVisibleDirectory() =
-        fileName != "." && fileName != ".." &&
+        isPlainEntryName(fileName) &&
             has(FileAttributes.FILE_ATTRIBUTE_DIRECTORY) &&
             !has(FileAttributes.FILE_ATTRIBUTE_HIDDEN) &&
             !has(FileAttributes.FILE_ATTRIBUTE_SYSTEM)

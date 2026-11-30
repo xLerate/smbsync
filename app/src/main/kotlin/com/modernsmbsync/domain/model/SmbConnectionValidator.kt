@@ -16,8 +16,8 @@ object SmbConnectionValidator {
         if (connection.username.isBlank()) {
             add(SmbValidationError(SmbValidationError.Field.USERNAME, "Enter a username"))
         }
-        if (connection.remotePath.split('/', '\\').any { it == ".." }) {
-            add(SmbValidationError(SmbValidationError.Field.REMOTE_PATH, "The remote folder must not contain \"..\""))
+        remotePathError(connection.remotePath)?.let {
+            add(SmbValidationError(SmbValidationError.Field.REMOTE_PATH, it))
         }
     }
 
@@ -55,6 +55,13 @@ object SmbConnectionValidator {
     private fun shareError(share: String): String? = when {
         share.isBlank() -> "Enter a share name"
         share.any { it in shareReserved } -> "The share name must not contain \\ / : * ? \" < > |"
+        share.any(Char::isISOControl) -> "The share name must not contain control characters"
+        else -> null
+    }
+
+    private fun remotePathError(path: String): String? = when {
+        path.split('/', '\\').any { it == ".." } -> "The remote folder must not contain \"..\""
+        path.any(Char::isISOControl) -> "The remote folder must not contain control characters"
         else -> null
     }
 }
