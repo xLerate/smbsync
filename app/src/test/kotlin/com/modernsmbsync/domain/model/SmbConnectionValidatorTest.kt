@@ -69,6 +69,14 @@ class SmbConnectionValidatorTest {
     }
 
     @Test
+    fun shareAndRemotePath_rejectControlCharacters() {
+        listOf("\u0000", "\n", "\u001f", "\u007f").forEach {
+            assertEquals(listOf(Field.SHARE), fieldsOf(connection(share = "da${it}ta")))
+            assertEquals(listOf(Field.REMOTE_PATH), fieldsOf(connection(remotePath = "a/b${it}c")))
+        }
+    }
+
+    @Test
     fun remotePath_isNormalized() {
         assertEquals("a/b/c", SmbConnectionValidator.normalizeRemotePath("/a//b\\c/"))
         assertEquals("", SmbConnectionValidator.normalizeRemotePath(" / "))

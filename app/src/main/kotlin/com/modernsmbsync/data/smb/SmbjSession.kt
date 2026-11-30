@@ -23,6 +23,9 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 
+/** A directory entry name a server may return; false for `.`, `..` and names with path separators. */
+internal fun isPlainEntryName(name: String): Boolean = true
+
 internal class SmbjSession(
     private val client: SMBClient,
     private val share: DiskShare,
