@@ -150,9 +150,9 @@ Each phase leaves the app building and its tests green.
     10 s cap) before the confirmation dialog (FR-022).
   - Progress screen and notification with bytes, speed and ETA.
 - **Phase F – Polish & validation**:
-  - Accessibility and tablet checks.
+  - Accessibility and tablet checks: moved to the backlog (T102) on 2026-11-30.
   - R8 rules for smbj.
-  - Quickstart E1–E16 on API 24 and API 36.
+  - Quickstart E1–E16 on API 36 and a physical device; API 24 and E15 moved to the backlog (T100) on 2026-11-30.
   - README.
   - OWASP dependency-check (`dependencyCheckAnalyze`, CVSS ≥ 7 fails the build): moved to the backlog (T106) on 2026-11-30.
   - Security review recorded in checklists/security-review.md.
