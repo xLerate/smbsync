@@ -51,6 +51,13 @@ class LogViewerScreenTest {
     }
 
     @Test
+    fun emptyListWithDefaultFilterExplainsHowToSeeInfoEntries() {
+        show(LogViewerUiState())
+
+        compose.onNodeWithText("No warnings or errors. Turn on Info to see all entries.").assertExists()
+    }
+
+    @Test
     fun exportButtonSendsTheEvent() {
         show(LogViewerUiState(entries = rows))
 

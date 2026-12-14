@@ -184,6 +184,8 @@
     <string name="logs_export">Export log</string>
     <string name="logs_export_done">Log exported</string>
     <string name="logs_export_failed">Log export failed</string>
+    <string name="logs_empty">No log entries for the selected levels.</string>
+    <string name="logs_empty_without_info">No warnings or errors. Turn on Info to see all entries.</string>
     <string name="severity_info">Info</string>
     <string name="severity_warning">Warning</string>
     <string name="severity_error">Error</string>

@@ -12,7 +12,7 @@ interface OperationLogDao {
 
     @Query(
         "SELECT * FROM operation_logs WHERE operation_id = :opId AND severity IN (:severities) " +
-            "ORDER BY timestamp ASC, id ASC",
+            "ORDER BY timestamp DESC, id DESC",
     )
     fun entries(opId: String, severities: List<String>): Flow<List<OperationLogEntity>>
 

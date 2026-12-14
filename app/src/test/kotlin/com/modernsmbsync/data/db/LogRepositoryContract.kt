@@ -23,7 +23,7 @@ abstract class LogRepositoryContract {
         OperationLogEntry(0, op, at, severity, action, path, message)
 
     @Test
-    fun entriesAreFilteredBySeverityAndSortedByTime() = runTest {
+    fun entriesAreFilteredBySeverityAndNewestFirst() = runTest {
         operations.start(operation("op1", startedAt = 1))
         operations.start(operation("op2", startedAt = 2))
         logs.append(
@@ -44,13 +44,26 @@ abstract class LogRepositoryContract {
         logs.append(listOf(entry("op1", t0 + 150, LogSeverity.WARNING, LogAction.RENAMED, "b", "b? → b_")))
 
         val errors = logs.entries("op1", setOf(LogSeverity.ERROR, LogSeverity.CRITICAL)).first()
-        assertEquals(listOf(t0 + 200, t0 + 300), errors.map { it.timestampEpochMs })
-        assertEquals(listOf(LogAction.OPERATION_FINISHED, LogAction.FAILED), errors.map { it.action })
+        assertEquals(listOf(t0 + 300, t0 + 200), errors.map { it.timestampEpochMs })
+        assertEquals(listOf(LogAction.FAILED, LogAction.OPERATION_FINISHED), errors.map { it.action })
         assertEquals(
-            listOf("a", "b", null, "c"),
+            listOf("c", null, "b", "a"),
             logs.entries("op1", LogSeverity.entries.toSet()).first().map { it.filePath },
         )
         assertEquals(emptyList<OperationLogEntry>(), logs.entries("op1", emptySet()).first())
+    }
+
+    @Test
+    fun entriesWithTheSameTimestampShowTheLaterOneFirst() = runTest {
+        operations.start(operation("op1", startedAt = 1))
+        logs.append(
+            listOf(
+                entry("op1", t0, LogSeverity.INFO, LogAction.COPIED, "first", "Copied"),
+                entry("op1", t0, LogSeverity.INFO, LogAction.COPIED, "second", "Copied"),
+            ),
+        )
+
+        assertEquals(listOf("second", "first"), logs.entries("op1", setOf(LogSeverity.INFO)).first().map { it.filePath })
     }
 
     @Test

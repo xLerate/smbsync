@@ -37,7 +37,7 @@ class OperationLogDaoTest {
     )
 
     @Test
-    fun entriesReturnsOnlyThatOperationAndSeveritiesOrderedByTimestamp() = runTest {
+    fun entriesAreNewestFirstWhileExportOrderStaysOldestFirst() = runTest {
         db.copyOperationDao().insert(operation("op1"))
         db.copyOperationDao().insert(operation("op2"))
         val dao = db.operationLogDao()
@@ -49,7 +49,7 @@ class OperationLogDaoTest {
                 entry("op2", 50, "ERROR"),
             ),
         )
-        assertEquals(listOf(100L, 200L), dao.entries("op1", listOf("ERROR")).first().map { it.timestamp })
+        assertEquals(listOf(200L, 100L), dao.entries("op1", listOf("ERROR")).first().map { it.timestamp })
         assertEquals(listOf(100L, 200L, 300L), dao.all("op1").map { it.timestamp })
     }
 

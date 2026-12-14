@@ -323,8 +323,8 @@ Tests come first (constitution II): write each test task, see it fail, then impl
 
 **Independent test**: quickstart L1.
 
-- [ ] T097 [P] [US6] Extend app/src/test/kotlin/com/modernsmbsync/data/db/OperationLogDaoTest.kt / app/src/test/kotlin/com/modernsmbsync/data/db/LogRepositoryContract.kt: `entries` newest first (`timestamp DESC, id DESC`, ties by id), export stays oldest first; app/src/test/kotlin/com/modernsmbsync/ui/logs/LogViewerViewModelTest.kt + LogViewerScreenTest.kt: default selection {WARNING, ERROR, CRITICAL}, Info off, empty text "No warnings or errors. Turn on Info to see all entries."
-- [ ] T098 [US6] Change ordering in app/src/main/kotlin/com/modernsmbsync/data/db/OperationLogDao.kt (+ fake repo), default `selected` in app/src/main/kotlin/com/modernsmbsync/ui/logs/LogViewerUiState.kt, empty text in app/src/main/kotlin/com/modernsmbsync/ui/logs/LogViewerScreen.kt and strings.xml
+- [X] T097 [P] [US6] Extend app/src/test/kotlin/com/modernsmbsync/data/db/OperationLogDaoTest.kt / app/src/test/kotlin/com/modernsmbsync/data/db/LogRepositoryContract.kt: `entries` newest first (`timestamp DESC, id DESC`, ties by id), export stays oldest first; app/src/test/kotlin/com/modernsmbsync/ui/logs/LogViewerViewModelTest.kt + LogViewerScreenTest.kt: default selection {WARNING, ERROR, CRITICAL}, Info off, empty text "No warnings or errors. Turn on Info to see all entries."
+- [X] T098 [US6] Change ordering in app/src/main/kotlin/com/modernsmbsync/data/db/OperationLogDao.kt (+ fake repo), default `selected` in app/src/main/kotlin/com/modernsmbsync/ui/logs/LogViewerUiState.kt, empty text in app/src/main/kotlin/com/modernsmbsync/ui/logs/LogViewerScreen.kt and strings.xml
 
 ## Phase 11: User Story 7 — Home labels (P3)
 

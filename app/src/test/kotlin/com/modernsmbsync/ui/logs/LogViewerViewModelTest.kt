@@ -72,30 +72,33 @@ class LogViewerViewModelTest {
     }
 
     @Test
-    fun allSeveritiesAreSelectedByDefaultWithFormattedRows() = runTest {
+    fun warningsAndErrorsAreSelectedByDefaultNewestFirstWithFormattedRows() = runTest {
         val vm = viewModel()
 
-        assertEquals(LogSeverity.entries.toSet(), vm.uiState.value.selected)
+        assertEquals(setOf(LogSeverity.WARNING, LogSeverity.ERROR, LogSeverity.CRITICAL), vm.uiState.value.selected)
         assertEquals(
-            LogRow(1, LogSeverity.INFO, "22:13:20", "a.jpg", "INFO message"),
-            vm.uiState.value.entries.first(),
+            listOf(LogSeverity.CRITICAL, LogSeverity.ERROR, LogSeverity.WARNING),
+            vm.uiState.value.entries.map { it.severity },
         )
-        assertEquals(4, vm.uiState.value.entries.size)
+        assertEquals(
+            LogRow(2, LogSeverity.WARNING, "22:13:21", "b.jpg", "WARNING message"),
+            vm.uiState.value.entries.last(),
+        )
     }
 
     @Test
     fun togglingASeverityFiltersTheList() = runTest {
         val vm = viewModel()
 
-        send(vm, LogViewerEvent.ToggleSeverity(LogSeverity.INFO))
         send(vm, LogViewerEvent.ToggleSeverity(LogSeverity.WARNING))
 
         assertEquals(setOf(LogSeverity.ERROR, LogSeverity.CRITICAL), vm.uiState.value.selected)
-        assertEquals(listOf(LogSeverity.ERROR, LogSeverity.CRITICAL), vm.uiState.value.entries.map { it.severity })
+        assertEquals(listOf(LogSeverity.CRITICAL, LogSeverity.ERROR), vm.uiState.value.entries.map { it.severity })
 
         send(vm, LogViewerEvent.ToggleSeverity(LogSeverity.INFO))
 
         assertEquals(3, vm.uiState.value.entries.size)
+        assertEquals("a.jpg", vm.uiState.value.entries.last().path)
     }
 
     @Test

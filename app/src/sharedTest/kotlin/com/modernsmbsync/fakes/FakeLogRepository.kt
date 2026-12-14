@@ -42,7 +42,8 @@ class FakeLogRepository : LogRepository {
 
     override fun entries(operationId: String, severities: Set<LogSeverity>): Flow<List<OperationLogEntry>> =
         rows.map { list ->
-            list.filter { it.operationId == operationId && it.severity in severities }.sortedBy { it.timestampEpochMs }
+            list.filter { it.operationId == operationId && it.severity in severities }
+                .sortedWith(compareByDescending<OperationLogEntry> { it.timestampEpochMs }.thenByDescending { it.id })
         }
 
     override suspend fun export(operationId: String, output: OutputStream) {
