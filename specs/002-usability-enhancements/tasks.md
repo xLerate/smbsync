@@ -51,7 +51,7 @@ constitution workflow step 4). Rough look is fine; flow and states must be compl
 - [X] T009 [P] Wireframe copy progress "Reading photo dates… (n / total)" and the summary with `FOLDER_CREATED`, `DATE_FALLBACK`, `RENAMED` entries in `contracts/ui-contracts.md` § CopyProgressScreen
 - [X] T010 Describe the three end-to-end flows in `checklists/ui-prototype-review.md`: (a) first setup: Destination → server setup with discovery + share list → folder picker → copy; (b) Destination → Change → new share → folder picker → Back → home shows "Select a folder"; (c) set pattern `Photos/{year}/{month}` → preview → copy with date reading
 - [X] T011 Create `specs/002-usability-enhancements/checklists/ui-prototype-review.md` listing every wireframed state from T006–T009 and flows (a)–(c) as checkboxes, plus sections "Findings" and "Spec changes"
-- [ ] T012 Review session with the maintainer: walk flows (a)–(c) on the wireframes, record findings and approval (name, date) in `checklists/ui-prototype-review.md`; apply agreed changes to `spec.md` / `contracts/ui-contracts.md` before any (UI) task starts
+- [X] T012 Review session with the maintainer: walk flows (a)–(c) on the wireframes, record findings and approval (name, date) in `checklists/ui-prototype-review.md`; apply agreed changes to `spec.md` / `contracts/ui-contracts.md` before any (UI) task starts
 
 **Checkpoint**: Prototype approved — UI tasks may begin.
 
