@@ -1,3 +1,5 @@
+import com.android.build.gradle.internal.tasks.L8DexDesugarLibTask
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -113,6 +115,16 @@ android {
             kotlin.directories.add("src/sharedTest/kotlin")
         }
     }
+}
+
+// -PtestMinified: the instrumentation APK ships its own, separately shrunk copy of the desugared j$ library
+// (androidx.test uses java.time), and at runtime it shadows the app's copy. Without the app's desugar keep
+// rules the app crashes with NoSuchMethodError on j$ members (e.g. DateTimeFormatter.ofPattern).
+tasks.withType<L8DexDesugarLibTask>().matching { it.name == "l8DexDesugarLibMinifiedDebugAndroidTest" }.configureEach {
+    val appL8 = tasks.named<L8DexDesugarLibTask>("l8DexDesugarLibMinifiedDebug")
+    val appRules = appL8.flatMap { it.keepRules }
+    inputs.file(appRules)
+    keepRulesConfigurations.addAll(appRules.map { listOf(it.asFile.readText()) })
 }
 
 kotlin {
