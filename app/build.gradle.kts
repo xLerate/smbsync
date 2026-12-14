@@ -14,17 +14,35 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.modernsmbsync"
+        // Store identity (spec 003); the Kotlin namespace stays com.modernsmbsync.
+        applicationId = "io.github.xlerate.simplesmbsync"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0-mvp"
+        // Set by the release workflow from the tag: -PversionName=1.2.3 -PversionCode=1002003
+        versionCode = providers.gradleProperty("versionCode").getOrElse("1").toInt()
+        versionName = providers.gradleProperty("versionName").getOrElse("0.0.0-dev")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
     }
+
+    // Upload key from the release workflow (SIGNING_* env vars); without them release builds stay unsigned.
+    val signingEnv =
+        listOf("SIGNING_STORE_FILE", "SIGNING_STORE_PASSWORD", "SIGNING_KEY_ALIAS", "SIGNING_KEY_PASSWORD")
+            .associateWith { providers.environmentVariable(it).orNull }
+    val releaseSigning =
+        if (signingEnv.values.all { !it.isNullOrEmpty() }) {
+            signingConfigs.create("release") {
+                storeFile = file(signingEnv.getValue("SIGNING_STORE_FILE")!!)
+                storePassword = signingEnv.getValue("SIGNING_STORE_PASSWORD")
+                keyAlias = signingEnv.getValue("SIGNING_KEY_ALIAS")
+                keyPassword = signingEnv.getValue("SIGNING_KEY_PASSWORD")
+            }
+        } else {
+            null
+        }
 
     buildTypes {
         debug {
@@ -35,6 +53,7 @@ android {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("int", "SMB_TEST_PORT", "445")
+            releaseSigning?.let { signingConfig = it }
         }
         // Release R8 rules with debug signing, so device tests can run against shrunk code: -PtestMinified
         create("minifiedDebug") {

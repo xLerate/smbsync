@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Modern SMB Sync</string>
+    <string name="app_name">Simple SMB Sync</string>
     
     <!-- Navigation -->
     <string name="nav_home">Home</string>
