@@ -75,6 +75,15 @@ class HomeScreenTest {
         .grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
     @Test
+    fun aboutIconOpensAbout() {
+        show(ready)
+
+        compose.onNodeWithTag("home_about").assertContentDescriptionEquals("About").performClick()
+
+        assertEquals(listOf(Routes.ABOUT), routes)
+    }
+
+    @Test
     fun localFolderCardShowsPathAndCount() {
         show(HomeUiState(local = LocalFolderUiState.Selected("Internal storage/DCIM", 42, 1_000)))
 

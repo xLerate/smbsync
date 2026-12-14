@@ -48,11 +48,14 @@ android {
         debug {
             // Device tests against the README's Samba container: -PsmbTestPort=1445
             buildConfigField("int", "SMB_TEST_PORT", providers.gradleProperty("smbTestPort").getOrElse("445"))
+            // Release gate: Samba device tests fail instead of skipping when the server is unreachable.
+            buildConfigField("boolean", "REQUIRE_SAMBA", providers.gradleProperty("requireSamba").isPresent.toString())
         }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("int", "SMB_TEST_PORT", "445")
+            buildConfigField("boolean", "REQUIRE_SAMBA", "false")
             releaseSigning?.let { signingConfig = it }
         }
         // Release R8 rules with debug signing, so device tests can run against shrunk code: -PtestMinified

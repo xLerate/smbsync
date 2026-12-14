@@ -8,6 +8,7 @@ object Routes {
     const val REMOTE_FOLDER = "remote_folder"
     const val PATTERN = "pattern"
     const val FILTER = "filter"
+    const val ABOUT = "about"
     const val COPY_PROGRESS = "copy_progress"
     const val ARG_OPERATION_ID = "operationId"
     const val SUMMARY = "summary/{$ARG_OPERATION_ID}"

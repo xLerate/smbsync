@@ -8,7 +8,11 @@ Evidence for tasks and success criteria. Newest entries at the end of each secti
 
 ## CI timing (T017, SC-001)
 
+- 2026-12-14: PR #1, run 49394164078: `check` green in **4 min 39 s** (target ≤ 15 min).
+
 ## Branch protection (T019)
+
+- 2026-12-14: ruleset `main` (id 29521564, `.github/rulesets/main.json`) active. Probe PR #2 with a failing assertion in `BuildIdentityTest`: `check` red (4 min 29 s), merge state BLOCKED, `gh pr merge` refused. PR closed, branch deleted. Quickstart Q2 passed.
 
 ## Device test gate (T035)
 
