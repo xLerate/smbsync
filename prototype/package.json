@@ -1,0 +1,21 @@
+{
+  "name": "smbsync-ux-prototype",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Throwaway A2UI click-through prototype for feature 002 (FR-015a). Not part of the app build.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@a2ui/lit": "^0.17.1",
+    "@a2ui/markdown-it": "^0.2.6",
+    "@a2ui/web_core": "^0.18.0",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}

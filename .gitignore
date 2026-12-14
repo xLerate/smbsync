@@ -84,3 +84,6 @@ Thumbs.db
 # Kotlin 2.x compiler caches
 .kotlin/
 .env*
+
+# Playwright MCP screenshots/logs
+.playwright-mcp/

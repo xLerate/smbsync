@@ -158,7 +158,8 @@ the newest file of the selected local folder (or "today" if none) and renders th
 ## R11 — How is the UI prototype built (FR-015a)?
 
 **Decision**: **A2UI prototype** (Google A2UI 1.0, Apache-2.0). The four affected screens and
-all their states are written as static A2UI JSON messages and rendered locally in the browser
+all their states are written as A2UI v1.0 component messages (built with small TypeScript
+helpers in `prototype/src/screens.ts` instead of hand-written JSON) and rendered locally in the browser
 with the `@a2ui/lit` renderer from npm (basic component catalog). A small local stub handles
 button actions by swapping to the next message set, so the full click-through flow of US1–US3
 works without an agent, backend or network access. Location: `prototype/` in the repository

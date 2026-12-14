@@ -135,8 +135,9 @@ app/src/androidTest/…                  # discovery smoke, media date reader on
 prototype/                             # NEW, throwaway A2UI prototype (FR-015a), not in Gradle build
 ├── package.json                       # @a2ui/lit, vite
 ├── index.html
-├── src/flow.ts                        # action → next screen stub
-└── screens/*.json                     # A2UI messages per screen/state
+├── src/a2ui.ts                        # helpers that build A2UI v1.0 component lists
+├── src/screens.ts                     # all screens/states, flows and review notes
+└── src/flow.ts                        # action → next screen stub, navigation, notes panel
 ```
 
 **Structure Decision**: keep the single `app` module and the existing package layout

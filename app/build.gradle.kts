@@ -208,6 +208,7 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
+    implementation(libs.exifinterface)
     implementation(libs.documentfile)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.smbj)
