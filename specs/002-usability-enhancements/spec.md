@@ -27,6 +27,9 @@
 - Q: Which time ranges should the filter offer? → A: All time (default), the presets Last 7 days, Last 30 days and This year, and a custom from–to range.
 - Q: Which file types should the filter offer? → A: Images and Videos as checkboxes, plus a free list of extra file extensions (for example `pdf, mp3`).
 - Q: Which filter applies to setups saved before this update (they copy every file today)? → A: Existing setups keep "All file types"; new setups default to Images + Videos.
+- Q: Should the home screen show that a file filter is active? → A: Yes, as a small third line on the Destination step, only when the filter is not "All file types, All time" (for example `Images, Videos · Last 30 days`).
+- Q: Should a paused copy stop on its own if it is not resumed for a long time? → A: No. It stays paused until the user taps Resume or Stop, or the system ends the run (then it is marked as interrupted).
+- Q: How should Stop behave in the copy notification, where a confirmation dialog cannot be shown? → A: The notification offers only Pause and Resume; Stop is offered only on the progress screen, with confirmation.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -113,7 +116,7 @@ Tapping Destination on the home screen always opens one Destination screen with 
 
 ### User Story 5 - Pause or stop a running copy (Priority: P2)
 
-While a copy runs, the user can pause it and later resume it, or stop it for good, from the progress screen and from the notification.
+While a copy runs, the user can pause and resume it from the progress screen and from the notification, and stop it for good from the progress screen.
 
 **Why this priority**: Long copies block the network or drain the battery at a bad moment; today the only way to stop is to kill the app.
 
@@ -121,7 +124,7 @@ While a copy runs, the user can pause it and later resume it, or stop it for goo
 
 **Acceptance Scenarios**:
 
-1. **Given** a copy is running, **When** the user taps Pause, **Then** within 5 seconds no more data is transferred, the progress screen and notification show "Paused", and Resume and Stop are offered.
+1. **Given** a copy is running, **When** the user taps Pause, **Then** within 5 seconds no more data is transferred, the progress screen and notification show "Paused"; the progress screen offers Resume and Stop, the notification offers Resume.
 2. **Given** a copy is paused, **When** the user taps Resume, **Then** the copy continues with the next file not yet completed and finishes as usual.
 3. **Given** a copy is running or paused, **When** the user taps Stop and confirms, **Then** the copy ends, the incomplete file is cleaned up, files already copied stay on the server, and the summary shows "Stopped by user" with the counts so far.
 4. **Given** the user taps Stop, **When** they cancel the confirmation, **Then** the copy continues in its previous state (running or paused).
@@ -160,6 +163,7 @@ The home steps show their titles without numbers ("Local folder", "Destination",
 2. **Given** server, share, root folder and pattern are set, **When** the home screen is shown, **Then** the Destination step's first line shows `\\server\share` and its second line shows the root folder followed by the pattern as entered, for example `/Backup/{year}/{month}`.
 3. **Given** no pattern is set, **When** the home screen is shown, **Then** the second line shows only the root folder.
 4. **Given** the root folder is not selected, **When** the home screen is shown, **Then** the second line says "Select a folder" and Copy Now stays disabled as in User Story 2.
+5. **Given** the filter is anything other than All file types and All time, **When** the home screen is shown, **Then** the Destination step shows a small third line summarizing it (for example `Images, Videos · Last 30 days`); with All file types and All time there is no third line.
 
 ---
 
@@ -181,6 +185,7 @@ The home steps show their titles without numbers ("Local folder", "Destination",
 - A filter that matches no files: the copy finishes immediately with "0 copied, N filtered out" and a warning in the log.
 - Relative presets (Last 7 days, Last 30 days, This year) are evaluated once when the copy starts.
 - Pausing while a file is half written: the partial file is discarded and copied again from the start on resume.
+- A run stays paused for hours: it is not stopped by the app; if the system ends it (for example the daily background time limit), it is marked as interrupted.
 - The app process is killed while a run is paused: the run is marked as interrupted (existing behavior) and the next Copy Now starts a new run that skips copied files.
 - Network loss while paused: no retry happens while paused; on resume the existing wait-and-retry behavior applies.
 
@@ -203,7 +208,7 @@ The home steps show their titles without numbers ("Local folder", "Destination",
 **Server and folder relationship**
 
 - **FR-009**: The home screen MUST present local folder, destination (server, share and remote folder combined in one step), and copy as one ordered flow, each with a clear state (not set, needs attention, ready). Step titles MUST NOT carry leading numbers. No complete UI rework beyond this is required.
-- **FR-010**: The Destination step MUST show two lines: the first with server and share (`\\server\share`), the second with the root folder followed by the folder pattern exactly as entered, including variables (for example `/Backup/{year}/{month}`); without a pattern, only the root folder. *(Amended: replaces the single `\\server\share\folder` line.)*
+- **FR-010**: The Destination step MUST show two lines: the first with server and share (`\\server\share`), the second with the root folder followed by the folder pattern exactly as entered, including variables (for example `/Backup/{year}/{month}`); without a pattern, only the root folder. When the file filter is not "All file types, All time", a smaller third line MUST summarize it (types and time range). *(Amended: replaces the single `\\server\share\folder` line.)*
 - **FR-011**: Steps that depend on an earlier step MUST be visibly disabled, and MUST say which step is required first.
 - **FR-012**: Saving a change to the server address or share MUST reset the selected remote folder and open the folder chooser of the new share directly (as the overlay of FR-030); no confirmation dialog is shown.
 - **FR-012a**: Tapping Destination MUST open the Destination screen (FR-028). *(Amended: replaces the direct jump to server setup or folder picker.)*
@@ -242,8 +247,8 @@ The home steps show their titles without numbers ("Local folder", "Destination",
 
 **Pause and stop**
 
-- **FR-037**: The progress screen and the copy notification MUST offer Pause while a copy runs, and Resume and Stop while it is paused; Stop MUST also be offered while it runs.
-- **FR-038**: Pause MUST stop data transfer within 5 seconds and keep the run open; a partially written file MUST be discarded and copied again from the start on resume. Resume MUST continue with the next file not yet completed.
+- **FR-037**: The progress screen and the copy notification MUST offer Pause while a copy runs and Resume while it is paused. Stop MUST be offered only on the progress screen, while the copy runs or is paused; the notification MUST NOT offer Stop.
+- **FR-038**: Pause MUST stop data transfer within 5 seconds and keep the run open; a partially written file MUST be discarded and copied again from the start on resume. Resume MUST continue with the next file not yet completed. A paused run MUST NOT end on its own; it stays paused until Resume or Stop, unless the system ends it, in which case it is marked as interrupted (existing behavior).
 - **FR-039**: Stop MUST ask for confirmation. After confirmation, the run MUST end, incomplete files MUST be cleaned up, completed files MUST stay on the server, and the summary MUST show "Stopped by user" with the counts so far.
 - **FR-040**: Every pause, resume and stop MUST be logged with its time.
 
