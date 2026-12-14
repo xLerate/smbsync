@@ -45,7 +45,7 @@ git tag v0.9.1 && git push origin v0.9.1
 gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
-Expected within 30 min: GitHub release `v0.9.1` with notes and files; Play internal track shows
+Expected within 60 min (device tests included): GitHub release `v0.9.1` with notes and files; Play internal track shows
 0.9.1 (9001) with "What's new"; a tester's phone offers the update; About shows "Version 0.9.1".
 
 ## Q6 Failure paths (FR-010, FR-016, edge cases)
@@ -65,6 +65,8 @@ themed-icon launcher styles; notification shows the monochrome icon; Home title 
 screenshots in `fastlane/metadata/android/en-US/images/phoneScreenshots/` are newer than the last
 UI fix commit.
 
-## Q9 Device tests
+## Q9 Device tests gate the release (FR-006)
 
-Run `instrumented.yml` on the release commit (or locally per README) → all green.
+1. On a test branch, break one instrumented test and run `instrumented.yml` manually on it → red after one retry.
+2. In `release.yml`, `build` needs `device-tests` (`gh workflow view release.yml` / workflow graph), so a tag on such a commit publishes nothing.
+3. Run `instrumented.yml` manually on `main` → green.

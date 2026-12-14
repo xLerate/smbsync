@@ -12,6 +12,10 @@
 
 - Q: Which license? → A: Apache 2.0.
 - Q: Which app name? → A: "Simple SMB Sync" (package ID `io.github.xlerate.simplesmbsync`). Rejected: "PhotoSync" (an existing app with over 1M installs) and "PhoToSamba" (risk with the Samba trademark).
+- Q: Should changes reach `main` only through pull requests, including the owner's? → A: Yes: a pull request with a green check is required; no review is required, and the owner may merge their own pull requests.
+- Q: How are the icon and feature graphic created? → A: An AI image generator produces drafts; the maintainer picks one; it is then redrawn as vector artwork (including the monochrome layer).
+- Q: Must the device tests pass automatically before every release? → A: Yes, as an automatic release gate; the release target time becomes 60 minutes.
+- Q: Does a Google Play developer account exist? → A: Yes, a personal account.
 
 **Input**: User description: "prepare for app store launch: which means push it to github, create main branch, create ci, create version and release including push to play store test track, find a nice name and app icon, review ui"
 
@@ -44,7 +48,7 @@ As the developer, I want to create a release by setting a version, so that a sig
 
 **Acceptance Scenarios**:
 
-1. **Given** a green `main`, **When** the developer creates a version tag `vX.Y.Z`, **Then** a release build signed with the upload key is produced, its version name is `X.Y.Z` and its version number is higher than every earlier release.
+1. **Given** a green `main` and passing device tests, **When** the developer creates a version tag `vX.Y.Z`, **Then** a release build signed with the upload key is produced, its version name is `X.Y.Z` and its version number is higher than every earlier release.
 2. **Given** the release build, **When** the release finishes, **Then** a GitHub release `vX.Y.Z` exists with the store bundle and an installable app file attached, and release notes listing the changes since the previous version.
 3. **Given** a tag whose commit fails the checks, **When** the release runs, **Then** no release and no store upload are created, and the failure is visible.
 4. **Given** the signing key, **When** anyone reads the repository or the build logs, **Then** the key and its passwords are not visible.
@@ -116,17 +120,17 @@ As the developer, I want all screens reviewed against the app's interaction rule
 
 - **FR-001**: The completed work of 001 and 002 MUST be merged into a branch `main`, which MUST be the default branch on GitHub.
 - **FR-002**: Every push and pull request to `main` MUST run the formatting check, lint and all unit tests and report the result on the commit or pull request.
-- **FR-003**: Merging into `main` MUST require the checks in FR-002 to pass.
+- **FR-003**: Changes MUST reach `main` only through pull requests whose checks (FR-002) pass; direct pushes, force pushes and deleting `main` are blocked. No review is required; the owner may merge their own pull requests.
 - **FR-004**: The published repository MUST NOT contain build logs, local machine settings, working notes, signing keys, passwords or access tokens; secrets needed by releases MUST be stored as repository secrets.
 - **FR-005**: The repository MUST contain the Apache 2.0 license file and a README describing the app under its final name, how to build it, and how to make a release.
-- **FR-006**: Instrumented tests (emulator and test SMB server) SHOULD run automatically before each release; if not automated, the release checklist MUST require running them locally.
+- **FR-006**: Instrumented tests (emulator and test SMB server) MUST run automatically for every release; if they fail, nothing is published (FR-010).
 
 **Versions and releases**
 
 - **FR-007**: Versions MUST follow `MAJOR.MINOR.PATCH`; a release MUST be started by creating the tag `vMAJOR.MINOR.PATCH` on a commit of `main`.
 - **FR-008**: Each release MUST get a version number strictly higher than all earlier releases, derived without manual editing.
 - **FR-009**: A release MUST produce a store bundle and an installable app file, both signed with the upload key, and attach them to a GitHub release with release notes generated from the changes since the previous version.
-- **FR-010**: A release MUST stop without publishing anything if its commit fails the checks of FR-002 or its version is not higher than the last release.
+- **FR-010**: A release MUST stop without publishing anything if its commit fails the checks of FR-002 or the instrumented tests (FR-006), or its version is not higher than the last release.
 - **FR-011**: The app MUST show its version (for example in an About entry) so testers can report which version they use.
 
 **Play Store**
@@ -142,7 +146,7 @@ As the developer, I want all screens reviewed against the app's interaction rule
 
 - **FR-018**: The app MUST get a new name, chosen from candidates checked against the Play Store and the web for conflicts (US4 scenario 3). The name is **Simple SMB Sync** (exact spelling with spaces); the package ID is `io.github.xlerate.simplesmbsync`. The store listing must stand apart from the similar apps "SimpleSync" and "SMBSync2".
 - **FR-019**: The package identifier MUST be decided together with the name, before the first Play upload, and MUST NOT change afterwards.
-- **FR-020**: The app MUST have a new adaptive launcher icon (foreground, background, monochrome layer), a matching notification icon, a 512×512 store icon and a 1024×500 feature graphic, all in one visual style.
+- **FR-020**: Icon and feature graphic drafts are produced with an AI image generator; the maintainer picks one, which is then redrawn as vector artwork owned by the developer. The app MUST have a new adaptive launcher icon (foreground, background, monochrome layer), a matching notification icon, a 512×512 store icon and a 1024×500 feature graphic, all in one visual style.
 - **FR-021**: The new name and icon MUST be used everywhere: launcher, in-app title, notifications, README, store listing.
 
 **UI review**
@@ -163,7 +167,7 @@ As the developer, I want all screens reviewed against the app's interaction rule
 ### Measurable Outcomes
 
 - **SC-001**: A push to `main` shows its check result within 15 minutes.
-- **SC-002**: From creating a version tag to the build being available on the Play test track takes under 30 minutes and no manual step besides creating the tag.
+- **SC-002**: From creating a version tag to the build being available on the Play test track takes under 60 minutes (including device tests) and no manual step besides creating the tag.
 - **SC-003**: A scan of the public repository and its history finds 0 secrets (keys, passwords, tokens).
 - **SC-004**: The first release is accepted by Google Play for internal testing without a policy rejection.
 - **SC-005**: A tester who is not the developer can install the app from the Play Store test track and complete a first copy to an SMB share without help.
@@ -172,8 +176,8 @@ As the developer, I want all screens reviewed against the app's interaction rule
 
 ## Assumptions
 
-- The developer already has (or will create) a Google Play developer account and a Play Console app entry; account registration and payment are outside this feature.
-- If the account is a new personal account, Google requires a closed test (currently 12 testers for 14 days) before production; production release is out of scope for this feature.
+- The developer has a personal Google Play developer account; creating the app entry in the Play Console is part of this feature, account registration is not.
+- If the personal account was created after 13 November 2023, Google requires a closed test (currently 12 testers for 14 days) before production; production release is out of scope for this feature.
 - "Test track" means Play's internal testing track (up to 100 testers, available within minutes, no review delay).
 - CI runs on GitHub's hosted runners; the developer's machine is not needed for checks or releases.
 - The app stays English-only at launch; a German translation is a later feature.
@@ -181,4 +185,4 @@ As the developer, I want all screens reviewed against the app's interaction rule
 - The SMBSync2 copy used as reference is not part of the published app or repository.
 - The first published version is `0.9.0` (pre-1.0 while on the test track); 1.0.0 is reserved for the production launch.
 - The privacy policy is hosted from the repository (for example GitHub Pages), so no own web server is needed.
-- Icon and graphics are created for this app (generated or drawn) and owned by the developer; no stock assets with unclear licenses.
+- Icon and graphics are created for this app (AI-generated drafts, redrawn as vectors) and owned by the developer; no stock assets with unclear licenses. The generator's terms must allow commercial use of its output.

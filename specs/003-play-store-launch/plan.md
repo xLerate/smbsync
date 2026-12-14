@@ -8,7 +8,7 @@
 
 Publish the finished 001/002 work as `main` on GitHub with a CI check (Spotless, lint, unit and
 Samba tests) required for merging. Releases start from a `vX.Y.Z` tag: a GitHub Actions workflow
-derives the version from the tag, builds a bundle and APK signed with the upload key, creates a
+derives the version from the tag, runs the unit and device tests, builds a bundle and APK signed with the upload key, creates a
 GitHub release, and uploads the bundle to the Play **internal testing** track. The app is renamed
 to **Simple SMB Sync** (applicationId `io.github.xlerate.simplesmbsync`) and gets a new adaptive
 icon. An About screen shows the version. Every screen is reviewed against R1–R7 and the
@@ -31,7 +31,7 @@ local checks for workflow helper scripts (version derivation); dry runs of the r
 
 **Project Type**: Mobile app plus CI/CD and store assets
 
-**Performance Goals**: CI check ≤ 15 min (SC-001); tag → Play internal track ≤ 30 min (SC-002)
+**Performance Goals**: CI check ≤ 15 min (SC-001); tag → Play internal track ≤ 60 min incl. device tests (SC-002)
 
 **Constraints**: No secrets in the repository or logs; fork PRs get no secrets; applicationId
 fixed after the first upload; the first Play upload must be manual (Play API limitation).
@@ -51,7 +51,7 @@ screen (About).
 | IV. Observability | ✅ | Version visible in About (FR-011); CI/release logs visible on GitHub. |
 | V. MVP-first | ✅ | Internal track only; listing entered once by hand; no store automation beyond the bundle. SMBSync2 gitlink removed. |
 | VI. Test-first | ✅ | About screen: Compose UI test first. Version derivation script: test first. UI-review fixes: test first per finding. |
-| UX prototype (workflow step 4) | ⚠️ gate | About screen wireframe in `contracts/ui-about.md` and any UI-review fixes MUST be approved before UI tasks. Icon concepts approved the same way. |
+| UX prototype (workflow step 4) | ⚠️ gate | About screen wireframe in `contracts/ui-about.md` and any UI-review fixes MUST be approved before UI tasks. AI icon drafts are approved by the maintainer before the vector redraw. |
 | UI consistency (R1–R7) | ✅ | About is a full screen with ← (R1); R2 forbids info dialogs. Review checks all screens. |
 | Third-party libraries | ✅ | No new app libraries. CI actions are listed in research.md with licenses. |
 
@@ -83,8 +83,8 @@ specs/003-play-store-launch/
 .github/
 ├── workflows/
 │   ├── ci.yml               # push/PR to main: spotless, lint, unit, samba tests
-│   ├── release.yml          # tag v*: checks, signed build, GitHub release, Play upload
-│   └── instrumented.yml     # manual: emulator + Samba device tests
+│   ├── release.yml          # tag v*: checks, device tests, signed build, GitHub release, Play upload
+│   └── instrumented.yml     # reusable + manual: emulator + Samba device tests
 └── scripts/
     ├── version-from-tag.sh  # vX.Y.Z → versionName/versionCode, monotonic check
     ├── version-from-tag.test.sh

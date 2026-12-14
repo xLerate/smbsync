@@ -28,20 +28,21 @@
 - **Decision**: `ci.yml` on `push` and `pull_request` to `main`; one job on `ubuntu-latest`:
   JDK 17 and 21 (Robolectric needs 21 runtime), `gradle/actions/setup-gradle` cache, then
   `spotlessCheck lintDebug testDebugUnitTest sambaTest koverVerify`. Uploads test/lint reports as
-  artifacts on failure. Branch protection (ruleset) on `main` requires this check and a PR.
+  artifacts on failure. A ruleset on `main` requires a PR and this check, blocks direct/force pushes and deletion, requires no review (owner merges own PRs; clarified).
 - **Rationale**: Docker is available on hosted Ubuntu runners, so Testcontainers-based
   `sambaTest` runs too. Expected 8–12 min with cache (SC-001).
 - **Alternatives**: Split into parallel jobs (more runner start overhead, cache duplication).
 
 ## R4 Instrumented tests (FR-006)
 
-- **Decision**: `instrumented.yml`, manually triggered (`workflow_dispatch`), runs
-  `connectedDebugAndroidTest` on an API 36 emulator (`reactivecircus/android-emulator-runner`,
-  KVM) with the Samba container. `RELEASING.md` requires a green run (or local run) for the
-  release commit.
-- **Rationale**: Emulator runs take 15–25 min and are occasionally flaky ("System UI isn't
-  responding"); gating every tag on them would break SC-002. SHOULD in FR-006 allows this.
-- **Alternatives**: Run on every PR (too slow); Firebase Test Lab (needs a GCP billing account).
+- **Decision** (clarified): `instrumented.yml` is a reusable workflow (`workflow_call`) and can
+  also be started by hand. `release.yml` calls it as a required job before `build`: API 36
+  emulator (`reactivecircus/android-emulator-runner`, KVM) with the Samba container,
+  `connectedDebugAndroidTest -PsmbTestPort=1445`. One automatic retry of the test task to absorb
+  emulator flakiness (e.g. "System UI isn't responding"); a second failure stops the release.
+- **Rationale**: Maintainer chose a hard gate; SC-002 relaxed to 60 min.
+- **Alternatives**: Manual run per checklist (rejected by maintainer); nightly run (does not
+  test the release commit itself); Firebase Test Lab (needs GCP billing).
 
 ## R5 Versioning (FR-007, FR-008)
 
@@ -91,16 +92,17 @@
 
 ## R9 Icon and graphics (FR-020)
 
-- **Decision**: Hand-authored SVG sources in `branding/` (concept: a folder whose arrow points
-  into a network-drive/server shape; two colors from the Material 3 theme seed). Converted to
-  Android vector drawables for the adaptive foreground and monochrome layers; solid color
-  background layer. Legacy PNG mipmaps (API 24–25), the 512×512 store icon and the 1024×500
-  feature graphic are rendered with `rsvg-convert` via `branding/render.sh`. 2–3 concepts are
-  shown to the maintainer for approval before integration.
-- **Rationale**: Own vector artwork → clear ownership (no stock licenses), scales to all sizes,
-  monochrome layer for themed icons.
-- **Alternatives**: Android Studio Image Asset wizard (manual, not reproducible); AI-generated
-  raster (unclear licensing, hard to get a clean monochrome layer).
+- **Decision** (clarified): Generate 3–4 raster drafts with an AI image generator (concept: a
+  folder or photo whose arrow points into a network drive/server; flat, two colors, no text).
+  The maintainer picks one. The chosen draft is redrawn by hand as SVG in `branding/` (foreground,
+  monochrome, background color) and converted to Android vector drawables. Legacy PNG mipmaps
+  (API 24–25), the 512×512 store icon and the 1024×500 feature graphic are rendered from the SVGs
+  with `rsvg-convert` via `branding/render.sh`. Drafts are kept in `branding/drafts/` for
+  provenance; the generator's terms must allow commercial use of the output.
+- **Rationale**: Fast exploration of looks via AI; the vector redraw gives a clean monochrome
+  layer, small-size legibility and clear ownership of the final artwork.
+- **Alternatives**: Pure hand-made SVG concepts (slower to explore); using the AI raster directly
+  (no clean monochrome layer, blurry at small sizes).
 
 ## R10 Privacy policy (FR-014)
 
@@ -110,6 +112,9 @@
 - **Rationale**: Public, stable, versioned, no hosting setup. Play requires a public, non-PDF URL.
 
 ## R11 Store listing and declarations (FR-013, FR-015)
+
+- **Account** (clarified): personal Play developer account exists. If it was created after
+  2023-11-13, production needs a closed test with 12 testers for 14 days (out of scope).
 
 - **Decision**: Texts and images live in `fastlane/metadata/android/en-US/` and are entered once
   by hand in the Play Console; declarations are recorded in `contracts/store-listing.md`.
