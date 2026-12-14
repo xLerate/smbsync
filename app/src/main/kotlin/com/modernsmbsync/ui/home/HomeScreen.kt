@@ -185,7 +185,7 @@ private fun CopySection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.testTag("step_copy"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StepHeader(number = 3, title = stringResource(R.string.step_copy), step = SetupStep.COPY, state = state)
+        StepHeader(title = stringResource(R.string.step_copy), step = SetupStep.COPY, state = state)
         state.copyBlockers.forEach { blocker ->
             Text(
                 text = stringResource(blocker.messageRes()),
@@ -302,7 +302,6 @@ private fun LastCopyCard(operation: CopyOperation, onNavigate: (String) -> Unit)
 private fun LocalFolderCard(local: LocalFolderUiState, stepState: StepState, onClick: () -> Unit) {
     val selected = local as? LocalFolderUiState.Selected
     StepCard(
-        number = 1,
         title = stringResource(R.string.local_folder_title),
         step = SetupStep.LOCAL_FOLDER,
         stepState = stepState,
@@ -328,24 +327,21 @@ private fun LocalFolderCard(local: LocalFolderUiState, stepState: StepState, onC
     )
 }
 
-/** Server, share and remote folder as one step (FR-009); taps go to the server form only while none is saved. */
+/** Share, then root folder + pattern, then a restrictive filter (FR-009, FR-010); always opens Destination. */
 @Composable
 private fun DestinationCard(state: HomeUiState, onNavigate: (String) -> Unit) {
     val connection = state.smbConnection
-    val destination = state.destinationPath
+    val folder = state.destinationFolder
     StepCard(
-        number = 2,
         title = stringResource(R.string.step_destination),
         step = SetupStep.DESTINATION,
         stepState = state.steps.getValue(SetupStep.DESTINATION),
-        value = when {
-            connection == null -> stringResource(R.string.destination_not_set)
-            destination == null -> stringResource(R.string.destination_select_folder, state.serverPath.orEmpty())
-            else -> stringResource(R.string.destination_detail, destination, connection.username)
-        },
-        valueTag = "home_destination_path".takeIf { destination != null },
-        details = pathPatternLine(state.pathPattern.takeIf { destination != null }),
-        detailsTag = "home_path_pattern",
+        value = state.serverPath ?: stringResource(R.string.destination_not_set),
+        valueTag = "home_destination_share".takeIf { connection != null },
+        details = connection?.let { folder ?: stringResource(R.string.destination_select_folder) },
+        detailsTag = "home_destination_folder",
+        extra = connection?.let { state.fileFilter.summary() },
+        extraTag = "home_destination_filter",
         warning = stringResource(R.string.destination_password_missing).takeIf {
             connection != null &&
                 !state.hasPassword
@@ -381,16 +377,15 @@ private fun StepStateIcon(step: SetupStep, state: StepState) {
 }
 
 @Composable
-private fun StepHeader(number: Int, title: String, step: SetupStep, state: HomeUiState) {
+private fun StepHeader(title: String, step: SetupStep, state: HomeUiState) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         StepStateIcon(step, state.steps.getValue(step))
-        Text(text = stringResource(R.string.step_title, number, title), style = MaterialTheme.typography.titleMedium)
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
 private fun StepCard(
-    number: Int,
     title: String,
     step: SetupStep,
     stepState: StepState,
@@ -400,6 +395,8 @@ private fun StepCard(
     valueTag: String? = null,
     detailsTag: String? = null,
     warning: String? = null,
+    extra: String? = null,
+    extraTag: String? = null,
 ) {
     Card(onClick = onClick, modifier = Modifier.testTag("step_${step.tagName()}")) {
         Row(
@@ -412,7 +409,7 @@ private fun StepCard(
             StepStateIcon(step, stepState)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = stringResource(R.string.step_title, number, title),
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
@@ -431,6 +428,14 @@ private fun StepCard(
                         modifier = detailsTag?.let { tag -> Modifier.testTag(tag) } ?: Modifier,
                     )
                 }
+                extra?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = extraTag?.let { tag -> Modifier.testTag(tag) } ?: Modifier,
+                    )
+                }
                 warning?.let {
                     Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
@@ -443,6 +448,3 @@ private fun StepCard(
         }
     }
 }
-
-/** "→ Photos/{year}/{month}" below the remote folder, or null without a pattern (US3). */
-private fun pathPatternLine(pattern: String?): String? = pattern?.takeIf { it.isNotEmpty() }?.let { "→ $it" }

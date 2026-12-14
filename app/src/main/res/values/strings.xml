@@ -193,7 +193,6 @@
     <string name="severity_error">Error</string>
     <string name="severity_critical">Critical</string>
     <!-- Home setup steps (002 US2) -->
-    <string name="step_title">%1$d %2$s</string>
     <string name="step_destination">Destination</string>
     <string name="step_copy">Copy</string>
     <string name="step_state_ready">Ready</string>
@@ -201,8 +200,7 @@
     <string name="step_state_not_set">Not set</string>
     <string name="step_state_blocked">Blocked</string>
     <string name="destination_not_set">Choose server and folder</string>
-    <string name="destination_select_folder">Select a folder on %1$s</string>
-    <string name="destination_detail">%1$s · %2$s</string>
+    <string name="destination_select_folder">Select a folder</string>
     <string name="destination_password_missing">Password missing</string>
     <string name="remote_folder_header">Folders on %1$s</string>
     <string name="remote_folder_hint">Select a folder for the copy</string>

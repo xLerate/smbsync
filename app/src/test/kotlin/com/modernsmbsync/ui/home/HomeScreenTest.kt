@@ -21,6 +21,7 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.modernsmbsync.R
+import com.modernsmbsync.domain.filter.FileFilter
 import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.OperationStatus
 import com.modernsmbsync.domain.model.SmbConnection
@@ -92,16 +93,16 @@ class HomeScreenTest {
     }
 
     @Test
-    fun stepsAreNumberedInOrder() {
+    fun stepsAreInOrderAndTitledWithoutNumbers() {
         show(ready)
 
         val tops = listOf("step_local", "step_destination", "step_copy").map {
             compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top
         }
         assertEquals(tops.sorted(), tops)
-        compose.onNodeWithText("1 Local folder").assertExists()
-        compose.onNodeWithText("2 Destination").assertExists()
-        compose.onNodeWithText("3 Copy").assertExists()
+        compose.onNodeWithText("Local folder").assertExists()
+        compose.onNodeWithText("Destination").assertExists()
+        compose.onNodeWithText("Copy").assertExists()
         compose.onNodeWithTag("step_state_destination", useUnmergedTree = true).assertContentDescriptionEquals("Ready")
         compose.onNodeWithTag("step_state_copy", useUnmergedTree = true).assertContentDescriptionEquals("Ready")
     }
@@ -132,48 +133,65 @@ class HomeScreenTest {
     }
 
     @Test
-    fun configuredDestinationShowsThePathAndUserAndOpensTheDestinationScreen() {
+    fun configuredDestinationShowsShareThenFolderAndOpensTheDestinationScreen() {
         show(ready.copy(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a/b")))
 
-        compose.onNodeWithTag("home_destination_path", useUnmergedTree = true)
-            .assertTextEquals("\\\\nas\\photos\\a\\b · ronald")
+        compose.onNodeWithTag("home_destination_share", useUnmergedTree = true).assertTextEquals("\\\\nas\\photos")
+        compose.onNodeWithTag("home_destination_folder", useUnmergedTree = true).assertTextEquals("/a/b")
         compose.onNodeWithTag("step_destination").performClick()
 
         assertEquals(listOf(Routes.DESTINATION), routes)
     }
 
     @Test
-    fun folderPatternIsShownBelowTheRemoteFolder() {
+    fun folderLineCombinesRootFolderAndPatternAsEntered() {
         show(
             HomeUiState(
-                smbConnection = SmbConnection("nas", "photos", "", "ronald", "a"),
-                pathPattern = "Photos/{year}",
+                smbConnection = SmbConnection("nas", "photos", "", "ronald", "Handy"),
+                pathPattern = "{year}/{month}",
             ),
         )
 
-        compose.onNodeWithTag("home_path_pattern", useUnmergedTree = true).assertTextEquals("→ Photos/{year}")
+        compose.onNodeWithTag("home_destination_folder", useUnmergedTree = true)
+            .assertTextEquals("/Handy/{year}/{month}")
     }
 
     @Test
-    fun noPatternLineWithoutPattern() {
-        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a")))
+    fun restrictiveFilterIsShownAsThirdLine() {
+        show(
+            HomeUiState(
+                smbConnection = SmbConnection("nas", "photos", "", "ronald", "a"),
+                fileFilter = FileFilter.NEW_SETUP_DEFAULT,
+            ),
+        )
 
-        compose.onNodeWithTag("home_path_pattern", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("home_destination_filter", useUnmergedTree = true)
+            .assertTextEquals("Images, Videos · All time")
     }
 
     @Test
-    fun theShareRootShowsOnlyServerAndShare() {
+    fun noFilterLineWhenEverythingIsCopied() {
+        show(
+            HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a"), fileFilter = FileFilter.ALL),
+        )
+
+        compose.onNodeWithTag("home_destination_filter", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theShareRootShowsASlashAsFolder() {
         show(ready.copy(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
 
-        compose.onNodeWithTag("home_destination_path", useUnmergedTree = true)
-            .assertTextEquals("\\\\nas\\photos · ronald")
+        compose.onNodeWithTag("home_destination_share", useUnmergedTree = true).assertTextEquals("\\\\nas\\photos")
+        compose.onNodeWithTag("home_destination_folder", useUnmergedTree = true).assertTextEquals("/")
     }
 
     @Test
     fun aResetFolderAsksForAFolderAndBlocksCopy() {
         show(ready.copy(smbConnection = SmbConnection("nas", "media", "", "ronald", "", remoteFolderSelected = false)))
 
-        compose.onNodeWithText("Select a folder on \\\\nas\\media").assertExists()
+        compose.onNodeWithTag("home_destination_share", useUnmergedTree = true).assertTextEquals("\\\\nas\\media")
+        compose.onNodeWithTag("home_destination_folder", useUnmergedTree = true).assertTextEquals("Select a folder")
         compose.onNodeWithTag("step_state_destination", useUnmergedTree = true)
             .assertContentDescriptionEquals("Needs attention")
         compose.onNodeWithText("Select a remote folder first").assertExists()

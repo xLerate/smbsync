@@ -65,7 +65,7 @@ class FolderPickerFlowTest {
     @Test
     fun pickedFolderIsShownAndSurvivesARelaunch() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            click(By.text("1 Local folder"))
+            click(By.text("Local folder"))
             click(By.text("Select folder"))
 
             click(By.desc(Pattern.compile("Show roots", Pattern.CASE_INSENSITIVE)))

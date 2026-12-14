@@ -10,6 +10,7 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -169,12 +170,12 @@ class AppNavHostTest {
     }
 
     @Test
-    fun destinationOpensTheDestinationScreenAndReturns() = assertOpensAndReturns("2 Destination", Routes.DESTINATION)
+    fun destinationOpensTheDestinationScreenAndReturns() = assertOpensAndReturns("Destination", Routes.DESTINATION)
 
     @Test
     fun savingTheSameShareReturnsToTheDestinationScreen() {
         launch()
-        compose.onNodeWithText("2 Destination").performClick()
+        compose.onNodeWithText("Destination").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("dest_share").performClick()
         compose.waitForIdle()
@@ -194,7 +195,7 @@ class AppNavHostTest {
     @Test
     fun anotherShareReturnsToTheDestinationScreenWithTheFolderChooserOpen() {
         launch()
-        compose.onNodeWithText("2 Destination").performClick()
+        compose.onNodeWithText("Destination").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("dest_share").performClick()
         compose.waitForIdle()
@@ -211,7 +212,7 @@ class AppNavHostTest {
     @Test
     fun selectingAFolderInTheChooserShowsItOnTheDestinationScreenAndHome() {
         launch()
-        compose.onNodeWithText("2 Destination").performClick()
+        compose.onNodeWithText("Destination").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("dest_folder").performClick()
         waitForText("2024")
@@ -228,7 +229,10 @@ class AppNavHostTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         assertEquals(Routes.HOME, currentRoute())
-        waitForText("\\\\nas\\share\\2024 · user")
+        compose.onNodeWithTag(
+            "home_destination_folder",
+            useUnmergedTree = true,
+        ).assertTextContains("/2024", substring = true)
     }
 
     private fun backStack() = navController.currentBackStack.value.mapNotNull { it.destination.route }

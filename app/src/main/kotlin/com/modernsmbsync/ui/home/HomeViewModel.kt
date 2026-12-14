@@ -87,6 +87,7 @@ class HomeViewModel(
             copyStep = copy.step,
         )
     }.combine(settingsRepository.pathPattern) { state, pattern -> state.copy(pathPattern = pattern) }
+        .combine(settingsRepository.fileFilter) { state, filter -> state.copy(fileFilter = filter) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
     private val effectChannel = Channel<HomeEffect>(Channel.BUFFERED)

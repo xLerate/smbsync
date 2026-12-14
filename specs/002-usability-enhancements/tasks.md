@@ -330,8 +330,8 @@ Tests come first (constitution II): write each test task, see it fail, then impl
 
 **Independent test**: quickstart H1.
 
-- [ ] T099 [P] [US7] Update app/src/test/kotlin/com/modernsmbsync/ui/home/HomeScreenTest.kt and app/src/test/kotlin/com/modernsmbsync/ui/home/HomeViewModel*Test.kt: titles "Local folder", "Destination", "Copy" without numbers; tags `home_destination_share` (`\\host\share`), `home_destination_folder` (`/remotePath/pattern` or "Select a folder"), `home_destination_filter` only when `FileFilter.summary()` ≠ null
-- [ ] T100 [US7] Implement in app/src/main/kotlin/com/modernsmbsync/ui/home/HomeUiState.kt, HomeViewModel.kt (combine `fileFilter`), HomeScreen.kt; change `step_title` in strings.xml to the name only; update "1 Local folder"-style lookups in app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt and app/src/androidTest/kotlin/com/modernsmbsync/saf/FolderPickerFlowTest.kt
+- [X] T099 [P] [US7] Update app/src/test/kotlin/com/modernsmbsync/ui/home/HomeScreenTest.kt and app/src/test/kotlin/com/modernsmbsync/ui/home/HomeViewModel*Test.kt: titles "Local folder", "Destination", "Copy" without numbers; tags `home_destination_share` (`\\host\share`), `home_destination_folder` (`/remotePath/pattern` or "Select a folder"), `home_destination_filter` only when `FileFilter.summary()` ≠ null
+- [X] T100 [US7] Implement in app/src/main/kotlin/com/modernsmbsync/ui/home/HomeUiState.kt, HomeViewModel.kt (combine `fileFilter`), HomeScreen.kt; change `step_title` in strings.xml to the name only; update "1 Local folder"-style lookups in app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt and app/src/androidTest/kotlin/com/modernsmbsync/saf/FolderPickerFlowTest.kt
 
 ## Phase 12: Polish (amendment)
 

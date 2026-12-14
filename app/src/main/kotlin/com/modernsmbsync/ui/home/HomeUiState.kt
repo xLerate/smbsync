@@ -1,6 +1,7 @@
 package com.modernsmbsync.ui.home
 
 import androidx.annotation.StringRes
+import com.modernsmbsync.domain.filter.FileFilter
 import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.setup.SetupStep
@@ -18,11 +19,19 @@ data class HomeUiState(
     val copyStep: CopyStep = CopyStep.Idle,
     /** The folder pattern below the remote folder (US3); "" when files are mirrored. */
     val pathPattern: String = "",
+    val fileFilter: FileFilter = FileFilter.ALL,
 ) {
     val serverPath: String? get() = smbConnection?.copy(remotePath = "")?.displayPath()
 
     /** The copy target; null while no server is saved or no folder is selected on it. */
     val destinationPath: String? get() = smbConnection?.takeIf { it.remoteFolderSelected }?.displayPath()
+
+    /** "/root/pattern" as entered (FR-010); null while no folder is selected. */
+    val destinationFolder: String?
+        get() = smbConnection?.takeIf { it.remoteFolderSelected }?.let { connection ->
+            "/" + listOf(connection.remotePath.trim('/'), pathPattern.trim('/')).filter { it.isNotEmpty() }
+                .joinToString("/")
+        }
 
     val steps: Map<SetupStep, StepState>
         get() = setupSteps(

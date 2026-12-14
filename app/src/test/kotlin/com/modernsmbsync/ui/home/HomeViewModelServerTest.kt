@@ -1,6 +1,10 @@
 package com.modernsmbsync.ui.home
 
+import com.modernsmbsync.domain.filter.FileFilter
+import com.modernsmbsync.domain.filter.TimeRange
+import com.modernsmbsync.domain.filter.TypeSelection
 import com.modernsmbsync.domain.model.LocalFolder
+import com.modernsmbsync.domain.model.MediaKind
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.setup.SetupStep
 import com.modernsmbsync.domain.setup.StepState
@@ -74,5 +78,16 @@ class HomeViewModelServerTest {
         val state = homeViewModel(settings).settled()
 
         assertEquals("Photos/{year}/{month}", state.pathPattern)
+    }
+
+    @Test
+    fun exposesTheSavedFileFilter() = runTest {
+        val filter = FileFilter(TypeSelection.Selected(setOf(MediaKind.VIDEO), emptySet()), TimeRange.ThisYear)
+        val settings = FakeSettingsRepository(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a"))
+        settings.saveFileFilter(filter)
+
+        val state = homeViewModel(settings).settled()
+
+        assertEquals(filter, state.fileFilter)
     }
 }
