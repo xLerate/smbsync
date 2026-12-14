@@ -23,6 +23,7 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
         val SMB_DOMAIN = stringPreferencesKey("smb_domain")
         val SMB_USERNAME = stringPreferencesKey("smb_username")
         val SMB_REMOTE_PATH = stringPreferencesKey("smb_remote_path")
+        val PATH_PATTERN = stringPreferencesKey("path_pattern")
     }
 
     override val localFolder: Flow<LocalFolder?> = dataStore.data.map { prefs ->
@@ -66,5 +67,11 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
 
     override suspend fun saveRemotePath(path: String) {
         dataStore.edit { it[Keys.SMB_REMOTE_PATH] = path }
+    }
+
+    override val pathPattern: Flow<String> = dataStore.data.map { it[Keys.PATH_PATTERN].orEmpty() }
+
+    override suspend fun savePathPattern(pattern: String) {
+        dataStore.edit { it[Keys.PATH_PATTERN] = pattern }
     }
 }

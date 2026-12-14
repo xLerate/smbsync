@@ -84,7 +84,12 @@ fun CopyProgressScreen(state: CopyProgressUiState, onNavigateUp: () -> Unit, mod
 
 @Composable
 private fun ProgressDetails(progress: CopyProgress, percent: Int) {
-    Text(stringResource(progress.phase.labelRes()), style = MaterialTheme.typography.titleMedium)
+    val title = if (progress.phase == CopyPhase.READING_DATES) {
+        stringResource(R.string.progress_phase_reading_dates, progress.processedFiles, progress.totalFiles)
+    } else {
+        stringResource(progress.phase.labelRes())
+    }
+    Text(title, style = MaterialTheme.typography.titleMedium)
     progress.currentFile?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
     }
@@ -127,6 +132,7 @@ private fun etaText(etaSeconds: Long?): String {
 @StringRes
 private fun CopyPhase.labelRes(): Int = when (this) {
     CopyPhase.PREPARING -> R.string.progress_phase_preparing
+    CopyPhase.READING_DATES -> R.string.progress_phase_reading_dates
     CopyPhase.SCANNING_REMOTE -> R.string.progress_phase_scanning
     CopyPhase.COPYING -> R.string.progress_phase_copying
     CopyPhase.WAITING_FOR_NETWORK -> R.string.progress_phase_waiting

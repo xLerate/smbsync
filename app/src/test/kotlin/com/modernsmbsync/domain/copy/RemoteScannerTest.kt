@@ -12,6 +12,7 @@ import com.modernsmbsync.fakes.FakeSmbGateway
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -76,6 +77,38 @@ class RemoteScannerTest {
 
         assertFalse(index.contains("a.jpg"))
         assertEquals(0, index.partFilesRemoved)
+    }
+
+    @Test
+    fun indexesSizesAndFolders() = runTest {
+        val session = session()
+        session.put("backup/sub/b.jpg")
+        session.upload("12345".byteInputStream(), "backup/sub/c.jpg") {}
+        session.ensureDirectories("backup/empty/deeper")
+        val logger = OperationLogger(logs, FakeClock(), backgroundScope)
+
+        val index = (RemoteScanner(logger).scan(session, "op", "backup") as SmbResult.Ok).value
+
+        assertEquals(1L, index.sizeOf("SUB/B.JPG"))
+        assertEquals(5L, index.sizeOf("sub/c.jpg"))
+        assertNull(index.sizeOf("sub/missing.jpg"))
+        assertTrue(index.containsFolder("Sub"))
+        assertTrue(index.containsFolder("empty/DEEPER"))
+        assertFalse(index.containsFolder("sub/b.jpg"))
+    }
+
+    @Test
+    fun addKeepsTheSize() {
+        val index = RemoteIndex(mapOf("a.jpg" to 3L))
+        index.add("Photos/2025/New.jpg", 7)
+        index.addFolder("Photos/2025")
+
+        assertEquals(3L, index.sizeOf("A.jpg"))
+        assertEquals(7L, index.sizeOf("photos/2025/new.jpg"))
+        assertTrue(index.contains("photos/2025/new.jpg"))
+        assertTrue(index.containsFolder("PHOTOS/2025"))
+        assertTrue("ancestors are folders too", index.containsFolder("Photos"))
+        assertFalse(index.containsFolder("Photos/2024"))
     }
 
     @Test

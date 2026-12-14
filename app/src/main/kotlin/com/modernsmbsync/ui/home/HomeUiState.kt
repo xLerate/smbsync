@@ -13,6 +13,8 @@ data class HomeUiState(
     val isRunning: Boolean = false,
     val lastOperation: CopyOperation? = null,
     val copyStep: CopyStep = CopyStep.Idle,
+    /** The folder pattern below the remote folder (US3); "" when files are mirrored. */
+    val pathPattern: String = "",
 ) {
     val serverPath: String? get() = smbConnection?.copy(remotePath = "")?.displayPath()
 

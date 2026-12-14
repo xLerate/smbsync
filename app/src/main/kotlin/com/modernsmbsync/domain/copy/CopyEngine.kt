@@ -4,7 +4,9 @@ import com.modernsmbsync.core.AppDispatchers
 import com.modernsmbsync.core.Clock
 import com.modernsmbsync.data.db.OperationRepository
 import com.modernsmbsync.data.local.LocalFileRepository
+import com.modernsmbsync.data.media.FileDate
 import com.modernsmbsync.data.network.NetworkMonitor
+import com.modernsmbsync.data.settings.SettingsRepository
 import com.modernsmbsync.data.smb.RenameOutcome
 import com.modernsmbsync.data.smb.SmbGateway
 import com.modernsmbsync.data.smb.SmbSession
@@ -20,6 +22,10 @@ import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 import com.modernsmbsync.domain.model.SourceFile
 import com.modernsmbsync.domain.model.displayDialect
+import com.modernsmbsync.domain.pattern.PathPattern
+import com.modernsmbsync.domain.pattern.PatternResult
+import com.modernsmbsync.domain.pattern.ResolvedTarget
+import com.modernsmbsync.domain.pattern.TargetPathResolver
 import com.modernsmbsync.domain.retry.RetryPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -39,6 +45,9 @@ class CopyEngine(
     private val retryPolicy: RetryPolicy,
     private val clock: Clock,
     private val dispatchers: AppDispatchers,
+    /** Source of the folder pattern (FR-016); without it the copy mirrors the local folder as in 001. */
+    private val settings: SettingsRepository? = null,
+    private val targetResolver: TargetPathResolver? = null,
 ) {
     /** Always wipes [CopyRequest.credential]; rethrows cancellation after finalizing as INTERRUPTED. */
     suspend fun run(request: CopyRequest, onProgress: (CopyProgress) -> Unit): CopyOperation =
@@ -56,7 +65,9 @@ class CopyEngine(
 
     private inner class Run(private val request: CopyRequest, private val onProgress: (CopyProgress) -> Unit) {
         private val opId = request.operationId
-        private val target = request.connection.remotePath.trim('/')
+        private var target = request.connection.remotePath.trim('/')
+        private var index = RemoteIndex()
+        private val ensuredFolders = HashSet<String>()
         private val scanner = RemoteScanner(logger)
         private val planner = TransferPlanner(logger)
         private val rate = RateWindow()
@@ -140,6 +151,23 @@ class CopyEngine(
             operation = operation.copy(totalFiles = files.size, totalBytes = files.sumOf { it.sizeBytes })
             operations.updateCounters(operation)
 
+            val pattern = when (val parsed = PathPattern.parse(settings?.pathPattern?.first()?.trim().orEmpty())) {
+                is PatternResult.Valid -> parsed.pattern
+
+                is PatternResult.Invalid -> {
+                    log(LogSeverity.CRITICAL, LogAction.FAILED, null, "The folder pattern is invalid; nothing copied")
+                    files.forEach {
+                        log(LogSeverity.ERROR, LogAction.FAILED, it.relativePath, "Not copied: invalid folder pattern")
+                    }
+                    count(Outcome.FAILED, files.size)
+                    return finish(OperationStatus.COMPLETED_WITH_ERRORS)
+                }
+            }
+            if (!pattern.isEmpty && !pattern.hasVariables) {
+                target = join(target, TargetPathResolver.targetFor(pattern, FileDate.Unknown).folder)
+            }
+            val resolved = if (pattern.hasVariables) readDates(pattern, files) else null
+
             val connected = connect()
             if (connected is SmbResult.Err) {
                 return failAll(
@@ -160,7 +188,7 @@ class CopyEngine(
             )
 
             emit(CopyPhase.SCANNING_REMOTE)
-            val index = when (val scanned = scanner.scan(open, opId, target)) {
+            index = when (val scanned = scanner.scan(open, opId, target)) {
                 is SmbResult.Ok -> scanned.value
 
                 is SmbResult.Err -> return failAll(
@@ -170,7 +198,11 @@ class CopyEngine(
                     scanned.type,
                 )
             }
-            val plan = planner.plan(opId, files, index).files
+            val plan = if (resolved != null) {
+                planner.planWithPattern(opId, resolved, index).files
+            } else {
+                planner.plan(opId, files, index).files
+            }
             uploadTotalBytes = plan.filterNot { it.alreadyExists }.sumOf { it.source.sizeBytes }
 
             emit(CopyPhase.COPYING)
@@ -214,6 +246,36 @@ class CopyEngine(
                     OperationStatus.COMPLETED_WITH_ERRORS
                 },
             )
+        }
+
+        /** Resolves every file's pattern folder in listing order (FR-020, research.md R6). */
+        private suspend fun readDates(
+            pattern: PathPattern,
+            files: List<SourceFile>,
+        ): List<Pair<SourceFile, ResolvedTarget>> {
+            emit(CopyPhase.READING_DATES)
+            val resolved = files.map { file ->
+                val folder = targetResolver?.resolve(pattern, file)
+                    ?: TargetPathResolver.targetFor(pattern, FileDate.Unknown)
+                processed++
+                emit(CopyPhase.READING_DATES)
+                file to folder
+            }
+            processed = 0
+            return resolved
+        }
+
+        /** Creates a pattern folder once per run and logs each level that did not exist yet (FR-024). */
+        private suspend fun ensureFolder(open: SmbSession, folder: String): Step.Fail? {
+            if (folder.lowercase() in ensuredFolders) return null
+            val segments = folder.split('/')
+            val missing = segments.indices.map { segments.subList(0, it + 1).joinToString("/") }
+                .filterNot { index.containsFolder(it) }
+            open.ensureDirectories(join(target, folder)).failure()?.let { return it }
+            missing.forEach { log(LogSeverity.INFO, LogAction.FOLDER_CREATED, it, "Folder created") }
+            index.addFolder(folder)
+            ensuredFolders += folder.lowercase()
+            return null
         }
 
         private fun count(outcome: Outcome, n: Int) {
@@ -300,8 +362,13 @@ class CopyEngine(
             }
             val finalPath = join(target, file.remoteRelativePath)
             val partPath = finalPath + RemoteScanner.PART_SUFFIX
-            val parent = finalPath.substringBeforeLast('/', "")
-            if (parent.isNotEmpty()) open.ensureDirectories(parent).failure()?.let { return it }
+            val folder = file.createsFolder
+            if (folder != null) {
+                ensureFolder(open, folder)?.let { return it }
+            } else {
+                val parent = finalPath.substringBeforeLast('/', "")
+                if (parent.isNotEmpty()) open.ensureDirectories(parent).failure()?.let { return it }
+            }
 
             currentPart = partPath
             inFlightBytes = 0

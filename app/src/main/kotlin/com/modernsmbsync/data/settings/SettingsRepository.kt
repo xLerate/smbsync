@@ -13,4 +13,9 @@ interface SettingsRepository {
     suspend fun saveSmbConnection(connection: SmbConnection)
 
     suspend fun saveRemotePath(path: String)
+
+    /** The folder pattern below the remote folder (FR-016); "" means mirror the local folder. */
+    val pathPattern: Flow<String>
+
+    suspend fun savePathPattern(pattern: String)
 }

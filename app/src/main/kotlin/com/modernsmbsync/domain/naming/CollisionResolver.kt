@@ -28,12 +28,12 @@ object CollisionResolver {
         return result
     }
 
-    private fun safeName(name: String): String {
+    fun safeName(name: String): String {
         val sanitized = FileNameSanitizer.sanitize(name)
         return if (sanitized.endsWith(PART_SUFFIX, ignoreCase = true)) "${sanitized}_" else sanitized
     }
 
-    private fun withSuffix(name: String, n: Int): String {
+    fun withSuffix(name: String, n: Int): String {
         val dot = name.lastIndexOf('.')
         val (base, extension) = if (dot > 0) name.substring(0, dot) to name.substring(dot) else name to ""
         val suffix = "_$n"

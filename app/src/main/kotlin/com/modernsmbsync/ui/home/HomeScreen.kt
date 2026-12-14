@@ -147,7 +147,8 @@ fun HomeScreen(
                     else -> state.remoteFolderPath ?: stringResource(R.string.remote_folder_share_root)
                 },
                 valueTag = "home_remote_path".takeIf { hasServer },
-                details = null,
+                details = pathPatternLine(state.pathPattern.takeIf { hasServer }),
+                detailsTag = "home_path_pattern",
                 isConfigured = hasServer,
                 onClick = { onNavigate(Routes.REMOTE_FOLDER) },
                 enabled = hasServer,
@@ -401,3 +402,6 @@ private fun ConfigurationCard(
         }
     }
 }
+
+/** "→ Photos/{year}/{month}" below the remote folder, or null without a pattern (US3). */
+private fun pathPatternLine(pattern: String?): String? = pattern?.takeIf { it.isNotEmpty() }?.let { "→ $it" }

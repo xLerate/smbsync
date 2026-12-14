@@ -11,6 +11,7 @@ class FakeSettingsRepository(localFolder: LocalFolder? = null, smbConnection: Sm
     SettingsRepository {
     private val folderState = MutableStateFlow(localFolder)
     private val connectionState = MutableStateFlow(smbConnection)
+    private val patternState = MutableStateFlow("")
 
     override val localFolder: StateFlow<LocalFolder?> = folderState
     override val smbConnection: StateFlow<SmbConnection?> = connectionState
@@ -25,5 +26,11 @@ class FakeSettingsRepository(localFolder: LocalFolder? = null, smbConnection: Sm
 
     override suspend fun saveRemotePath(path: String) {
         connectionState.update { it?.copy(remotePath = path) }
+    }
+
+    override val pathPattern: StateFlow<String> = patternState
+
+    override suspend fun savePathPattern(pattern: String) {
+        patternState.value = pattern
     }
 }

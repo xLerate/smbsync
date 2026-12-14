@@ -86,7 +86,8 @@ class HomeViewModel(
             lastOperation = copy.lastOperation,
             copyStep = copy.step,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
+    }.combine(settingsRepository.pathPattern) { state, pattern -> state.copy(pathPattern = pattern) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
     private val effectChannel = Channel<HomeEffect>(Channel.BUFFERED)
     val effects: Flow<HomeEffect> = effectChannel.receiveAsFlow()

@@ -18,6 +18,9 @@ import com.modernsmbsync.data.db.RoomLogRepository
 import com.modernsmbsync.data.db.RoomOperationRepository
 import com.modernsmbsync.data.local.LocalFileRepository
 import com.modernsmbsync.data.local.SafLocalFileRepository
+import com.modernsmbsync.data.media.AndroidMediaDateReader
+import com.modernsmbsync.data.media.MediaDateReader
+import com.modernsmbsync.data.media.RetrieverVideoDateSource
 import com.modernsmbsync.data.network.ConnectivityNetworkMonitor
 import com.modernsmbsync.data.network.NetworkMonitor
 import com.modernsmbsync.data.settings.DataStoreSettingsRepository
@@ -32,6 +35,7 @@ import com.modernsmbsync.domain.copy.CopyEngine
 import com.modernsmbsync.domain.copy.CopyStateHolder
 import com.modernsmbsync.domain.copy.InterruptedOperationDetector
 import com.modernsmbsync.domain.copy.OperationLogger
+import com.modernsmbsync.domain.pattern.TargetPathResolver
 import com.modernsmbsync.domain.retry.RetryPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +60,11 @@ class AppContainer(
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME).build(),
     val localFileRepository: LocalFileRepository =
         SafLocalFileRepository(context.applicationContext.contentResolver, dispatchers),
+    val mediaDateReader: MediaDateReader = AndroidMediaDateReader(
+        localFileRepository::openInput,
+        RetrieverVideoDateSource(context.applicationContext),
+        dispatchers,
+    ),
     /** Outlives screens and the copy service; used for log flushes and start-up work. */
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.io),
     val operationRepository: OperationRepository = RoomOperationRepository(database),
@@ -70,6 +79,8 @@ class AppContainer(
         RetryPolicy(),
         clock,
         dispatchers,
+        settingsRepository,
+        TargetPathResolver(mediaDateReader),
     ),
     val copyStateHolder: CopyStateHolder = CopyStateHolder(),
     val interruptedOperationDetector: InterruptedOperationDetector =

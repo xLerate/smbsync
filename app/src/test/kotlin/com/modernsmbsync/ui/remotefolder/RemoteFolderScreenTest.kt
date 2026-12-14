@@ -4,14 +4,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.domain.model.SmbErrorType
+import com.modernsmbsync.domain.pattern.PatternError
+import com.modernsmbsync.domain.pattern.PatternResult
+import com.modernsmbsync.domain.pattern.PatternVariable
 import com.modernsmbsync.ui.remotefolder.RemoteFolderUiState.Listing
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -79,5 +85,93 @@ class RemoteFolderScreenTest {
         compose.onNodeWithText("Select this folder").assertIsNotEnabled()
 
         assertEquals(listOf<RemoteFolderEvent>(RemoteFolderEvent.Retry), events)
+    }
+
+    private val withPattern = inB.copy(
+        pattern = PatternUiState(
+            text = "Photos/{year}/{month}",
+            selectionStart = 21,
+            selectionEnd = 21,
+            expanded = true,
+            preview = PatternPreview.Ready("\\\\NAS\\photos\\Photos\\2025\\03\\IMG_4711.jpg"),
+        ),
+    )
+
+    @Test
+    fun collapsedPatternSectionExpandsOnTap() {
+        show(inB)
+
+        compose.onNodeWithTag("pattern_field").assertDoesNotExist()
+        compose.onNodeWithText("Sort into subfolders (optional)").performClick()
+
+        assertEquals(listOf<RemoteFolderEvent>(RemoteFolderEvent.TogglePattern), events)
+    }
+
+    @Test
+    fun expandedPatternShowsFieldChipsPreviewAndFlattenNote() {
+        show(withPattern)
+
+        compose.onNodeWithTag("pattern_field").assertTextContains("Photos/{year}/{month}")
+        compose.onNodeWithTag("pattern_preview")
+            .assertTextEquals("Example: \\\\NAS\\photos\\Photos\\2025\\03\\IMG_4711.jpg")
+        compose.onNodeWithTag("pattern_flatten_note")
+            .assertTextEquals("Files are placed directly into these folders; local subfolders are not kept.")
+        compose.onNodeWithTag("pattern_error").assertDoesNotExist()
+
+        compose.onNodeWithTag("pattern_chip_month").performClick()
+        assertEquals(listOf<RemoteFolderEvent>(RemoteFolderEvent.InsertVariable(PatternVariable.MONTH)), events)
+    }
+
+    @Test
+    fun typingEmitsTextAndCursor() {
+        show(withPattern.copy(pattern = withPattern.pattern.copy(text = "", selectionStart = 0, selectionEnd = 0)))
+
+        compose.onNodeWithTag("pattern_field").performTextInput("A")
+
+        assertEquals(listOf<RemoteFolderEvent>(RemoteFolderEvent.PatternChanged("A", 1, 1)), events)
+    }
+
+    @Test
+    fun previewShowsAnEllipsisWhileLoading() {
+        show(withPattern.copy(pattern = withPattern.pattern.copy(preview = PatternPreview.Loading)))
+
+        compose.onNodeWithTag("pattern_preview").assertTextEquals("Example: …")
+    }
+
+    @Test
+    fun invalidPatternShowsTheErrorAndDisablesSelect() {
+        show(
+            withPattern.copy(
+                pattern = withPattern.pattern.copy(
+                    text = "Photos/{hour}",
+                    error = PatternResult.Invalid(PatternError.UnknownVariable("hour"), 7),
+                    preview = PatternPreview.Hidden,
+                ),
+            ),
+        )
+
+        compose.onNodeWithTag(
+            "pattern_error",
+        ).assertTextEquals("Unknown variable {hour}. Use {year}, {month} or {day}.")
+        compose.onNodeWithTag("pattern_preview").assertDoesNotExist()
+        compose.onNodeWithText("Select this folder").assertIsNotEnabled()
+    }
+
+    @Test
+    fun patternWithoutVariablesHasNoFlattenNote() {
+        show(withPattern.copy(pattern = withPattern.pattern.copy(text = "Backup")))
+
+        compose.onNodeWithTag("pattern_flatten_note").assertDoesNotExist()
+    }
+
+    @Test
+    fun changeDialogExplainsThatFilesAreNotMoved() {
+        show(withPattern.copy(pattern = withPattern.pattern.copy(showChangeDialog = true)))
+
+        compose.onNodeWithText("Files already on the server are not moved. The next copy uses the new folders.")
+            .assertExists()
+        compose.onNodeWithText("OK").performClick()
+
+        assertEquals(listOf<RemoteFolderEvent>(RemoteFolderEvent.ConfirmPatternChange), events)
     }
 }

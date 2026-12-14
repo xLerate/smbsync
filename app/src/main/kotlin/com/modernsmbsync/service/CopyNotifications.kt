@@ -56,6 +56,12 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
     fun progressText(progress: CopyProgress?): String = when (progress?.phase) {
         null, CopyPhase.PREPARING -> context.getString(R.string.notification_preparing)
 
+        CopyPhase.READING_DATES -> context.getString(
+            R.string.notification_reading_dates,
+            progress.processedFiles,
+            progress.totalFiles,
+        )
+
         CopyPhase.SCANNING_REMOTE -> context.getString(R.string.notification_scanning)
 
         CopyPhase.WAITING_FOR_NETWORK -> context.getString(R.string.notification_waiting)

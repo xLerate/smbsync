@@ -17,4 +17,6 @@ enum class LogAction {
     NETWORK_RESTORED,
     DISK_FULL,
     TIMESTAMP_NOT_SET,
+    FOLDER_CREATED,
+    DATE_FALLBACK,
 }

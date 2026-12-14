@@ -42,6 +42,27 @@ abstract class SettingsRepositoryContract {
     }
 
     @Test
+    fun pathPatternDefaultsToEmpty() = runTest {
+        assertEquals("", newRepository().pathPattern.first())
+    }
+
+    @Test
+    fun pathPatternIsSavedAndSurvivesARecreatedRepository() = runTest {
+        newRepository().savePathPattern("Photos/{year}/{month}")
+        assertEquals("Photos/{year}/{month}", newRepository().pathPattern.first())
+    }
+
+    @Test
+    fun pathPatternIsKeptWhenTheConnectionChanges() = runTest {
+        val repo = newRepository()
+        repo.savePathPattern("{year}")
+        repo.saveSmbConnection(connection)
+        repo.saveSmbConnection(connection.copy(host = "other", remotePath = ""))
+        repo.saveRemotePath("x")
+        assertEquals("{year}", repo.pathPattern.first())
+    }
+
+    @Test
     fun valuesSurviveARecreatedRepository() = runTest {
         newRepository().apply {
             saveLocalFolder(folder)
