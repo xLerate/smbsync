@@ -17,6 +17,7 @@ Evidence for tasks and success criteria. Newest entries at the end of each secti
 ## Device test gate (T035)
 
 - 2026-12-14: `instrumented.yml` dispatched on `main` (a4ff143), run [49400395465](https://github.com/xLerate/smbsync/actions/runs/49400395465): API 24 ✅, API 36 ✅ (≈10 min).
+- Q9 step 1: throwaway branch `probe-device-gate` with a failing instrumented assertion, run [49408622814](https://github.com/xLerate/smbsync/actions/runs/49408622814): API 24 ❌, API 36 ❌, so the gate turns red. Branch deleted.
 - Q9 step 2: in `release.yml`, `build` needs `[verify, check, device-tests]`; `github-release` and `play` need `build`, so a red device test publishes nothing.
 - Local R8 run (T034, `connectedMinifiedDebugAndroidTest -PtestMinified`, Pixel 9 Pro API 36): 24 tests, 0 failures, 1 skipped (`sambaHostIsFoundWithin10Seconds`, no discovery in the emulator network).
   Before that the run was red because the minified setup had fallen behind 002: the test APK's own shrunk `j$.time` shadowed the app's (startup crash in `AndroidMediaDateReader`), and tests used DataStore/Room/app members that R8 removed. Fixed in `app/build.gradle.kts` (app desugar keep rules fed into the test APK's L8) and `proguard-minified-debug-rules.pro`.
