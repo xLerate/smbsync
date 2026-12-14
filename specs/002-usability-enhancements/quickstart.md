@@ -43,9 +43,9 @@ run D1–D4 on a physical device on the same LAN as the server.
 | D4 | Current server marked (US1-5) | Saved server is on the network | Its entry shows "Current". |
 | S1 | Share list (FR-004a) | Host `10.0.2.2`, user `smbtest`, password → Choose | `public`, `encrypted`, `readonly` listed; no `IPC$`; picking fills the field. |
 | S2 | Share list errors | Wrong password → Choose | "Sign-in failed…"; share field still editable. |
-| U1 | Step list (US2-1/2/5) | Fresh install → Home | Steps 2 and 3 show NOT_SET/BLOCKED with reasons; after setup all READY, Copy Now enabled. |
-| U2 | Server change resets folder (US2-3/4, SC-004) | Remote folder `a/b` selected → change share to `encrypted` → Save | Warning dialog; Cancel keeps everything; Confirm → step 3 "Select a folder on `\\10.0.2.2\encrypted`", Copy Now disabled with reason. |
-| U3 | Credentials only (FR-014) | Change only the password → Save | No warning; remote folder kept. |
+| U1 | Destination step (US2-1/2/3/6) | Fresh install → Home → tap Destination | Destination NOT_SET; tap opens server setup, Save opens the folder picker, Select returns home with `\\10.0.2.2\public\…`, all READY, Copy Now enabled. Tapping Destination again opens the folder picker directly. |
+| U2 | Server change resets folder (US2-4/5, SC-004) | Remote folder `a/b` selected → Destination → Change → share `encrypted` → Save | No dialog; folder picker of `\\10.0.2.2\encrypted` opens. Back without Select → Destination "Select a folder on `\\10.0.2.2\encrypted`", Copy Now disabled with reason. |
+| U3 | Credentials only (FR-014) | Destination → Change → change only the password → Save | Folder picker opens with the folder kept; Back → Destination still READY. |
 | P1 | Pattern editor (FR-019) | Remote folder → pattern `Photos/{year}/{month}` | Preview `…\Photos\2025\04\…` for newest file; `{hour}` shows "Unknown variable {hour}…" and disables Select. |
 | P2 | Date folders (US3-1/2/3, SC-006) | Copy `Pictures/e2` with P1's pattern | `Photos/2025/03/p1.jpg`, `Photos/2025/04/p2.jpg`, `Photos/2024/12/nodate.jpg`; INFO `FOLDER_CREATED` per new folder; WARNING `DATE_FALLBACK` for `nodate.jpg`. `p1` taken 21:30 stays in March (no time-zone shift). |
 | P3 | Flatten + clash (FR-022, FR-027) | Same run as P2 (`IMG_X.jpg` and `sub/IMG_X.jpg`, different months → no clash); then copy two different `IMG_X.jpg` with the same date | Same-date pair: one `IMG_X.jpg`, one `IMG_X_1.jpg`, WARNING `RENAMED`. No `sub/` folder on the server. |

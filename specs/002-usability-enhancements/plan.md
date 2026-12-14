@@ -12,10 +12,11 @@ Three usability improvements on top of the 001 MVP:
    DNS-SD (`_smb._tcp`, Android `NsdManager`) plus a WS-Discovery probe for Windows hosts, and
    list a server's shares with a small, self-written SRVSVC `NetrShareEnum` call over smbj's
    named-pipe API (research R1–R3).
-2. **Clear server → folder dependency (US2, P1)**: the home screen becomes an ordered step list
-   (local folder → server → remote folder → copy). The saved configuration gains an explicit
+2. **Clear server → folder dependency (US2, P1)**: no full UI rework: server, share and remote
+   folder are merged into one home step "Destination" (local folder → destination → copy)
+   that leads through server setup and folder picker. The saved configuration gains an explicit
    "remote folder selected" state, so changing server or share resets the folder to *not
-   selected* (today it silently falls back to the share root), with a warning before saving
+   selected* (today it silently falls back to the share root), and leads straight to the folder picker
    (research R5).
 3. **Date path variables (US3, P2)**: an optional target path pattern with `{year}`, `{month}`,
    `{day}`, resolved per file from EXIF date taken (photos), the stored recording date
@@ -69,7 +70,7 @@ migration path.
 | III. Modern Android | Kotlin, coroutines/Flow (`callbackFlow` around `NsdManager`), Compose M3, DataStore, AndroidX `exifinterface`. No new dangerous permission. | PASS |
 | IV. Observability | New log actions `FOLDER_CREATED`, `DATE_FALLBACK`; existing `RENAMED` reused; discovery/listing errors are typed. | PASS |
 | V. MVP-First | Only `{year}/{month}/{day}`; no profiles, no extra variables, no file renaming. SMBSync2 not consulted for code. | PASS |
-| VI. Test-First | Each story has red tests first: planner/pattern unit tests, discovery parser tests, SRVSVC codec tests + Samba test, Compose UI tests for home steps and warning dialog. | PASS |
+| VI. Test-First | Each story has red tests first: planner/pattern unit tests, discovery parser tests, SRVSVC codec tests + Samba test, Compose UI tests for home steps and the Destination flow. | PASS |
 | Security | Discovery sends no credentials; share listing uses the same Keystore credential and never logs it; untrusted discovery replies are length-limited and validated like typed host names. | PASS |
 | UX Prototype (workflow step 4) | Click-through prototype of US1–US3 approved before UI tasks (FR-015a, research R11). | PASS (planned gate) |
 | Third-party review | Only new app artifact is AndroidX (research R8). | PASS |
@@ -122,7 +123,7 @@ app/src/main/kotlin/com/modernsmbsync/
 │   └── setup/SetupSteps.kt            # NEW (US2): step states derived from settings
 └── ui/
     ├── home/                          # step list (US2)
-    ├── smbconfig/                     # Find servers, share picker, reset warning (US1, US2)
+    ├── smbconfig/                     # Find servers, share picker, save → folder picker (US1, US2)
     ├── discovery/                     # NEW bottom sheet: discovered servers (US1)
     └── remotefolder/                  # header shows server/share; pattern editor + preview (US3)
 

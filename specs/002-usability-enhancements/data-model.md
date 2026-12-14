@@ -60,11 +60,12 @@ network state. Never persisted.
 | Step | `READY` when | `NEEDS_ATTENTION` when | `BLOCKED` when |
 |------|--------------|------------------------|----------------|
 | `LOCAL_FOLDER` | folder selected and permission valid | permission lost | — |
-| `SERVER` | connection saved and password stored | connection saved, password missing | — |
-| `REMOTE_FOLDER` | `remoteFolderSelected` | server saved, `remoteFolderSelected = false` | no server saved |
+| `DESTINATION` | connection saved, password stored and `remoteFolderSelected` | connection saved and (password missing or `remoteFolderSelected = false`) | — |
 | `COPY` | all previous `READY` and online | offline | any previous step not `READY` |
 
-`NOT_SET` applies to `LOCAL_FOLDER` and `SERVER` when nothing is saved. Each non-`READY` state
+`NOT_SET` applies to `LOCAL_FOLDER` and `DESTINATION` when nothing is saved. `DESTINATION`
+combines server, share and remote folder (FR-009); its NEEDS_ATTENTION reason distinguishes
+"Select a folder on `\\host\share`" from "Password missing". Each non-`READY` state
 carries a reason string resource (FR-011, FR-013). `CopyBlocker` gains `REMOTE_FOLDER`.
 
 ## PathPattern (new)

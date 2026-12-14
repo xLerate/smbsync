@@ -17,6 +17,8 @@
 - Q: After you pick a discovered server, should the app also list that server's shares so you can choose one instead of typing its name? → A: Yes. After user name and password are entered, the app lists the shares to pick from; manual entry stays possible.
 - Q: When a date pattern is set, how should videos and other non-photo files be sorted? → A: All files use the pattern: photos and videos use their stored recording date, every other file its last-modified date (FR-026 fallback).
 - Q: Before the new screens are implemented, should a clickable prototype be reviewed and approved, and if so, which kind? → A: Yes, a rough, throwaway clickable prototype (tool to be decided); the look only approximates the app, but the UX flow (every step, state and transition) is shown in detail. Reviewed and approved before the screens are implemented.
+- Q: How should the home screen show server and remote folder? → A: No full UI rework. Server, share and remote folder are combined into one "Destination" step. Without a saved server, tapping it opens the server setup (with discovery and share list) and then the folder picker. With a saved server, it opens the folder picker directly, which offers "Change" for server and share. Changing server or share resets the folder without a confirmation dialog and leads straight to the folder picker of the new share. Leaving the picker without selecting leaves Destination at "Select a folder on <server>" with Copy Now disabled.
+- Q: Which prototype form is used for this feature, given no prototype tool is decided yet? → A: Text wireframes of every screen state in `contracts/ui-contracts.md`, reviewed and approved by the product owner.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -42,7 +44,7 @@ A user setting up a connection no longer has to know or type a server address. O
 
 ### User Story 2 - Understand how server and folder belong together (Priority: P1)
 
-A user can see at a glance that the remote folder belongs to a specific server and share. The home screen shows the setup as one connected flow: local folder → server → remote folder → copy, with each step showing its state. When the user changes the server or share, the screen makes it clear that the previously selected remote folder is no longer valid and has to be chosen again.
+A user can see at a glance that the remote folder belongs to a specific server and share. The home screen is not reworked completely; instead, server, share and remote folder are combined into a single "Destination" step, so the setup reads local folder → destination → copy, with each step showing its state. Tapping Destination leads through server setup and folder selection in one flow. When the user changes the server or share, the folder has to be chosen again right away.
 
 **Why this priority**: Today a remote folder looks like an independent setting, so users change the server and are surprised that the folder is lost or points to the wrong place.
 
@@ -50,11 +52,12 @@ A user can see at a glance that the remote folder belongs to a specific server a
 
 **Acceptance Scenarios**:
 
-1. **Given** a server and a remote folder are set, **When** the user views the home screen, **Then** the remote folder is shown as a part of that server and share (for example under the server name), not as a separate setting.
-2. **Given** no server is configured, **When** the user views the home screen, **Then** the remote folder step is visibly disabled and says that a server is required first.
-3. **Given** a remote folder is selected, **When** the user changes the server or share, **Then** the user is told before saving that the remote folder will be reset, and can cancel.
-4. **Given** the remote folder was reset, **When** the user returns to the home screen, **Then** the remote folder step shows "Select a folder on <server>" and Copy Now is disabled with a reason shown.
-5. **Given** all steps are complete, **When** the user views the home screen, **Then** each step shows a completed state and Copy Now is enabled.
+1. **Given** a server and a remote folder are set, **When** the user views the home screen, **Then** one Destination step shows server, share and folder together as `\\server\share\folder`; there is no separate server or remote folder setting.
+2. **Given** no server is configured, **When** the user taps Destination, **Then** the server setup opens (with server discovery and share list), and after saving the folder picker of that share opens.
+3. **Given** a server is configured, **When** the user taps Destination, **Then** the folder picker opens directly, shows the server and share, and offers "Change" to change server or share.
+4. **Given** a remote folder is selected, **When** the user changes the server or share via "Change" and saves, **Then** the remote folder is reset without a confirmation dialog and the folder picker of the new share opens.
+5. **Given** the remote folder was reset, **When** the user leaves the folder picker without selecting a folder, **Then** Destination shows "Select a folder on <server>" and Copy Now is disabled with a reason shown.
+6. **Given** all steps are complete, **When** the user views the home screen, **Then** each step shows a completed state and Copy Now is enabled.
 
 ---
 
@@ -109,15 +112,16 @@ A user can define the remote target path with variables, so that files are sorte
 
 **Server and folder relationship**
 
-- **FR-009**: The home screen MUST present local folder, server and share, remote folder, and copy as one ordered flow, each with a clear state (not set, needs attention, ready).
-- **FR-010**: The remote folder MUST be displayed together with the server and share it belongs to.
+- **FR-009**: The home screen MUST present local folder, destination (server, share and remote folder combined in one step), and copy as one ordered flow, each with a clear state (not set, needs attention, ready). No complete UI rework beyond this is required.
+- **FR-010**: The destination MUST be displayed as one path made of server, share and remote folder (`\\server\share\folder`).
 - **FR-011**: Steps that depend on an earlier step MUST be visibly disabled, and MUST say which step is required first.
-- **FR-012**: Before saving a change to the server address or share that invalidates the selected remote folder, the system MUST warn the user and allow cancelling.
+- **FR-012**: Saving a change to the server address or share MUST reset the selected remote folder and open the folder picker of the new share directly; no confirmation dialog is shown.
+- **FR-012a**: Tapping Destination MUST open the server setup followed by the folder picker when no server is saved, and the folder picker directly when a server is saved.
 - **FR-013**: After the remote folder is reset, the system MUST show that a new selection is required and MUST keep Copy Now disabled with a visible reason until it is made.
 - **FR-014**: Changing only the user name or password (same server and share) MUST NOT reset the remote folder.
-- **FR-015**: The folder picker MUST show which server and share it is browsing.
+- **FR-015**: The folder picker MUST show which server and share it is browsing and MUST offer an action to change server or share.
 
-- **FR-015a**: Before the new and changed screens (home steps, server search, share list, folder pattern editor) are implemented, a clickable prototype MUST be available that walks through the complete UX flow of all three user stories with sample data, including every empty, loading, error and warning state and every transition named in the acceptance scenarios. Its visual look only needs to approximate the app. It MUST be reviewed and approved by the product owner; findings are fed back into this spec before implementation starts. The prototype is throwaway and not part of the app.
+- **FR-015a**: Before the new and changed screens (home steps, server search, share list, folder pattern editor) are implemented, a prototype MUST be available that walks through the complete UX flow of all three user stories with sample data, including every empty, loading, error and warning state and every transition named in the acceptance scenarios. Its visual look only needs to approximate the app. It MUST be reviewed and approved by the product owner; findings are fed back into this spec before implementation starts. The prototype is throwaway and not part of the app. For this feature, text wireframes of every screen state in `contracts/ui-contracts.md` are the prototype.
 
 **Path variables**
 

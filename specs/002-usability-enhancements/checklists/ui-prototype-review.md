@@ -1,79 +1,53 @@
 # UI Prototype Review: Usability Enhancements (002)
 
 **Purpose**: Constitution workflow step 4 (UX Prototype). This review gate blocks every (UI) task in `tasks.md`.
-**Prototype**: tool to be decided (research R11).
-**How to review**: Walk flows (a)–(c) first, then spot-check single states. Tick an item once its UX flow is acceptable, possibly with findings noted below. Use the state ids below when recording findings.
+**Prototype**: text wireframes in `contracts/ui-contracts.md` (spec clarification 2026-12-14, FR-015a).
+**How to review**: Walk flows (a)–(c) through the Destination flow diagram and the wireframes, then check each state. Tick an item once its UX is acceptable, possibly with findings noted below.
 
 ## Flows
 
-- [ ] (a) First setup (`home-empty`): local folder → find server → pick share → pick remote folder → copy (US1, US2)
-- [ ] (b) Change server (`home-ready`): change the share → warning → folder reset → home asks for a folder (US2)
-- [ ] (c) Date folders (`pattern-from-home`): set `Photos/{year}/{month}` → preview → copy with date reading (US3)
+- [ ] (a) First setup: Local folder → Destination → server setup (Find servers, Choose share) → Save → folder picker → Select → Copy (US1, US2)
+- [ ] (b) Change server: Destination → folder picker → Change → new share → Save → folder picker of new share (no dialog) → Back → Destination "Select a folder on …", Copy disabled (US2)
+- [ ] (c) Date folders: Destination → folder picker → pattern `Photos/{year}/{month}` → preview → Select → Copy with date reading (US3)
 
-## Home (step list)
+## Home (§ HomeScreen)
 
-- [ ] `home-empty`: nothing set up (US2 · FR-009, FR-010, FR-011)
-- [ ] `home-local`: local folder chosen (US2 · FR-009, FR-011)
-- [ ] `home-ready`: everything ready (US2 · FR-009, FR-010)
-- [ ] `home-offline`: offline (US2 · FR-013)
-- [ ] `home-needs-folder`: remote folder needs selecting (US2 scenario 4 · FR-012, FR-013)
-- [ ] `home-ready-media`: ready again with the new share (US2 scenario 5)
-- [ ] `home-pattern`: ready with folder pattern (US3)
+- [ ] Nothing set up: 3 steps, Destination "Choose server and folder", Copy blocked with reason (FR-009, FR-011)
+- [ ] Ready: Destination `\\host\share\path · user` plus pattern line (FR-010)
+- [ ] Folder reset: Destination ⚠ "Select a folder on `\\host\share`", Copy disabled with reason (FR-013)
+- [ ] Password missing: Destination ⚠ "Password missing"
+- [ ] Offline: Copy ⚠, disabled (001)
+- [ ] Tap Destination: no server → server setup; server saved → folder picker (FR-012a)
 
-## Server setup
+## Server setup (§ SmbConfigScreen)
 
-- [ ] `server-empty`: empty form (US1 · FR-001, FR-007)
-- [ ] `server-host`: address taken from search (US1 scenario 3 · FR-004)
-- [ ] `server-host-pc`: other server picked (US1)
-- [ ] `server-creds`: credentials entered (US1 scenario 6 · FR-004a)
-- [ ] `server-share`: share chosen (US1 scenario 6)
-- [ ] `server-tested`: connection tested (001 behavior)
-- [ ] `server-saved`: edit saved server (US2 · FR-012, FR-014)
-- [ ] `server-changed`: share changed (US2 · FR-012)
-- [ ] `dialog-change-server`: "Change server?" warning (US2 scenario 2–3 · FR-012)
+- [ ] Form with "Find servers" and "Choose"; "Choose" disabled hint (US1, FR-004a)
+- [ ] Save after host/share change: no dialog, folder reset, folder picker opens (FR-012)
+- [ ] Save after credentials-only change: folder kept, folder picker opens (FR-014)
+- [ ] Back without saving: returns to where it was opened from, nothing changed
 
-## Server discovery (sheet)
+## Server discovery sheet
 
-- [ ] `sheet-scanning-1`: searching, 1 found (US1 scenario 1–2 · FR-003)
-- [ ] `sheet-scanning-2`: searching, 2 found (US1 · FR-002, FR-003)
-- [ ] `sheet-found`: finished (US1 scenario 2–3 · SC-002)
-- [ ] `sheet-found-current`: saved server marked (US1 scenario 5)
-- [ ] `sheet-empty`: nothing found (US1 scenario 4 · FR-005)
-- [ ] `sheet-no-network`: no local network (US1 · FR-008)
+- [ ] Scanning, list grows, Stop (FR-002, FR-003)
+- [ ] Finished with "Current" chip, Scan again (US1 scenario 5)
+- [ ] Nothing found / no local network, manual entry (FR-005, FR-008)
 
-## Share list
+## Share picker
 
-- [ ] `picker-loading`: loading (US1 scenario 6 · FR-004a)
-- [ ] `picker-loaded`: list (US1 scenario 6 · FR-004a)
-- [ ] `picker-loaded-b`: list with current share marked (US2)
-- [ ] `picker-empty`: no shares available (US1 · FR-004a)
-- [ ] `picker-denied`: listing not allowed (US1 scenario 7 · FR-004a)
-- [ ] `picker-auth`: wrong password (US1 · FR-004a)
+- [ ] Loading · Loaded · Empty · Failed (ACCESS_DENIED / wrong password) (FR-004a)
 
-## Remote folder
+## Remote folder (§ RemoteFolderScreen)
 
-- [ ] `remote-root`: share root (US2 · FR-015)
-- [ ] `remote-handy`: subfolder (US2 · FR-015)
-- [ ] `remote-media`: new share after reset (US2 scenario 3)
-- [ ] `remote-media-sub`: new share, subfolder (US2 scenario 5)
+- [ ] Header "Folders on `\\host\share`" with Change (FR-015)
+- [ ] After reset: starts at share root, nothing selected until Select
+- [ ] Pattern section collapsed / expanded, chips, live preview (FR-016, FR-019)
+- [ ] Invalid pattern error, Select disabled (FR-025)
+- [ ] Flatten note; "Files already on the server are not moved" dialog (FR-022, FR-024)
 
-## Folder pattern
+## Copy (§ CopyProgressScreen)
 
-- [ ] `pattern-root`: pattern on share root (US3)
-- [ ] `pattern-empty`: section opened, empty (US3 · FR-016, FR-019)
-- [ ] `pattern-year`: `{year}` inserted via chip (US3 · FR-019)
-- [ ] `pattern-loading`: preview reading date (US3 · FR-019)
-- [ ] `pattern-valid`: valid with preview (US3 scenario 1 · FR-019, FR-022)
-- [ ] `pattern-invalid`: invalid pattern error (US3 scenario 6 · FR-025)
-- [ ] `dialog-pattern-changed`: "existing files are not moved" dialog (US3 scenario 7 · FR-024)
-
-## Copy
-
-- [ ] `confirm-copy` / `progress-copy`: unchanged 001 behavior
-- [ ] `confirm-copy-pattern`: confirm with pattern (US3)
-- [ ] `progress-dates`: "Reading photo dates…" (US3 · R7)
-- [ ] `progress-copy-pattern`: copying into date folders (US3)
-- [ ] `summary-pattern`: summary with `FOLDER_CREATED`, `DATE_FALLBACK` and `RENAMED` entries (US3 · FR-018, FR-020, FR-027)
+- [ ] "Reading photo dates… (n / total)" (R7)
+- [ ] Summary with `FOLDER_CREATED`, `DATE_FALLBACK`, `RENAMED` (FR-018, FR-020, FR-027)
 
 ## Findings
 

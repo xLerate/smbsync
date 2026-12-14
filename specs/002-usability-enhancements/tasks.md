@@ -35,7 +35,7 @@ T012 (prototype approval) is done. Non-UI tasks of all stories may start after P
 - [X] T001 Add `androidx.exifinterface:exifinterface:1.4.2` to `gradle/libs.versions.toml` and `app/build.gradle.kts` (research R8; record the review in the dependency notes if 001 keeps one)
 - [X] T002 [P] Declare normal permission `android.permission.CHANGE_WIFI_MULTICAST_STATE` in `app/src/main/AndroidManifest.xml` (research R2; no dangerous permission)
 - [X] T003 [P] Extend `testing/samba/Dockerfile` with `avahi-daemon` (advertising `_smb._tcp`) and `wsdd` so a physical device on the same LAN can discover the test server (quickstart D1–D2)
-- [ ] T004 [P] Decide the prototype tool and record the decision in research R11 (requirements listed there); scaffold it outside the app build
+- [X] T004 [P] Decide the prototype form: text wireframes of every screen state in `contracts/ui-contracts.md` (spec clarification 2026-12-14, FR-015a); research R11 stays open for later features
 
 ---
 
@@ -44,14 +44,14 @@ T012 (prototype approval) is done. Non-UI tasks of all stories may start after P
 **Purpose**: Show and approve the full UX flow of US1–US3 before UI implementation (FR-015a,
 constitution workflow step 4). Rough look is fine; flow and states must be complete.
 
-- [ ] T005 Set up the click-through mechanics in the chosen tool: button actions lead to the next screen/state, plus a way to jump to any state
-- [ ] T006 [P] Build home step list screens: all steps NOT_SET; server saved but remote folder not selected ("Select a folder on \\\\nas\\photos"); all READY with pattern line; offline (Copy blocked); BLOCKED reason "Set up a server first" (ui-contracts HomeScreen)
-- [ ] T007 [P] Build server screens: form with "Find servers" and "Choose"; discovery sheet Scanning (growing list, Stop), Finished with "Current" chip, Finished empty (manual entry hint), Unavailable (no Wi-Fi); share picker Loading / Loaded / Empty / Failed ACCESS_DENIED; "Change server?" reset warning (ui-contracts SmbConfigScreen)
-- [ ] T008 [P] Build remote folder screens: header "Folders on \\\\host\\share", pattern section collapsed/expanded, chips, live preview, invalid pattern error "Unknown variable {hour}…", flatten note, "Files already on the server are not moved" dialog (ui-contracts RemoteFolderScreen)
-- [ ] T009 [P] Build copy progress screen with "Reading photo dates… (n / total)" and a summary showing `FOLDER_CREATED`, `DATE_FALLBACK`, `RENAMED` entries
-- [ ] T010 Wire the three end-to-end flows: (a) first setup via discovery + share list → remote folder → copy; (b) change server → warning → folder reset → home shows "Select a folder"; (c) set pattern `Photos/{year}/{month}` → preview → copy with date reading
-- [X] T011 Create `specs/002-usability-enhancements/checklists/ui-prototype-review.md` listing every screen/state from T006–T009 and flows (a)–(c) as checkboxes, plus sections "Findings" and "Spec changes"
-- [ ] T012 Review session with the maintainer: walk flows (a)–(c), record findings and approval (name, date) in `checklists/ui-prototype-review.md`; apply agreed changes to `spec.md` / `contracts/ui-contracts.md` before any (UI) task starts
+- [X] T005 Describe the Destination flow (tap Destination → server setup and/or folder picker, Change, reset, Back) as a flow diagram in `contracts/ui-contracts.md` § Navigation changes (FR-012, FR-012a)
+- [X] T006 [P] Wireframe home step list states in `contracts/ui-contracts.md` § HomeScreen: nothing set up, ready with pattern line, folder reset ("Select a folder on \\\\host\\share"), offline (Copy blocked)
+- [X] T007 [P] Wireframe server screens in `contracts/ui-contracts.md` § SmbConfigScreen: form with "Find servers" and "Choose"; discovery sheet Scanning, Finished with "Current" chip, Empty / no network; share picker Loading / Loaded / Empty / Failed ACCESS_DENIED
+- [X] T008 [P] Wireframe remote folder screen in `contracts/ui-contracts.md` § RemoteFolderScreen: header "Folders on \\\\host\\share" with Change, pattern section collapsed/expanded, chips, preview, invalid pattern error, flatten note
+- [X] T009 [P] Wireframe copy progress "Reading photo dates… (n / total)" and the summary with `FOLDER_CREATED`, `DATE_FALLBACK`, `RENAMED` entries in `contracts/ui-contracts.md` § CopyProgressScreen
+- [X] T010 Describe the three end-to-end flows in `checklists/ui-prototype-review.md`: (a) first setup: Destination → server setup with discovery + share list → folder picker → copy; (b) Destination → Change → new share → folder picker → Back → home shows "Select a folder"; (c) set pattern `Photos/{year}/{month}` → preview → copy with date reading
+- [X] T011 Create `specs/002-usability-enhancements/checklists/ui-prototype-review.md` listing every wireframed state from T006–T009 and flows (a)–(c) as checkboxes, plus sections "Findings" and "Spec changes"
+- [ ] T012 Review session with the maintainer: walk flows (a)–(c) on the wireframes, record findings and approval (name, date) in `checklists/ui-prototype-review.md`; apply agreed changes to `spec.md` / `contracts/ui-contracts.md` before any (UI) task starts
 
 **Checkpoint**: Prototype approved — UI tasks may begin.
 
@@ -95,32 +95,33 @@ tap Find servers, pick the server, tap Choose, pick `public`, test and save.
 
 ## Phase 4: User Story 2 — Understand how server and folder belong together (P1)
 
-**Goal**: Home shows ordered steps (local folder → server → remote folder → copy) with states;
-changing server/share resets the remote folder with a warning and blocks Copy until a folder is
-selected.
+**Goal**: Home merges server, share and remote folder into one Destination step (local folder →
+destination → copy) with states; tapping it leads through server setup and folder picker;
+changing server/share resets the folder (no dialog), opens the folder picker and blocks Copy
+until a folder is selected.
 
-**Independent Test**: quickstart U1–U3 — change the share of a configured setup, confirm the
-warning, see "Select a folder on \\\\host\\share" and Copy Now disabled; select a folder and copy.
+**Independent Test**: quickstart U1–U3 — Destination → Change → new share → Save, folder picker
+opens; Back → "Select a folder on \\\\host\\share" and Copy Now disabled; select a folder and copy.
 
 ### Tests for User Story 2 (write first, must fail)
 
 - [ ] T031 [P] [US2] Unit tests for `SmbConnection.withServer` in `test/domain/model/SmbConnectionTest.kt`: host or share changed (case-insensitive) → `remotePath = ""`, `remoteFolderSelected = false`; domain/user/password change keeps both (FR-012, FR-014)
 - [ ] T032 [P] [US2] Extend `test/data/settings/SettingsRepositoryContract.kt` / `SettingsRepositoryTest.kt`: key `smb_remote_selected` defaults to `true` when `smb_host` is set, else `false`; `saveRemotePath` sets it `true`; `saveSmbConnection` persists it (research R5 migration)
 - [ ] T033 [P] [US2] Unit tests for `SetupSteps` in `test/domain/setup/SetupStepsTest.kt` covering the full READY / NEEDS_ATTENTION / NOT_SET / BLOCKED table in data-model.md and the new `CopyBlocker.REMOTE_FOLDER`
-- [ ] T034 [P] [US2] ViewModel tests in `test/ui/smbconfig/SmbConfigViewModelTest.kt`: Save with changed host/share and selected folder → reset warning shown before untested-connection warning; `ConfirmServerChange` saves and resets, `CancelServerChange` keeps old config; after reset with successful test → navigate to `remote_folder`, else home. Remove the silent `remotePathFor` fallback expectation
+- [ ] T034 [P] [US2] ViewModel tests in `test/ui/smbconfig/SmbConfigViewModelTest.kt`: Save with changed host/share and selected folder → saved with folder reset, no confirmation dialog; credentials-only change keeps the folder; after every successful Save → navigate to `remote_folder` (untested-connection warning from 001 still shown first). Remove the silent `remotePathFor` fallback expectation
 - [ ] T035 [P] [US2] ViewModel tests in `test/ui/home/HomeViewModelServerTest.kt`: steps list derived from settings; Copy disabled with reason "Select a remote folder first" when `remoteFolderSelected = false`
-- [ ] T036 [P] [US2] (UI) Compose tests in `test/ui/home/HomeScreenTest.kt` with tags `step_local`, `step_server`, `step_remote`, `step_copy`, `step_state_<step>`: order 1–4, state icon content descriptions, BLOCKED disabled with reason, tap targets navigate (`local_folder`, `smb_config`, `remote_folder`)
-- [ ] T037 [P] [US2] (UI) Compose tests in `test/ui/smbconfig/SmbConfigScreenTest.kt` for dialog "Change server?" text and buttons, and in `test/ui/remotefolder/RemoteFolderScreenTest.kt` for header "Folders on \\\\host\\share" (FR-015)
+- [ ] T036 [P] [US2] (UI) Compose tests in `test/ui/home/HomeScreenTest.kt` with tags `step_local`, `step_destination`, `step_copy`, `step_state_<step>`: order 1–3, destination detail `\\host\share\path`, state icon content descriptions, BLOCKED disabled with reason, tap targets navigate (`local_folder`; Destination → `smb_config` without server, else `remote_folder`)
+- [ ] T037 [P] [US2] (UI) Compose tests in `test/ui/remotefolder/RemoteFolderScreenTest.kt` for header "Folders on \\\\host\\share" and the Change action (tag `remote_change_server`) (FR-015)
 
 ### Implementation for User Story 2
 
 - [ ] T038 [US2] Add `remoteFolderSelected: Boolean` and `withServer(...)` to `main/domain/model/SmbConnection.kt` (makes T031 pass)
 - [ ] T039 [US2] Persist `smb_remote_selected` in `main/data/settings/SettingsRepository.kt`, `DataStoreSettingsRepository.kt` and `sharedTest/fakes/FakeSettingsRepository.kt` (makes T032 pass)
 - [ ] T040 [P] [US2] Create `main/domain/setup/SetupSteps.kt` (`SetupStep`, `StepState`, reason string resource ids) and add `REMOTE_FOLDER` to `CopyBlocker` in `main/ui/home/HomeUiState.kt` (makes T033 pass)
-- [ ] T041 [US2] Replace `remotePathFor` in `main/ui/smbconfig/SmbConfigViewModel.kt` with `SmbConnection.withServer`, add reset-warning state and events `ConfirmServerChange` / `CancelServerChange`, post-save navigation (makes T034 pass)
+- [ ] T041 [US2] Replace `remotePathFor` in `main/ui/smbconfig/SmbConfigViewModel.kt` with `SmbConnection.withServer`, post-save navigation to `remote_folder` (makes T034 pass)
 - [ ] T042 [US2] Derive `steps: List<SetupStepUi>` in `main/ui/home/HomeViewModel.kt` / `HomeUiState.kt` (makes T035 pass)
-- [ ] T043 [US2] (UI) Rebuild `main/ui/home/HomeScreen.kt` as numbered step list with connecting line, state icons, detail lines and blocked reasons; strings in `strings.xml` (makes T036 pass)
-- [ ] T044 [US2] (UI) Add "Change server?" dialog to `main/ui/smbconfig/SmbConfigScreen.kt` and header "Folders on \\\\host\\share" to `main/ui/remotefolder/RemoteFolderScreen.kt`; handle navigation in `main/ui/navigation/AppNavHost.kt` (makes T037 pass)
+- [ ] T043 [US2] (UI) Merge the server and remote folder entries of `main/ui/home/HomeScreen.kt` into one Destination step (numbered 1–3, state icons, detail line, reasons); no further rework; strings in `strings.xml` (makes T036 pass)
+- [ ] T044 [US2] (UI) Add header "Folders on \\\\host\\share" with Change action to `main/ui/remotefolder/RemoteFolderScreen.kt`; implement the Destination flow (FR-012a, ui-contracts § Navigation changes) in `main/ui/navigation/AppNavHost.kt` (makes T037 pass)
 
 **Checkpoint**: US2 works on the emulator with the Samba container; existing installs keep
 their target (no reset on upgrade).
