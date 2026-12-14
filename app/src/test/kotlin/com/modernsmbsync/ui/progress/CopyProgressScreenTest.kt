@@ -72,4 +72,11 @@ class CopyProgressScreenTest {
         compose.onNodeWithText("Starting copy…").assertExists()
         compose.onNodeWithText("Cancel").assertDoesNotExist()
     }
+
+    @Test
+    fun showsTheReadingDatesPhaseWithCounts() {
+        show(copying.copy(phase = CopyPhase.READING_DATES, processedFiles = 812, totalFiles = 1_248, totalBytes = 0))
+
+        compose.onNodeWithText("Reading photo dates… (812 / 1248)").assertExists()
+    }
 }

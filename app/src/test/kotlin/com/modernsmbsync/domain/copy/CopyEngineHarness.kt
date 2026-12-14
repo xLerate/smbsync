@@ -8,11 +8,14 @@ import com.modernsmbsync.domain.model.LogAction
 import com.modernsmbsync.domain.model.OperationLogEntry
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
+import com.modernsmbsync.domain.pattern.TargetPathResolver
 import com.modernsmbsync.domain.retry.RetryPolicy
 import com.modernsmbsync.fakes.FakeLocalFileRepository
 import com.modernsmbsync.fakes.FakeLogRepository
+import com.modernsmbsync.fakes.FakeMediaDateReader
 import com.modernsmbsync.fakes.FakeNetworkMonitor
 import com.modernsmbsync.fakes.FakeOperationRepository
+import com.modernsmbsync.fakes.FakeSettingsRepository
 import com.modernsmbsync.fakes.FakeSmbGateway
 import com.modernsmbsync.testutil.testAppDispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -35,7 +38,7 @@ class CopyEngineHarness(
     private val scope: TestScope,
     files: Map<String, String>,
     val password: String = "secret",
-    credentialPassword: String = password,
+    private val credentialPassword: String = password,
 ) {
     val local = FakeLocalFileRepository().apply {
         addTree(TREE, files)
@@ -47,6 +50,8 @@ class CopyEngineHarness(
     val network = FakeNetworkMonitor()
     val clock = VirtualClock(scope.testScheduler)
     val logger = OperationLogger(logs, clock, scope.backgroundScope)
+    val settings = FakeSettingsRepository()
+    val dates = FakeMediaDateReader()
     val engine = CopyEngine(
         local,
         gateway,
@@ -56,8 +61,13 @@ class CopyEngineHarness(
         RetryPolicy(random = Random(42)),
         clock,
         testAppDispatchers(StandardTestDispatcher(scope.testScheduler)),
+        settings,
+        TargetPathResolver(dates),
     )
-    val credential = SmbCredential(credentialPassword.toCharArray())
+
+    /** The run wipes it; [rerun] starts with a fresh one. */
+    var credential = SmbCredential(credentialPassword.toCharArray())
+        private set
 
     /** Every progress update with the virtual time it arrived at. */
     val progress = mutableListOf<Pair<Long, CopyProgress>>()
@@ -67,6 +77,12 @@ class CopyEngineHarness(
 
     suspend fun run(id: String = OP): CopyOperation =
         engine.run(request(id)) { progress += scope.testScheduler.currentTime to it }
+
+    /** A further run with a fresh credential, as the service loads one per run. */
+    suspend fun rerun(id: String): CopyOperation {
+        credential = SmbCredential(credentialPassword.toCharArray())
+        return run(id)
+    }
 
     fun entries(action: LogAction): List<OperationLogEntry> = logs.all.filter { it.action == action }
 

@@ -93,6 +93,9 @@ fun AppNavHost(
                         container.credentialRepository,
                         container.smbGateway,
                         container.dispatchers.io,
+                        localFileRepository = container.localFileRepository,
+                        mediaDateReader = container.mediaDateReader,
+                        operationRepository = container.operationRepository,
                     )
                 },
                 onNavigateUp = { navController.navigateUp() },

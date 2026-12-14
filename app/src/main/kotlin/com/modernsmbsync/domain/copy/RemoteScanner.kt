@@ -6,14 +6,46 @@ import com.modernsmbsync.domain.model.LogSeverity
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 
-/** Case-insensitive set of existing file paths relative to the copy target (research.md R7). */
-class RemoteIndex(paths: Iterable<String> = emptyList(), val partFilesRemoved: Int = 0) {
-    private val keys = paths.mapTo(HashSet()) { it.lowercase() }
+/**
+ * Case-insensitive index of existing file paths (with sizes; -1 when unknown) and folders relative to the copy
+ * target (research.md R7, R9).
+ */
+class RemoteIndex(
+    sizes: Map<String, Long> = emptyMap(),
+    val partFilesRemoved: Int = 0,
+    folders: Iterable<String> = emptyList(),
+) {
+    constructor(paths: Iterable<String>, partFilesRemoved: Int = 0) :
+        this(paths.associateWith { UNKNOWN_SIZE }, partFilesRemoved)
 
-    fun contains(relativePath: String): Boolean = relativePath.lowercase() in keys
+    private val files = HashMap<String, Long>(sizes.size * 2).apply {
+        sizes.forEach { (path, size) -> put(path.lowercase(), size) }
+    }
+    private val folderKeys = HashSet<String>()
 
-    fun add(relativePath: String) {
-        keys += relativePath.lowercase()
+    init {
+        folders.forEach(::addFolder)
+    }
+
+    fun contains(relativePath: String): Boolean = relativePath.lowercase() in files
+
+    /** The size of the file at [relativePath], -1 if unknown, or null when there is no such file. */
+    fun sizeOf(relativePath: String): Long? = files[relativePath.lowercase()]
+
+    fun add(relativePath: String, sizeBytes: Long = UNKNOWN_SIZE) {
+        files[relativePath.lowercase()] = sizeBytes
+    }
+
+    fun containsFolder(relativePath: String): Boolean = relativePath.lowercase() in folderKeys
+
+    /** Adds [relativePath] and all its ancestors. */
+    fun addFolder(relativePath: String) {
+        var path = relativePath.trim('/').lowercase()
+        while (path.isNotEmpty() && folderKeys.add(path)) path = path.substringBeforeLast('/', "")
+    }
+
+    companion object {
+        const val UNKNOWN_SIZE = -1L
     }
 }
 
@@ -32,10 +64,10 @@ class RemoteScanner(private val logger: OperationLogger) {
             }
         }
         val prefix = targetPath.trim('/').let { if (it.isEmpty()) "" else "$it/" }
-        val files = ArrayList<String>(tree.size)
+        val files = HashMap<String, Long>(tree.size * 2)
+        val folders = ArrayList<String>()
         var removed = 0
         for (entry in tree) {
-            if (entry.isDirectory) continue
             val relative = if (entry.path.startsWith(
                     prefix,
                     ignoreCase = true,
@@ -45,8 +77,10 @@ class RemoteScanner(private val logger: OperationLogger) {
             } else {
                 entry.path
             }
-            if (!relative.endsWith(PART_SUFFIX, ignoreCase = true)) {
-                files += relative
+            if (entry.isDirectory) {
+                folders += relative
+            } else if (!relative.endsWith(PART_SUFFIX, ignoreCase = true)) {
+                files[relative] = entry.sizeBytes
             } else if (session.delete(entry.path) is SmbResult.Ok) {
                 removed++
                 logger.log(
@@ -58,7 +92,7 @@ class RemoteScanner(private val logger: OperationLogger) {
                 )
             }
         }
-        return SmbResult.Ok(RemoteIndex(files, removed))
+        return SmbResult.Ok(RemoteIndex(files, removed, folders))
     }
 
     companion object {

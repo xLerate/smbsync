@@ -65,4 +65,14 @@ class HomeViewModelServerTest {
         assertEquals(listOf(CopyBlocker.REMOTE_FOLDER), state.copyBlockers)
         assertFalse(state.canCopy)
     }
+
+    @Test
+    fun exposesTheSavedPathPattern() = runTest {
+        val settings = FakeSettingsRepository(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a/b"))
+        settings.savePathPattern("Photos/{year}/{month}")
+
+        val state = homeViewModel(settings).settled()
+
+        assertEquals("Photos/{year}/{month}", state.pathPattern)
+    }
 }

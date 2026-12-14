@@ -79,12 +79,28 @@
     <string name="remote_folder_empty">No subfolders here</string>
     <string name="remote_folder_not_configured">Set up the server connection first</string>
     <string name="remote_folder_retry">Retry</string>
+    <string name="pattern_section_title">Sort into subfolders (optional)</string>
+    <string name="pattern_field_label">Folder pattern</string>
+    <string name="pattern_field_placeholder">Photos/{year}/{month}</string>
+    <string name="pattern_helper">Use {year}, {month}, {day} – e.g. Photos/{year}/{month}</string>
+    <string name="pattern_preview">Example: %1$s</string>
+    <string name="pattern_flatten_note">Files are placed directly into these folders; local subfolders are not kept.</string>
+    <string name="pattern_error_unknown_variable">Unknown variable {%1$s}. Use {year}, {month} or {day}.</string>
+    <string name="pattern_error_brace">Unmatched { or } at position %1$d.</string>
+    <string name="pattern_error_empty_segment">Empty folder name at position %1$d. Remove the extra /.</string>
+    <string name="pattern_error_dot_segment">\".\" and \"..\" are not allowed as folder names (position %1$d).</string>
+    <string name="pattern_error_backslash">Use / to separate folders, not \\ (position %1$d).</string>
+    <string name="pattern_error_too_long">The pattern is too long (limit: %1$d).</string>
+    <string name="pattern_change_title">Change the folder pattern?</string>
+    <string name="pattern_change_message">Files already on the server are not moved. The next copy uses the new folders.</string>
+    <string name="pattern_change_confirm">OK</string>
 
     <!-- Copy notifications (US4) -->
     <string name="notification_channel_progress">Copy progress</string>
     <string name="notification_channel_result">Copy results</string>
     <string name="notification_preparing">Preparing copy…</string>
     <string name="notification_scanning">Checking remote folder…</string>
+    <string name="notification_reading_dates">Reading photo dates… (%1$d / %2$d)</string>
     <string name="notification_copying">Copying %1$d/%2$d · %3$s · %4$d%%</string>
     <string name="notification_waiting">Waiting for network…</string>
     <string name="notification_retrying">Retrying (%1$d/%2$d)…</string>
@@ -127,6 +143,7 @@
     <string name="progress_starting">Starting copy…</string>
     <string name="progress_phase_preparing">Preparing…</string>
     <string name="progress_phase_scanning">Checking remote folder…</string>
+    <string name="progress_phase_reading_dates">Reading photo dates… (%1$d / %2$d)</string>
     <string name="progress_phase_copying">Copying files</string>
     <string name="progress_phase_waiting">Waiting for network…</string>
     <string name="progress_phase_finishing">Finishing…</string>

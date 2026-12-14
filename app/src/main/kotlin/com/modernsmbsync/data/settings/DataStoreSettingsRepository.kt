@@ -24,6 +24,7 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
         val SMB_DOMAIN = stringPreferencesKey("smb_domain")
         val SMB_USERNAME = stringPreferencesKey("smb_username")
         val SMB_REMOTE_PATH = stringPreferencesKey("smb_remote_path")
+        val PATH_PATTERN = stringPreferencesKey("path_pattern")
 
         /** Missing on installs from 001, whose saved folder stays valid (research R5). */
         val SMB_REMOTE_SELECTED = booleanPreferencesKey("smb_remote_selected")
@@ -75,5 +76,11 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
             it[Keys.SMB_REMOTE_PATH] = path
             it[Keys.SMB_REMOTE_SELECTED] = true
         }
+    }
+
+    override val pathPattern: Flow<String> = dataStore.data.map { it[Keys.PATH_PATTERN].orEmpty() }
+
+    override suspend fun savePathPattern(pattern: String) {
+        dataStore.edit { it[Keys.PATH_PATTERN] = pattern }
     }
 }

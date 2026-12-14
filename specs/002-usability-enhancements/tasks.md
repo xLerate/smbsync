@@ -138,31 +138,31 @@ photos, check folders, `DATE_FALLBACK` entries, rename `_1` for clashes and a st
 
 ### Tests for User Story 3 (write first, must fail)
 
-- [ ] T045 [P] [US3] Unit tests for `PathPattern` in `test/domain/pattern/PathPatternTest.kt`: valid segments/variables, errors `UNKNOWN_VARIABLE(name)`, `UNBALANCED_BRACE`, `EMPTY_SEGMENT`, `DOT_SEGMENT`, `BACKSLASH`, `TOO_LONG` ("> 200 chars") with position; empty text valid; formatting `YEAR` 4 digits, `MONTH` 2 digits (01–12), `DAY` 2 digits (01–31); `Unknown` collapses variable segments into one `Unknown date` segment
-- [ ] T046 [P] [US3] Unit tests for `TargetPathResolver` in `test/domain/pattern/TargetPathResolverTest.kt` (fake `MediaDateReader`): resolved folder, sanitized segments via `FileNameSanitizer` with original → sanitized pairs (FR-021)
-- [ ] T047 [P] [US3] Robolectric/unit tests for `AndroidMediaDateReader` in `test/data/media/AndroidMediaDateReaderTest.kt`: `DateTimeOriginal` → `DateTimeDigitized` → last-modified; invalid `0000:00:00` and year < 1970 rejected; EXIF taken as wall clock; video date UTC → device zone; last-modified 0 → `Unknown`; never throws (research R6)
-- [ ] T048 [P] [US3] Extend `test/domain/copy/RemoteScannerTest.kt`: `RemoteIndex` stores `lowercase(path) → sizeBytes`, `sizeOf`, `add`; `contains` unchanged
-- [ ] T049 [P] [US3] Planner tests in `test/domain/copy/TransferPlannerPatternTest.kt`: flatten; same name + same size → skip; same name + different size → `_1` with `RENAMED`; claimed-in-run names; sorted original-path order; rerun stable (SC-006); `createsFolder` set; `DATE_FALLBACK` for fallback/Unknown on images/videos; empty pattern → `plan` unchanged (SC-008); pattern without variables prefixes mirrored paths
-- [ ] T050 [P] [US3] CopyEngine tests in `test/domain/copy/CopyEnginePatternTest.kt` (harness `CopyEngineHarness.kt`): dates resolved only when `hasVariables`; progress text phase; `ensureDirectories` once per folder; `FOLDER_CREATED` only for new folders; 001 behavior unchanged otherwise (FR-023)
-- [ ] T051 [P] [US3] Settings tests for `path_pattern` (default `""`) in `test/data/settings/SettingsRepositoryContract.kt`
-- [ ] T052 [P] [US3] ViewModel tests in `test/ui/remotefolder/RemoteFolderViewModelTest.kt`: pattern editing, validation error message, Select disabled while invalid, chip insert at cursor, async preview from newest local file (or today), "files are not moved" dialog when pattern changed and earlier copies exist (FR-024), pattern kept on server change
-- [ ] T053 [P] [US3] (UI) Compose tests in `test/ui/remotefolder/RemoteFolderScreenTest.kt` with tags `pattern_field`, `pattern_preview`, `pattern_error`, `pattern_chip_<var>`, flatten note; and in `test/ui/progress/CopyProgressScreenTest.kt` for "Reading photo dates… (n / total)"
-- [ ] T054 [P] [US3] Samba integration test `test/integration/samba/PatternCopySambaTest.kt`: copy with `Photos/{year}/{month}` creates folders, clash renamed `_1`, rerun skips everything
+- [X] T045 [P] [US3] Unit tests for `PathPattern` in `test/domain/pattern/PathPatternTest.kt`: valid segments/variables, errors `UNKNOWN_VARIABLE(name)`, `UNBALANCED_BRACE`, `EMPTY_SEGMENT`, `DOT_SEGMENT`, `BACKSLASH`, `TOO_LONG` ("> 200 chars") with position; empty text valid; formatting `YEAR` 4 digits, `MONTH` 2 digits (01–12), `DAY` 2 digits (01–31); `Unknown` collapses variable segments into one `Unknown date` segment
+- [X] T046 [P] [US3] Unit tests for `TargetPathResolver` in `test/domain/pattern/TargetPathResolverTest.kt` (fake `MediaDateReader`): resolved folder, sanitized segments via `FileNameSanitizer` with original → sanitized pairs (FR-021)
+- [X] T047 [P] [US3] Robolectric/unit tests for `AndroidMediaDateReader` in `test/data/media/AndroidMediaDateReaderTest.kt`: `DateTimeOriginal` → `DateTimeDigitized` → last-modified; invalid `0000:00:00` and year < 1970 rejected; EXIF taken as wall clock; video date UTC → device zone; last-modified 0 → `Unknown`; never throws (research R6)
+- [X] T048 [P] [US3] Extend `test/domain/copy/RemoteScannerTest.kt`: `RemoteIndex` stores `lowercase(path) → sizeBytes`, `sizeOf`, `add`; `contains` unchanged
+- [X] T049 [P] [US3] Planner tests in `test/domain/copy/TransferPlannerPatternTest.kt`: flatten; same name + same size → skip; same name + different size → `_1` with `RENAMED`; claimed-in-run names; sorted original-path order; rerun stable (SC-006); `createsFolder` set; `DATE_FALLBACK` for fallback/Unknown on images/videos; empty pattern → `plan` unchanged (SC-008); pattern without variables prefixes mirrored paths
+- [X] T050 [P] [US3] CopyEngine tests in `test/domain/copy/CopyEnginePatternTest.kt` (harness `CopyEngineHarness.kt`): dates resolved only when `hasVariables`; progress text phase; `ensureDirectories` once per folder; `FOLDER_CREATED` only for new folders; 001 behavior unchanged otherwise (FR-023)
+- [X] T051 [P] [US3] Settings tests for `path_pattern` (default `""`) in `test/data/settings/SettingsRepositoryContract.kt`
+- [X] T052 [P] [US3] ViewModel tests in `test/ui/remotefolder/RemoteFolderViewModelTest.kt`: pattern editing, validation error message, Select disabled while invalid, chip insert at cursor, async preview from newest local file (or today), "files are not moved" dialog when pattern changed and earlier copies exist (FR-024), pattern kept on server change
+- [X] T053 [P] [US3] (UI) Compose tests in `test/ui/remotefolder/RemoteFolderScreenTest.kt` with tags `pattern_field`, `pattern_preview`, `pattern_error`, `pattern_chip_<var>`, flatten note; and in `test/ui/progress/CopyProgressScreenTest.kt` for "Reading photo dates… (n / total)"
+- [X] T054 [P] [US3] Samba integration test `test/integration/samba/PatternCopySambaTest.kt`: copy with `Photos/{year}/{month}` creates folders, clash renamed `_1`, rerun skips everything
 
 ### Implementation for User Story 3
 
-- [ ] T055 [P] [US3] Add `FOLDER_CREATED` (INFO) and `DATE_FALLBACK` (WARNING) to `main/domain/model/LogAction.kt`, with display strings
-- [ ] T056 [P] [US3] Add `mimeType: String?` to `SourceFile` in `main/domain/model/TransferPlan.kt` and fill it in `main/data/local/SafLocalFileRepository.kt`
-- [ ] T057 [P] [US3] Implement `main/domain/pattern/PathPattern.kt` (makes T045 pass)
-- [ ] T058 [P] [US3] Create `main/data/media/MediaDateReader.kt` (`FileDate = Known(localDate, source: EXIF|VIDEO_METADATA|LAST_MODIFIED) | Unknown`) and implement `main/data/media/AndroidMediaDateReader.kt` with `ExifInterface(InputStream)` and `MediaMetadataRetriever` on `AppDispatchers.io` (makes T047 pass)
-- [ ] T059 [US3] Implement `main/domain/pattern/TargetPathResolver.kt` and `ResolvedTarget` (makes T046 pass)
-- [ ] T060 [US3] Change `RemoteIndex` in `main/domain/copy/RemoteScanner.kt` to keep sizes (makes T048 pass)
-- [ ] T061 [US3] Add `planWithPattern` and `PlannedFile.createsFolder` in `main/domain/copy/TransferPlanner.kt` per research R9 (makes T049 pass)
-- [ ] T062 [US3] Persist `path_pattern` in `SettingsRepository.kt`, `DataStoreSettingsRepository.kt`, `FakeSettingsRepository.kt` (makes T051 pass)
-- [ ] T063 [US3] Integrate pattern mode in `main/domain/copy/CopyEngine.kt` (resolve phase, `ensureDirectories`, `FOLDER_CREATED`) and the phase text in `main/ui/progress/CopyProgressUiState.kt` / `CopyProgressViewModel.kt`; register reader/resolver in `main/AppContainer.kt` (makes T050, T054 pass)
-- [ ] T064 [US3] Extend `main/ui/remotefolder/RemoteFolderUiState.kt` and `RemoteFolderViewModel.kt` with pattern state, validation, preview and FR-024 dialog (makes T052 pass)
-- [ ] T065 [US3] (UI) Add the collapsible "Folder pattern" section to `main/ui/remotefolder/RemoteFolderScreen.kt`, phase text to `main/ui/progress/CopyProgressScreen.kt`, and pattern line on the home remote-folder step in `main/ui/home/HomeScreen.kt`; strings in `strings.xml` (makes T053 pass)
-- [ ] T066 [US3] Device test `androidTest/media/AndroidMediaDateReaderDeviceTest.kt` with a JPEG with EXIF and an MP4 with recording date in `app/src/androidTest/assets/` (quickstart P2–P3)
+- [X] T055 [P] [US3] Add `FOLDER_CREATED` (INFO) and `DATE_FALLBACK` (WARNING) to `main/domain/model/LogAction.kt`, with display strings
+- [X] T056 [P] [US3] Add `mimeType: String?` to `SourceFile` in `main/domain/model/TransferPlan.kt` and fill it in `main/data/local/SafLocalFileRepository.kt`
+- [X] T057 [P] [US3] Implement `main/domain/pattern/PathPattern.kt` (makes T045 pass)
+- [X] T058 [P] [US3] Create `main/data/media/MediaDateReader.kt` (`FileDate = Known(localDate, source: EXIF|VIDEO_METADATA|LAST_MODIFIED) | Unknown`) and implement `main/data/media/AndroidMediaDateReader.kt` with `ExifInterface(InputStream)` and `MediaMetadataRetriever` on `AppDispatchers.io` (makes T047 pass)
+- [X] T059 [US3] Implement `main/domain/pattern/TargetPathResolver.kt` and `ResolvedTarget` (makes T046 pass)
+- [X] T060 [US3] Change `RemoteIndex` in `main/domain/copy/RemoteScanner.kt` to keep sizes (makes T048 pass)
+- [X] T061 [US3] Add `planWithPattern` and `PlannedFile.createsFolder` in `main/domain/copy/TransferPlanner.kt` per research R9 (makes T049 pass)
+- [X] T062 [US3] Persist `path_pattern` in `SettingsRepository.kt`, `DataStoreSettingsRepository.kt`, `FakeSettingsRepository.kt` (makes T051 pass)
+- [X] T063 [US3] Integrate pattern mode in `main/domain/copy/CopyEngine.kt` (resolve phase, `ensureDirectories`, `FOLDER_CREATED`) and the phase text in `main/ui/progress/CopyProgressUiState.kt` / `CopyProgressViewModel.kt`; register reader/resolver in `main/AppContainer.kt` (makes T050, T054 pass)
+- [X] T064 [US3] Extend `main/ui/remotefolder/RemoteFolderUiState.kt` and `RemoteFolderViewModel.kt` with pattern state, validation, preview and FR-024 dialog (makes T052 pass)
+- [X] T065 [US3] (UI) Add the collapsible "Folder pattern" section to `main/ui/remotefolder/RemoteFolderScreen.kt`, phase text to `main/ui/progress/CopyProgressScreen.kt`, and pattern line on the home remote-folder step in `main/ui/home/HomeScreen.kt`; strings in `strings.xml` (makes T053 pass)
+- [X] T066 [US3] Device test `androidTest/media/AndroidMediaDateReaderDeviceTest.kt` with a JPEG with EXIF and an MP4 with recording date in `app/src/androidTest/assets/` (quickstart P2–P3)
 
 **Checkpoint**: All three stories work independently; empty pattern = 001 behavior.
 

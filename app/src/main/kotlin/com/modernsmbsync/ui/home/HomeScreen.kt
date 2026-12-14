@@ -344,7 +344,9 @@ private fun DestinationCard(state: HomeUiState, onNavigate: (String) -> Unit) {
             else -> stringResource(R.string.destination_detail, destination, connection.username)
         },
         valueTag = "home_destination_path".takeIf { destination != null },
-        details = stringResource(R.string.destination_password_missing).takeIf {
+        details = pathPatternLine(state.pathPattern.takeIf { destination != null }),
+        detailsTag = "home_path_pattern",
+        warning = stringResource(R.string.destination_password_missing).takeIf {
             connection != null &&
                 !state.hasPassword
         },
@@ -397,6 +399,7 @@ private fun StepCard(
     onClick: () -> Unit,
     valueTag: String? = null,
     detailsTag: String? = null,
+    warning: String? = null,
 ) {
     Card(onClick = onClick, modifier = Modifier.testTag("step_${step.tagName()}")) {
         Row(
@@ -428,6 +431,9 @@ private fun StepCard(
                         modifier = detailsTag?.let { tag -> Modifier.testTag(tag) } ?: Modifier,
                     )
                 }
+                warning?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
             Icon(
                 Icons.Filled.ChevronRight,
@@ -437,3 +443,6 @@ private fun StepCard(
         }
     }
 }
+
+/** "→ Photos/{year}/{month}" below the remote folder, or null without a pattern (US3). */
+private fun pathPatternLine(pattern: String?): String? = pattern?.takeIf { it.isNotEmpty() }?.let { "→ $it" }

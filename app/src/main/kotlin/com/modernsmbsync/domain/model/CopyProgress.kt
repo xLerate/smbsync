@@ -15,4 +15,4 @@ data class CopyProgress(
     val percent: Int get() = if (totalFiles == 0) 100 else processedFiles * 100 / totalFiles
 }
 
-enum class CopyPhase { PREPARING, SCANNING_REMOTE, COPYING, WAITING_FOR_NETWORK, FINISHING, DONE }
+enum class CopyPhase { PREPARING, READING_DATES, SCANNING_REMOTE, COPYING, WAITING_FOR_NETWORK, FINISHING, DONE }

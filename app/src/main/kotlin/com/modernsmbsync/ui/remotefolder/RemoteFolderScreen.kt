@@ -112,6 +112,8 @@ fun RemoteFolderScreen(
             ) {
                 ListingContent(state.listing, onEvent)
             }
+            HorizontalDivider()
+            PatternSection(state.pattern, onEvent)
         }
     }
 }

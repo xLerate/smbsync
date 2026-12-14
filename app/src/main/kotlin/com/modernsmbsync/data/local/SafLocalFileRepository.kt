@@ -34,6 +34,7 @@ class SafLocalFileRepository(private val resolver: ContentResolver, private val 
             override val relativePath: String,
             val sizeBytes: Long,
             val lastModifiedMs: Long,
+            val mimeType: String?,
         ) : Entry
     }
 
@@ -69,6 +70,7 @@ class SafLocalFileRepository(private val resolver: ContentResolver, private val 
                     entry.relativePath,
                     entry.sizeBytes,
                     entry.lastModifiedMs,
+                    entry.mimeType,
                 )
 
                 // Pushed in descending order so they pop in ascending (depth-first, sorted) order.
@@ -90,7 +92,7 @@ class SafLocalFileRepository(private val resolver: ContentResolver, private val 
                     if (c.getString(2) == Document.MIME_TYPE_DIR) {
                         add(Entry.Dir(id, name, path))
                     } else {
-                        add(Entry.File(id, name, path, c.longOrZero(3), c.longOrZero(4)))
+                        add(Entry.File(id, name, path, c.longOrZero(3), c.longOrZero(4), c.getString(2)))
                     }
                 }
             }

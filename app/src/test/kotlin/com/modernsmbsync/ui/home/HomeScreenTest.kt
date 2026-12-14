@@ -130,6 +130,25 @@ class HomeScreenTest {
     }
 
     @Test
+    fun folderPatternIsShownBelowTheRemoteFolder() {
+        show(
+            HomeUiState(
+                smbConnection = SmbConnection("nas", "photos", "", "ronald", "a"),
+                pathPattern = "Photos/{year}",
+            ),
+        )
+
+        compose.onNodeWithTag("home_path_pattern", useUnmergedTree = true).assertTextEquals("→ Photos/{year}")
+    }
+
+    @Test
+    fun noPatternLineWithoutPattern() {
+        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a")))
+
+        compose.onNodeWithTag("home_path_pattern", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun theShareRootShowsOnlyServerAndShare() {
         show(ready.copy(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
 
