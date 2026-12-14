@@ -1,13 +1,20 @@
 package com.modernsmbsync.data.smb
 
+import com.hierynomus.msdtyp.AccessMask
+import com.hierynomus.mssmb2.SMB2CreateDisposition
 import com.hierynomus.mssmb2.SMB2Dialect
+import com.hierynomus.mssmb2.SMB2ImpersonationLevel
+import com.hierynomus.mssmb2.SMB2ShareAccess
 import com.hierynomus.security.bc.BCSecurityProvider
 import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.SmbConfig
 import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.share.DiskShare
+import com.hierynomus.smbj.share.NamedPipe
+import com.hierynomus.smbj.share.PipeShare
 import com.modernsmbsync.core.AppDispatchers
 import com.modernsmbsync.domain.model.ConnectionTestResult
+import com.modernsmbsync.domain.model.ShareInfo
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbErrorType
@@ -65,6 +72,55 @@ class SmbjGateway(
         credential.wipe()
     }
 
+    override suspend fun listShares(
+        host: String,
+        domain: String,
+        username: String,
+        credential: SmbCredential,
+    ): SmbResult<List<ShareInfo>> = try {
+        withTimeout(TEST_CONNECTION_TIMEOUT_MS) {
+            when (val raw = runInterruptible(dispatchers.io) { enumerateShares(host, domain, username, credential) }) {
+                is SmbResult.Ok -> SmbResult.Ok(raw.value.visibleShares())
+                is SmbResult.Err -> raw
+            }
+        }
+    } catch (_: TimeoutCancellationException) {
+        SmbResult.Err(SmbErrorType.TIMEOUT, errorMapper.messages.messageFor(SmbErrorType.TIMEOUT))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        errorMapper.toErr(e)
+    } finally {
+        credential.wipe()
+    }
+
+    /** NetrShareEnum over `\PIPE\srvsvc` on `IPC$` (research R3). */
+    private fun enumerateShares(
+        host: String,
+        domain: String,
+        username: String,
+        credential: SmbCredential,
+    ): SmbResult<List<RawShare>> = SMBClient(config).use { client ->
+        val smbConnection = client.connect(host, endpoint.port)
+        val auth = AuthenticationContext(username, credential.password, domain)
+        credential.wipe()
+        val session = smbConnection.authenticate(auth)
+        val ipc = session.connectShare(IPC_SHARE) as? PipeShare ?: error("$IPC_SHARE is not a pipe share")
+        ipc.use {
+            ipc.open(
+                SRVSVC_PIPE,
+                SMB2ImpersonationLevel.Impersonation,
+                setOf(AccessMask.FILE_READ_DATA, AccessMask.FILE_WRITE_DATA),
+                null,
+                setOf(SMB2ShareAccess.FILE_SHARE_READ, SMB2ShareAccess.FILE_SHARE_WRITE),
+                SMB2CreateDisposition.FILE_OPEN,
+                null,
+            ).use { pipe ->
+                SrvsvcClient(SmbjNamedPipeTransport(pipe), errorMapper.messages).netShareEnum("\\\\$host")
+            }
+        }
+    }
+
     private fun connect(connection: SmbConnection, credential: SmbCredential): SmbSession {
         val client = SMBClient(config)
         try {
@@ -91,6 +147,8 @@ class SmbjGateway(
 
     companion object {
         private const val TEST_CONNECTION_TIMEOUT_MS = 10_000L
+        private const val IPC_SHARE = "IPC$"
+        private const val SRVSVC_PIPE = "srvsvc"
         private const val CONNECT_TIMEOUT_MS = 5_000
         private const val SOCKET_READ_TIMEOUT_S = 15L
         private const val REQUEST_TIMEOUT_S = 30L
@@ -113,6 +171,20 @@ class SmbjGateway(
             .withWriteBufferSize(BUFFER_SIZE)
             .withSecurityProvider(BCSecurityProvider())
             .build()
+    }
+}
+
+private class SmbjNamedPipeTransport(private val pipe: NamedPipe) : NamedPipeTransport {
+    override fun transact(request: ByteArray): ByteArray = pipe.transact(request)
+
+    override fun read(): ByteArray {
+        val buffer = ByteArray(READ_BUFFER_SIZE)
+        val n = pipe.read(buffer)
+        return if (n <= 0) ByteArray(0) else buffer.copyOf(n)
+    }
+
+    private companion object {
+        const val READ_BUFFER_SIZE = 64 * 1024
     }
 }
 

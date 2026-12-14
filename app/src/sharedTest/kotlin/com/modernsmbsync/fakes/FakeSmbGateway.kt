@@ -1,11 +1,14 @@
 package com.modernsmbsync.fakes
 
+import com.modernsmbsync.data.smb.RawShare
 import com.modernsmbsync.data.smb.RemoteEntry
 import com.modernsmbsync.data.smb.RenameOutcome
 import com.modernsmbsync.data.smb.SmbGateway
 import com.modernsmbsync.data.smb.SmbSession
+import com.modernsmbsync.data.smb.visibleShares
 import com.modernsmbsync.domain.model.ConnectionTestResult
 import com.modernsmbsync.domain.model.RemoteFolder
+import com.modernsmbsync.domain.model.ShareInfo
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbErrorType
@@ -14,6 +17,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.InputStream
 
 /**
@@ -48,6 +52,14 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
     /** Runs before each rename, e.g. to simulate a concurrent writer creating the target. */
     @Volatile
     var beforeRename: ((toPath: String) -> Unit)? = null
+
+    /** Shares as the server's NetrShareEnum reports them (filtered by [listShares] like SmbjGateway). */
+    @Volatile
+    var serverShares: List<RawShare> = emptyList()
+
+    /** When set, [listShares] fails with this type after a successful login. */
+    @Volatile
+    var listSharesFailure: SmbErrorType? = null
 
     /** Sessions returned by [open] that were not closed yet. */
     val openSessions: Int @Synchronized get() = sessionsOpened - sessionsClosed
@@ -137,6 +149,19 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
                     Session()
                 },
             )
+    }
+
+    override suspend fun listShares(
+        host: String,
+        domain: String,
+        username: String,
+        credential: SmbCredential,
+    ): SmbResult<List<ShareInfo>> {
+        record("listShares:$host")
+        return withTimeoutOrNull(LIST_SHARES_TIMEOUT_MS) {
+            val failure = connectFailure(credential) ?: listSharesFailure
+            if (failure != null) err(failure) else SmbResult.Ok(serverShares.visibleShares())
+        } ?: err(SmbErrorType.TIMEOUT)
     }
 
     /** Makes the next [times] [open] calls fail with [type]. */
@@ -322,6 +347,7 @@ class FakeSmbGateway(private val password: String? = null) : SmbGateway {
 
     private companion object {
         const val DIALECT = "SMB_3_1_1"
+        const val LIST_SHARES_TIMEOUT_MS = 10_000L
         const val BUFFER_SIZE = 64 * 1024
 
         fun key(path: String) = path.trim('/').lowercase()

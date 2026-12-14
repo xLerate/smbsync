@@ -42,6 +42,15 @@ class SmbjGatewaySambaTest : SmbGatewayContract() {
 
     override val root = "t-${UUID.randomUUID()}"
 
+    override val expectedShares = listOf("encrypted", "public", "readonly")
+
+    override suspend fun listShares(password: String?) = gateway().listShares(
+        SambaContainer.host,
+        "",
+        SambaContainer.USER,
+        credential(password ?: SambaContainer.PASSWORD),
+    )
+
     override suspend fun openSession(): SmbSession {
         val session = (gateway().open(connection(), credential()) as SmbResult.Ok).value
         session.ensureDirectories(root).ok()

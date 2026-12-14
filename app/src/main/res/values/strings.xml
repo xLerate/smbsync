@@ -167,4 +167,23 @@
     <string name="severity_warning">Warning</string>
     <string name="severity_error">Error</string>
     <string name="severity_critical">Critical</string>
+    <!-- Server discovery and share picker (US1) -->
+    <string name="smb_config_find_servers">Find servers</string>
+    <string name="smb_config_choose_share">Choose</string>
+    <string name="smb_config_choose_share_hint">Enter server, user name and password to list shares</string>
+    <string name="discovery_title">Servers on this network</string>
+    <string name="discovery_close">Close</string>
+    <string name="discovery_searching">searching…</string>
+    <string name="discovery_stop">Stop</string>
+    <string name="discovery_rescan">Scan again</string>
+    <string name="discovery_enter_manually">Enter manually</string>
+    <string name="discovery_current">Current</string>
+    <string name="discovery_empty">No servers found. Some servers don\'t announce themselves – enter the address manually.</string>
+    <string name="discovery_no_network">Connect to Wi-Fi or a local network to find servers.</string>
+    <string name="discovery_failed">Searching for servers failed – enter the address manually.</string>
+    <string name="share_picker_title">Choose share</string>
+    <string name="share_picker_loading">Loading…</string>
+    <string name="share_picker_empty">No shares available for this user.</string>
+    <string name="share_picker_access_denied">This server does not allow listing shares – enter the share name.</string>
+    <string name="share_picker_ok">OK</string>
 </resources>

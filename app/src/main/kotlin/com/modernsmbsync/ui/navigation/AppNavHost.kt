@@ -76,6 +76,7 @@ fun AppNavHost(
                         container.settingsRepository,
                         container.credentialRepository,
                         container.smbGateway,
+                        container.serverDiscovery,
                     )
                 },
                 onNavigateUp = { navController.navigateUp() },

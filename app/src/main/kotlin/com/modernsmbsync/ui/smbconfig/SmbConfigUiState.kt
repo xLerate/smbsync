@@ -1,5 +1,8 @@
 package com.modernsmbsync.ui.smbconfig
 
+import com.modernsmbsync.data.discovery.DiscoveredServer
+import com.modernsmbsync.data.discovery.DiscoveryUnavailableReason
+import com.modernsmbsync.domain.model.ShareInfo
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbConnectionValidator
 import com.modernsmbsync.domain.model.SmbErrorType
@@ -18,6 +21,8 @@ data class SmbConfigUiState(
     val test: ConnectionTestState = ConnectionTestState.NotTested,
     val showUntestedWarning: Boolean = false,
     val isLoading: Boolean = true,
+    val discovery: DiscoveryState = DiscoveryState.Idle,
+    val shareList: ShareListState = ShareListState.Idle,
 ) {
     private val validationErrors: List<SmbValidationError> get() = SmbConnectionValidator.validate(toConnection())
 
@@ -33,13 +38,19 @@ data class SmbConfigUiState(
 
     val canSave: Boolean get() = canTest
 
+    /** Listing shares needs host, user name and a typed or stored password; the share itself may be empty. */
+    val canChooseShare: Boolean
+        get() = !isLoading && host.isNotBlank() && username.isNotBlank() &&
+            (password.isNotEmpty() || showsStoredPasswordPlaceholder) && shareList != ShareListState.Loading
+
     fun toConnection(remotePath: String = ""): SmbConnection =
         SmbConnection(host.trim(), share.trim(), domain.trim(), username.trim(), remotePath)
 
     override fun toString(): String =
         "SmbConfigUiState(host=$host, share=$share, domain=$domain, username=$username, password=****, " +
             "hasStoredPassword=$hasStoredPassword, passwordEdited=$passwordEdited, touched=$touched, test=$test, " +
-            "showUntestedWarning=$showUntestedWarning, isLoading=$isLoading)"
+            "showUntestedWarning=$showUntestedWarning, isLoading=$isLoading, discovery=$discovery, " +
+            "shareList=$shareList)"
 }
 
 sealed interface ConnectionTestState {
@@ -51,6 +62,30 @@ sealed interface ConnectionTestState {
 
     /** The screen resolves the localized message from [type] (FR-009). */
     data class Failed(val type: SmbErrorType) : ConnectionTestState
+}
+
+/** The server discovery sheet (FR-001–FR-003); [Idle] means the sheet is closed. */
+sealed interface DiscoveryState {
+    data object Idle : DiscoveryState
+
+    data class Scanning(val servers: List<DiscoveredServer>) : DiscoveryState
+
+    data class Finished(val servers: List<DiscoveredServer>) : DiscoveryState
+
+    data class Unavailable(val reason: DiscoveryUnavailableReason) : DiscoveryState
+}
+
+/** The share picker (FR-004); [Idle] means the picker is closed. */
+sealed interface ShareListState {
+    data object Idle : ShareListState
+
+    data object Loading : ShareListState
+
+    data class Loaded(val shares: List<ShareInfo>) : ShareListState
+
+    data object Empty : ShareListState
+
+    data class Failed(val type: SmbErrorType) : ShareListState
 }
 
 sealed interface SmbConfigEvent {
@@ -77,6 +112,20 @@ sealed interface SmbConfigEvent {
     data object ConfirmSave : SmbConfigEvent
 
     data object DismissWarning : SmbConfigEvent
+
+    data object FindServers : SmbConfigEvent
+
+    data object StopDiscovery : SmbConfigEvent
+
+    data object DismissDiscovery : SmbConfigEvent
+
+    data class ServerPicked(val address: String) : SmbConfigEvent
+
+    data object ChooseShare : SmbConfigEvent
+
+    data class SharePicked(val name: String) : SmbConfigEvent
+
+    data object DismissSharePicker : SmbConfigEvent
 }
 
 sealed interface SmbConfigEffect {

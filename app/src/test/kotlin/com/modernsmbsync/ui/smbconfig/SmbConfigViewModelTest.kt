@@ -196,5 +196,8 @@ class SmbConfigViewModelTest {
 
         override suspend fun open(connection: SmbConnection, credential: SmbCredential): SmbResult<SmbSession> =
             SmbResult.Err(type, "failed: $type")
+
+        override suspend fun listShares(host: String, domain: String, username: String, credential: SmbCredential) =
+            SmbResult.Err(type, "failed: $type")
     }
 }
