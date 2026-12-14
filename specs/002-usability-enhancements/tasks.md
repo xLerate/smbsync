@@ -253,3 +253,107 @@ Task: "Add mimeType to SourceFile in main/domain/model/TransferPlan.kt"
 - [P] tasks = different files, no dependencies
 - Verify each test fails before implementing; commit after each task or logical group
 - The prototype is throwaway: no app code, theme or strings are generated from it
+
+
+---
+
+# Amendment 2026-12-14 — User Stories 4–7
+
+**Input**: spec.md (US4–US7, FR-028–FR-043), plan.md § Amendment, research.md R12–R17,
+data-model.md / contracts § Amendment 2026-12-14. Wireframes approved 2026-12-14
+(checklists/ui-prototype-review.md), so UI tasks are not blocked.
+Tests come first (constitution II): write each test task, see it fail, then implement.
+
+## Phase 7: Foundational (amendment) — blocks US4 and US5
+
+- [ ] T073 Add `CopyPhase.PAUSED` in app/src/main/kotlin/com/modernsmbsync/domain/model/CopyProgress.kt, `OperationStatus.STOPPED_BY_USER` and field `filteredFiles: Int = 0` in app/src/main/kotlin/com/modernsmbsync/domain/model/CopyOperation.kt, and `LogAction.FILTERED`, `PAUSED`, `RESUMED`, `STOPPED` in app/src/main/kotlin/com/modernsmbsync/domain/model/LogAction.kt (stored as text, no DB change for enums); fix every exhaustive `when` (summary/progress/log text) with placeholder strings in app/src/main/res/values/strings.xml
+- [ ] T074 [P] Write migration test app/src/androidTest/kotlin/com/modernsmbsync/data/db/AppDatabaseMigrationTest.kt using `MigrationTestHelper`: create v1 from app/schemas/com.modernsmbsync.data.db.AppDatabase/1.json with one operation row, run `MIGRATION_1_2`, assert `filtered_files` = 0 and other columns unchanged
+- [ ] T075 Room v2: add column `filtered_files INTEGER NOT NULL DEFAULT 0` to app/src/main/kotlin/com/modernsmbsync/data/db/CopyOperationEntity.kt, `version = 2` + `MIGRATION_1_2` (`ALTER TABLE copy_operations ADD COLUMN filtered_files INTEGER NOT NULL DEFAULT 0`) in app/src/main/kotlin/com/modernsmbsync/data/db/AppDatabase.kt, register it where the DB is built (app/src/main/kotlin/com/modernsmbsync/AppContainer.kt), map field in app/src/main/kotlin/com/modernsmbsync/data/db/RoomOperationRepository.kt; export app/schemas/.../AppDatabase/2.json; extend app/src/test/kotlin/com/modernsmbsync/data/db/RoomRepositoriesTest.kt round-trip with `filteredFiles`
+
+**Checkpoint**: build green, all existing tests pass, migration test passes on emulator.
+
+## Phase 8: User Story 4 — Destination screen with sections and filter (P1) 🎯
+
+**Goal**: one Destination screen with Share · Root folder (overlay) · Folder pattern · Filter; filter applied by the copy.
+**Independent test**: quickstart F1–F6, S1.
+
+### Tests (write first)
+
+- [ ] T076 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/filter/FileFilterTest.kt: validation (`Selected` needs ≥1 kind or extension → NoType; extension after normalization must match `[a-z0-9]{1,10}`, else InvalidExtension(e); Custom `from ≤ to` else RangeOrder); normalization (`" .PDF, mp3,pdf "` → `pdf, mp3`); `bounds(today)` (Last 7 days = [today−6, today], Last 30 days = [today−29, today], This year = [1 Jan, 31 Dec], Custom inclusive, All = null); `matchesType` via `MediaKind` + extension (case-insensitive); `matchesDate` (`FileDate.Unknown` only for All); `summary()` (null when All types + All time; e.g. `Images, Videos · Last 30 days`, `Images, pdf · 2025-01-01 – 2025-03-31`, `All file types · This year`)
+- [ ] T077 [P] [US4] Extend app/src/test/kotlin/com/modernsmbsync/data/settings/SettingsRepositoryContract.kt and app/src/test/kotlin/com/modernsmbsync/data/settings/SettingsRepositoryTest.kt: `fileFilter` round-trip for all `TimeRange`s; keys `filter_types` (`ALL` or `IMAGE,VIDEO`), `filter_extensions`, `filter_range` (`ALL|LAST_7_DAYS|LAST_30_DAYS|THIS_YEAR|CUSTOM`), `filter_from`/`filter_to` (ISO); migration default: empty store → Images+Videos, store with `local_tree_uri` or `smb_host` → All file types; migration runs once (user change survives restart)
+- [ ] T078 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEngineFilterTest.kt with CopyEngineHarness: type filter excludes txt and counts `filteredFiles`; extension `pdf` included; Last 7 days excludes old file and runs `READING_DATES` without pattern; Unknown date excluded when range ≠ All; all filtered → 0 copied, WARNING `FILTERED` "No files match the filter"; otherwise one INFO `FILTERED` entry with count; `totalFiles` counts matching files only; filter never deletes anything remote
+- [ ] T079 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/ui/destination/DestinationViewModelTest.kt: sections disabled without share; folder "not selected" state; `FolderSelected` saves remote path and closes chooser; `openFolderChooser` flag opens chooser once; pattern saved on commit only if valid & changed, FR-024 notice when earlier copies exist, invalid pattern keeps last saved; filter events save immediately, invalid filter shows error and keeps last valid; "All file types" disables kinds/extensions
+- [ ] T080 [P] [US4] Write app/src/test/kotlin/com/modernsmbsync/ui/destination/DestinationScreenTest.kt (Robolectric Compose) against tags in contracts/ui-contracts.md § DestinationScreen: `dest_share`, `dest_folder`, `dest_pattern`, `dest_filter`, `dest_section_disabled_<name>`, `filter_*`, `folder_chooser`; texts "Choose a share first", "Select a folder", error messages exactly as wireframed
+
+### Implementation
+
+- [ ] T081 [P] [US4] Implement app/src/main/kotlin/com/modernsmbsync/domain/filter/FileFilter.kt (`FileFilter`, `TypeSelection`, `TimeRange`, `FilterError`, validate/normalize/bounds/matchesType/matchesDate/summary) per data-model.md § FileFilter
+- [ ] T082 [US4] Add `fileFilter: Flow<FileFilter>` / `saveFileFilter` to app/src/main/kotlin/com/modernsmbsync/data/settings/SettingsRepository.kt and app/src/main/kotlin/com/modernsmbsync/data/settings/DataStoreSettingsRepository.kt with the keys above and a DataStore `DataMigration` (research R13); update the fake used in tests
+- [ ] T083 [US4] Apply the filter in app/src/main/kotlin/com/modernsmbsync/domain/copy/CopyEngine.kt: list → type filter → read dates if range ≠ All or pattern has variables → range filter → connect/scan/plan; persist `filteredFiles`; log FILTERED (INFO, or WARNING when nothing left) (research R14)
+- [ ] T084 [US4] Extract the folder list/navigation/new-folder UI from app/src/main/kotlin/com/modernsmbsync/ui/remotefolder/RemoteFolderScreen.kt into app/src/main/kotlin/com/modernsmbsync/ui/remotefolder/FolderBrowser.kt; remove pattern section and Change action from the RemoteFolder flow; `RemoteFolderViewModel` gets a `onSelected` callback instead of navigating; update app/src/test/kotlin/com/modernsmbsync/ui/remotefolder/* tests
+- [ ] T085 [US4] Implement app/src/main/kotlin/com/modernsmbsync/ui/destination/DestinationViewModel.kt and DestinationUiState.kt (state/events per contracts/ui-contracts.md § DestinationScreen), reusing pattern logic from PatternSection
+- [ ] T086 [US4] Implement app/src/main/kotlin/com/modernsmbsync/ui/destination/DestinationScreen.kt and FilterSection.kt: four section cards, `PatternSection` moved in, Material date pickers for Custom, folder chooser as full-height `ModalBottomSheet` hosting `FolderBrowser`; strings in app/src/main/res/values/strings.xml
+- [ ] T087 [US4] Navigation: add `Routes.DESTINATION`, remove `REMOTE_FOLDER` in app/src/main/kotlin/com/modernsmbsync/ui/navigation/Routes.kt; in app/src/main/kotlin/com/modernsmbsync/ui/navigation/AppNavHost.kt Home Destination → `destination`, `smb_config` Save/Back → `destination` with one-shot `openFolderChooser=true` via `SavedStateHandle` when host/share changed; update app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt
+- [ ] T088 [US4] Summary "Filtered out N" row (only N > 0) in app/src/main/kotlin/com/modernsmbsync/ui/summary/SummaryUiState.kt/SummaryScreen.kt/SummaryViewModel.kt with tests in app/src/test/kotlin/com/modernsmbsync/ui/summary/
+
+**Checkpoint**: US4 tests green; F1–F6, S1 pass on emulator.
+
+## Phase 9: User Story 5 — Pause and stop (P2)
+
+**Goal**: user can pause/resume/stop a running copy; never leaves partial files.
+**Independent test**: quickstart C1–C4.
+
+### Tests (write first)
+
+- [ ] T089 [P] [US5] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/RunControlTest.kt: transitions per data-model.md table (RUN→PAUSE→RUN, RUN/PAUSE→STOP, `stop()` idempotent, `pause()`/`resume()` ignored in STOP, `reset()` → RUN)
+- [ ] T090 [P] [US5] Write app/src/test/kotlin/com/modernsmbsync/domain/copy/CopyEnginePauseStopTest.kt: pause during upload aborts within one chunk, deletes `.part`, phase PAUSED, log PAUSED, no retry counted; resume logs RESUMED and recopies the same file to completion; stop while running or paused → `.part` deleted, log STOPPED (WARNING), status STOPPED_BY_USER, remaining files not copied; pause before retry/network wait honored; paused run never auto-stops (virtual time hours)
+- [ ] T091 [P] [US5] Extend app/src/test/kotlin/com/modernsmbsync/ui/progress/CopyProgressViewModelTest.kt and app/src/test/kotlin/com/modernsmbsync/ui/progress/CopyProgressScreenTest.kt: tags `progress_pause`, `progress_resume`, `progress_stop`, `stop_confirm`; paused text "Paused", speed/ETA hidden; Stop dialog "Stop copy?" Cancel keeps running, Stop calls `RunControl.stop()`; "Checking file dates…" phase text
+- [ ] T092 [P] [US5] Extend app/src/test/kotlin/com/modernsmbsync/service/CopyNotificationsTest.kt: running → action "Pause" (`ACTION_PAUSE`), paused → "Resume" (`ACTION_RESUME`) and text "Paused · n of m"; no Stop action; summary text for STOPPED_BY_USER "Stopped by user" in app/src/test/kotlin/com/modernsmbsync/ui/summary/SummaryScreenTest.kt
+
+### Implementation
+
+- [ ] T093 [US5] Implement app/src/main/kotlin/com/modernsmbsync/domain/copy/RunControl.kt (`StateFlow<RunCommand>`, pause/resume/stop/reset) and provide a singleton in app/src/main/kotlin/com/modernsmbsync/AppContainer.kt
+- [ ] T094 [US5] In app/src/main/kotlin/com/modernsmbsync/domain/copy/CopyEngine.kt: `reset()` at start; check command between files and before retries/waits; run `attemptOnce` in a child job cancelled by a watcher when command ≠ RUN; on PAUSE delete `.part`, emit PAUSED, log PAUSED, suspend until RUN (log RESUMED, reconnect if needed, retry same file) or STOP; on STOP finish `STOPPED_BY_USER` with STOPPED log (research R15)
+- [ ] T095 [US5] app/src/main/kotlin/com/modernsmbsync/service/CopyService.kt: handle `ACTION_PAUSE`/`ACTION_RESUME` (ignored when idle); release wake lock while paused, reacquire on resume (app/src/main/kotlin/com/modernsmbsync/service/WakeLockHolder.kt); app/src/main/kotlin/com/modernsmbsync/service/CopyNotifications.kt: Pause/Resume action PendingIntents and paused text
+- [ ] T096 [US5] app/src/main/kotlin/com/modernsmbsync/ui/progress/CopyProgressViewModel.kt, CopyProgressUiState.kt, CopyProgressScreen.kt: Pause/Resume/Stop buttons, paused state, stop confirmation dialog (replace "No cancel button" comment); summary status text in app/src/main/kotlin/com/modernsmbsync/ui/summary/; strings
+
+**Checkpoint**: US5 tests green; C1–C4 on emulator with Samba container.
+
+## Phase 10: User Story 6 — Log view order and default filter (P2)
+
+**Independent test**: quickstart L1.
+
+- [ ] T097 [P] [US6] Extend app/src/test/kotlin/com/modernsmbsync/data/db/OperationLogDaoTest.kt / app/src/test/kotlin/com/modernsmbsync/data/db/LogRepositoryContract.kt: `entries` newest first (`timestamp DESC, id DESC`, ties by id), export stays oldest first; app/src/test/kotlin/com/modernsmbsync/ui/logs/LogViewerViewModelTest.kt + LogViewerScreenTest.kt: default selection {WARNING, ERROR, CRITICAL}, Info off, empty text "No warnings or errors. Turn on Info to see all entries."
+- [ ] T098 [US6] Change ordering in app/src/main/kotlin/com/modernsmbsync/data/db/OperationLogDao.kt (+ fake repo), default `selected` in app/src/main/kotlin/com/modernsmbsync/ui/logs/LogViewerUiState.kt, empty text in app/src/main/kotlin/com/modernsmbsync/ui/logs/LogViewerScreen.kt and strings.xml
+
+## Phase 11: User Story 7 — Home labels (P3)
+
+**Independent test**: quickstart H1.
+
+- [ ] T099 [P] [US7] Update app/src/test/kotlin/com/modernsmbsync/ui/home/HomeScreenTest.kt and app/src/test/kotlin/com/modernsmbsync/ui/home/HomeViewModel*Test.kt: titles "Local folder", "Destination", "Copy" without numbers; tags `home_destination_share` (`\\host\share`), `home_destination_folder` (`/remotePath/pattern` or "Select a folder"), `home_destination_filter` only when `FileFilter.summary()` ≠ null
+- [ ] T100 [US7] Implement in app/src/main/kotlin/com/modernsmbsync/ui/home/HomeUiState.kt, HomeViewModel.kt (combine `fileFilter`), HomeScreen.kt; change `step_title` in strings.xml to the name only; update "1 Local folder"-style lookups in app/src/test/kotlin/com/modernsmbsync/ui/navigation/AppNavHostTest.kt and app/src/androidTest/kotlin/com/modernsmbsync/saf/FolderPickerFlowTest.kt
+
+## Phase 12: Polish (amendment)
+
+- [ ] T101 [P] Update README.md: Destination screen, filter, pause/stop, log view defaults
+- [ ] T102 Run `./gradlew spotlessApply` then `spotlessCheck lintDebug testDebugUnitTest sambaTest`; fix findings
+- [ ] T103 Run `connectedDebugAndroidTest -PsmbTestPort=1445` on emulator (see quickstart; stop Gradle daemons, `-memory 2048`) including AppDatabaseMigrationTest; record results
+- [ ] T104 Walk quickstart F1–F6, S1, C1–C4, L1, H1; note manual-only ones (notification on physical device)
+
+## Dependencies (amendment)
+
+- T073 → T075 → all US4/US5 tasks. T074 before T075.
+- US4: tests T076–T080 → T081 → T082 → T083; T084 → T085 → T086 → T087; T088 after T083.
+- US5 after T083 (both edit CopyEngine.kt): T089–T092 → T093 → T094 → T095, T096.
+- US6 independent of US4/US5 (only after T073). US7 needs T081/T082 (filter summary).
+- Polish last.
+
+## Parallel examples
+
+- After T075: T076, T077, T078, T079, T080, T089, T097 (different test files).
+- US6 (T097–T098) can run alongside US4 implementation.
+
+## Implementation strategy
+
+1. Phase 7 foundation, then US4 (MVP of the amendment): usable Destination screen + filter.
+2. US5 pause/stop. 3. US6 + US7 (small). 4. Polish, emulator run, then device test by the user.
