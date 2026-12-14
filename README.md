@@ -16,20 +16,29 @@ Feature specs, plans and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local
   shows the negotiated dialect and whether signing and encryption are on.
 - Find servers on the local network (see [Server discovery](#server-discovery)) and pick a share
   from the server's share list instead of typing it.
-- Home screen as three numbered steps (1 Local folder, 2 Destination, 3 Copy), each showing
-  whether it is ready, needs attention or not set. Destination combines server, share and remote
-  folder into one path (`\\server\share\folder`). Tapping it opens the server setup if no
-  server is saved, otherwise the folder picker, which has a Change button for the server or share.
-  Saving a different server or share resets the remote folder and Copy Now stays disabled until
-  a new folder is picked; changing only the user name or password keeps it.
+- Home screen as three steps (Local folder, Destination, Copy), each showing whether it is
+  ready, needs attention or not set. Destination shows `\\server\share` on the first line, the
+  root folder plus folder pattern (for example `/Handy/{year}/{month}`) on the second, and the
+  file filter on a third line when it restricts anything.
+- Destination screen with four sections: Share (opens the server setup), Root folder (opens a
+  folder chooser overlay with "+ New folder"), Folder pattern and Filter. Saving a different
+  server or share resets the root folder and opens the chooser; Copy Now stays disabled until a
+  folder is picked. Changing only the user name or password keeps it.
 - Optional folder pattern to sort files by date (see [Folder pattern](#folder-pattern)).
+- File filter by type (Images, Videos and/or extensions such as `pdf, txt`) and time range (All
+  time, last 7 / 30 days, this year, custom). New setups default to Images and Videos, all time;
+  existing setups keep copying everything. Filtered files are counted in the summary
+  ("Filtered out N") and the log.
 - Copy Now: recursive copy that keeps the folder structure and the files' last-modified time.
   Existing files are skipped, and names Windows cannot store are sanitized (`a:b.txt` → `a_b.txt`).
 - Survives a locked screen and network loss: waits for the network, retries with backoff, and
   reconnects. If the process is killed, the run is marked as interrupted and the next run cleans
   up leftover `.part` files.
+- Pause, Resume and Stop on the progress screen (Pause/Resume also in the notification). Pausing
+  releases the wake lock and keeps already copied files; Stop asks for confirmation and ends the
+  run as "Stopped by user".
 - Progress screen and notification with ETA, a summary, and a log viewer with severity filter and
-  `.txt` export.
+  `.txt` export. The log shows the newest entries first and only warnings and errors by default.
 
 ## Server discovery
 
@@ -51,8 +60,8 @@ cannot be tested on the emulator; use a real device.
 
 ## Folder pattern
 
-In the folder picker, "Sort into subfolders (optional)" adds a pattern below the selected
-remote folder, for example:
+In the Folder pattern section of the Destination screen, a pattern adds subfolders below the
+root folder, for example:
 
 | Pattern | Photo taken on 7 March 2025 goes to |
 |---------|--------------------------------------|
@@ -88,7 +97,8 @@ app/src/main/kotlin/com/modernsmbsync/
 ├── data/      credentials, db (Room), local (SAF), network, settings, smb (smbj gateway)
 ├── domain/    copy engine, models, name sanitizing, retry policy
 ├── service/   foreground copy service, notifications, wake lock
-└── ui/        Compose screens: home, local/remote folder, SMB config, progress, summary, logs
+└── ui/        Compose screens: home, local folder, destination (folder chooser, pattern, filter),
+               SMB config, progress, summary, logs
 ```
 
 ## Requirements

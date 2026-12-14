@@ -335,8 +335,8 @@ Tests come first (constitution II): write each test task, see it fail, then impl
 
 ## Phase 12: Polish (amendment)
 
-- [ ] T101 [P] Update README.md: Destination screen, filter, pause/stop, log view defaults
-- [ ] T102 Run `./gradlew spotlessApply` then `spotlessCheck lintDebug testDebugUnitTest sambaTest`; fix findings
+- [X] T101 [P] Update README.md: Destination screen, filter, pause/stop, log view defaults
+- [X] T102 Run `./gradlew spotlessApply` then `spotlessCheck lintDebug testDebugUnitTest sambaTest`; fix findings
 - [ ] T103 Run `connectedDebugAndroidTest -PsmbTestPort=1445` on emulator (see quickstart; stop Gradle daemons, `-memory 2048`) including AppDatabaseMigrationTest; record results
 - [ ] T104 Walk quickstart F1–F6, S1, C1–C4, L1, H1; note manual-only ones (notification on physical device)
 
