@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <rect width="1024" height="500" fill="#0D47A1"/>
+  <g fill="#FFFFFF" fill-opacity="0.08">
+    <circle cx="880" cy="70" r="6"/><circle cx="920" cy="70" r="6"/><circle cx="960" cy="70" r="6"/>
+    <circle cx="880" cy="110" r="6"/><circle cx="920" cy="110" r="6"/><circle cx="960" cy="110" r="6"/>
+    <circle cx="880" cy="150" r="6"/><circle cx="920" cy="150" r="6"/><circle cx="960" cy="150" r="6"/>
+  </g>
+  <g transform="translate(60 120) scale(0.27)">
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M410,145 L843,145 A50,50 0 0 1 893,195 L893,500 A50,50 0 0 1 843,550 L410,550 A50,50 0 0 1 360,500 L360,195 A50,50 0 0 1 410,145 Z M426,193 Q408,193 408,211 L408,452 L544,312 Q562,298 580,312 L670,408 L709,375 Q727,360 745,375 L847,478 L847,211 Q847,193 829,193 Z M692,279 A51,51 0 1 0 794,279 A51,51 0 1 0 692,279 Z M580,550 L673,550 L673,668 L740,668 Q765,668 750,686 L640,815 Q627,830 614,815 L504,686 Q489,668 514,668 L580,668 Z M495,755 L425,755 Q405,755 393,771 L277,925 Q265,941 265,961 L265,1058 Q265,1108 315,1108 L940,1108 Q990,1108 990,1058 L990,961 Q990,941 978,925 L867,771 Q855,755 835,755 L760,755 L722,798 L830,798 L910,913 L344,913 L423,798 L532,798 Z M782,983 L881,983 A27,27 0 0 1 881,1037 L782,1037 A27,27 0 0 1 782,983 Z" transform="translate(-265 -145)"/>
+  </g>
+  <text x="330" y="272" fill="#FFFFFF" font-family="Roboto, 'Noto Sans', 'DejaVu Sans', sans-serif" font-size="76" font-weight="700">Simple SMB Sync</text>
+  <text x="332" y="342" fill="#FFFFFF" fill-opacity="0.85" font-family="Roboto, 'Noto Sans', 'DejaVu Sans', sans-serif" font-size="38">Copy your photos to your NAS</text>
+</svg>
