@@ -31,6 +31,11 @@
 - Q: Should a paused copy stop on its own if it is not resumed for a long time? → A: No. It stays paused until the user taps Resume or Stop, or the system ends the run (then it is marked as interrupted).
 - Q: How should Stop behave in the copy notification, where a confirmation dialog cannot be shown? → A: The notification offers only Pause and Resume; Stop is offered only on the progress screen, with confirmation.
 
+### Session 2026-12-14 (amendment 2, after second device test)
+
+- Q: The sectioned Destination screen is confusing, and "Find servers", "Choose" (share) and the folder chooser look and behave differently. What should change? → A: Destination becomes a hub list; each section opens its own screen. All pickers (server, share, remote folder) use one full-screen layout. App-wide interaction rules R1–R7 apply (`contracts/ui-contracts.md`).
+- Q: How should editors save? → A: Each editor (Share, Folder pattern, Filter) has a Save button pinned at the bottom; leaving with unsaved changes asks "Discard changes?". This replaces autosave for pattern and filter.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Find servers on the local network (Priority: P1)
@@ -167,6 +172,25 @@ The home steps show their titles without numbers ("Local folder", "Destination",
 
 ---
 
+### User Story 8 - One consistent way to configure and choose (Priority: P1)
+
+The Destination screen is a short list: Share, Root folder, Folder pattern, Filter, each with its current value. Tapping a row opens a screen for that item only. Server, share and remote folder are chosen in pickers that all look and work the same: a full screen with ←, a status line, the list with the current value marked, and reload. Editors all save with a Save button and ask before discarding changes.
+
+**Why this priority**: The second device test found the sectioned screen confusing and the three pickers inconsistent (bottom sheet, dialog, overlay).
+
+**Independent Test**: From home, open Destination, then Share; open the server picker from the Server field and pick a server; open the share picker from the Share field and pick a share; Save leads to the folder picker; choose a folder and return to the hub. Open Folder pattern, change it, press ←, and confirm "Discard changes?"; the hub still shows the old pattern.
+
+**Acceptance Scenarios**:
+
+1. **Given** the Destination hub, **When** it is shown, **Then** it lists Share, Root folder, Folder pattern and Filter with their current values; the last three are dimmed with "Choose a share first" while no share is set.
+2. **Given** the Share editor, **When** the user taps the list icon in the Server field or in the Share field, **Then** a full-screen picker opens with the same layout for both; tapping an entry fills the field and returns; ← returns without a change.
+3. **Given** a share was changed and saved, **When** saving finishes, **Then** the folder picker of the new share opens; choosing a folder returns to the hub.
+4. **Given** any editor with unsaved changes, **When** the user presses ← or the system back, **Then** "Discard changes?" is asked; Discard leaves without saving, Cancel stays.
+5. **Given** an editor without changes, **When** the user presses ←, **Then** it closes without a question.
+6. **Given** the pattern or filter editor, **When** the user taps Save with valid input, **Then** the value is saved, the editor closes and the hub shows "Saved" briefly; invalid input keeps Save disabled and shows the error.
+
+---
+
 ### Edge Cases
 
 - Discovery on a network that blocks multicast or broadcast traffic: the list stays empty and manual entry remains available.
@@ -260,6 +284,13 @@ The home steps show their titles without numbers ("Local folder", "Destination",
 **Prototype for the amendment**
 
 - **FR-043**: Before User Stories 4–7 are implemented, text wireframes of every new or changed state (Destination screen with all four sections and their disabled, empty, error and set states; folder chooser overlay; filter editing; progress screen running/paused/stopping; log view default; home step labels) MUST be added to `contracts/ui-contracts.md` and approved by the product owner (constitution Review Requirements).
+
+**Consistent interaction (User Story 8; supersedes the in-place editing and overlay parts of FR-029–FR-031 and the immediate saving of FR-036)**
+
+- **FR-044**: The app MUST follow the interaction rules R1–R7 in `contracts/ui-contracts.md`: configuration and choice happen on full screens with ←; no bottom sheets; dialogs only for confirmations, warnings and a single text input; short confirmations as a snackbar.
+- **FR-045**: The Destination screen MUST be a hub list of Share, Root folder, Folder pattern and Filter; each row shows its current value and opens its own screen. The FR-028 disabled state applies to the rows.
+- **FR-046**: Server, share and remote folder pickers MUST share one layout: title with ←, reload action, status line (loading, empty, error with Retry), list with the current value marked, and "Enter manually" where typing is possible. Tapping an entry picks it and returns; ← returns without a change.
+- **FR-047**: The Share, Folder pattern and Filter editors MUST save only with a Save button pinned at the bottom. Leaving with unsaved changes MUST ask "Discard changes?". Saving a changed server or share MUST open the folder picker of the new share (FR-030 folder reset).
 
 ### Key Entities
 

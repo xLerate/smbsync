@@ -401,3 +401,94 @@ Notification: running "Copying · 412 of 1,248" [Pause]; paused "Paused · 412 o
 └──────────────────────────────────────┘
 ```
 
+
+---
+
+# Amendment 2 (2026-12-14, User Story 8) — approved
+
+Approved by the product owner on 2026-12-14. **Supersedes** "DestinationScreen (new)", the
+"Folder chooser overlay", the "Discovery bottom sheet" and the "Share picker dialog" above.
+
+## App-wide interaction rules (FR-044)
+
+| Rule | Content |
+|------|---------|
+| R1 Screens | Everything the user configures or chooses opens as a full screen with ← in the top bar. No bottom sheets. |
+| R2 Dialogs | Only for confirmations, warnings and a single text input ("New folder", "Stop copying?", "Discard changes?"). Never for lists. |
+| R3 Pickers | Server, share and remote folder share one layout (below). Tap = pick and return; current value has ✓; ← = no change; ⟳ = reload. |
+| R4 Editors | Share, Folder pattern, Filter: Save button pinned at the bottom; ← with unsaved changes asks "Discard changes?"; no autosave. |
+| R5 Hubs | Rows show title, current value and ›; unusable rows are dimmed with the reason. |
+| R6 Field pickers | Text fields that can also be chosen from a list have the same trailing list icon that opens the R3 picker; typing stays possible. |
+| R7 Feedback | Short confirmations ("Saved", "Exported") as a snackbar. |
+
+Exception: the local source folder uses the Android system folder picker.
+
+## Navigation (amendment 2)
+
+```text
+home ──► destination (hub)
+           ├ Share ──────► smb_config (editor)
+           │                 ├ Server [≡] ──► server picker ──pick/←──► smb_config
+           │                 ├ Share  [≡] ──► share picker  ──pick/←──► smb_config
+           │                 └ Save ─┬ host/share changed ─► remote_folder (picker) ─► destination
+           │                         └ otherwise ──────────► destination
+           ├ Root folder ─► remote_folder (picker) ──Use this folder / ←──► destination
+           ├ Folder pattern ─► pattern (editor) ──Save / ←──► destination
+           └ Filter ───────► filter (editor) ──Save / ←──► destination
+```
+
+## Destination hub (FR-045)
+
+Tags: `dest_share`, `dest_folder`, `dest_pattern`, `dest_filter`, `dest_section_disabled_<name>`.
+
+```text
+No share yet                         Everything set
+┌ ← Destination ───────────────┐     ┌ ← Destination ───────────────┐
+│ Share                      › │     │ Share                      › │
+│   Not set                    │     │   \\nas\photos · ronald      │
+│ Root folder        (dimmed)  │     │ Root folder                › │
+│   Choose a share first       │     │   /Backup                    │
+│ Folder pattern     (dimmed)  │     │ Folder pattern             › │
+│   Choose a share first       │     │   {year}/{month}             │
+│ Filter             (dimmed)  │     │ Filter                     › │
+│   Choose a share first       │     │   Images, Videos · All time  │
+└──────────────────────────────┘     └──────────────────────────────┘
+Share set, no folder: Root folder shows "⚠ Select a folder". No pattern: "None".
+After an editor saved: snackbar "Saved".
+```
+
+## Picker layout (FR-046, R3)
+
+Tags: `picker_<server|share|folder>`, `picker_refresh`, `picker_status`, `picker_retry`,
+`picker_manual`, item tags `discovery_item_<address>`, `share_item_<name>`.
+
+```text
+┌ ← Choose server ─────── ⟳ ──┐  ┌ ← Choose share ──────── ⟳ ──┐  ┌ ← Choose folder ─────── ⟳ ──┐
+│ ▔▔▔ Searching…               │  │ ▔▔▔ Loading shares…          │  │ \\nas\photos › Backup     ↑  │
+│ ✓ nas.local   192.168.1.10   │  │ ✓ photos   Family photos     │  │ 📁 2024                      │
+│   fritz.box   192.168.1.1    │  │   media                      │  │ 📁 Urlaub                    │
+│ ──────────────────────────── │  │ ──────────────────────────── │  │ ──────────────────────────── │
+│ ✎ Enter manually             │  │ ✎ Enter manually             │  │ + New folder                 │
+└──────────────────────────────┘  └──────────────────────────────┘  │ [     Use this folder      ] │
+Empty / error: message in the status line, [Retry].                  └──────────────────────────────┘
+"Enter manually" returns to the editor (same as ←).
+```
+
+## Editors (FR-047, R4)
+
+```text
+Share editor                            Pattern editor                       Filter editor
+┌ ← Share ─────────────────────┐        ┌ ← Folder pattern ────────────┐     ┌ ← Filter ────────────────────┐
+│ Server [nas.local       ≡]   │        │ [{year}/{month}            ] │     │ File types / Time range      │
+│ Share  [photos          ≡]   │        │ [{year}] [{month}] [{day}]   │     │ (as in amendment 1)          │
+│ Domain [                 ]   │        │ Example: \\nas\photos\…      │     │                              │
+│ User   [ronald           ]   │        │ Flatten note                 │     │                              │
+│ Pass.  [••••••        👁]    │        │                              │     │                              │
+│ ✓ Connected · SMB 3.1.1      │        │                              │     │                              │
+│ [Test connection]            │        │                              │     │                              │
+│ [          Save          ]   │        │ [          Save          ]   │     │ [          Save          ]   │
+└──────────────────────────────┘        └──────────────────────────────┘     └──────────────────────────────┘
+Save disabled while nothing changed or the input is invalid.
+← with changes: dialog "Discard changes?" [Cancel] [Discard].
+Pattern saved while earlier copies exist: FR-024 notice dialog, then back to the hub.
+```

@@ -342,6 +342,16 @@ Tests come first (constitution II): write each test task, see it fail, then impl
 - [X] T104 Walk quickstart F1–F6, S1, C1–C4, L1, H1; note manual-only ones (notification on physical device)
   - Automated: F1/F6 DestinationScreen/ViewModel tests, F2 SettingsRepositoryTest, F3–F5 CopyEngineFilterTest (+ "Checking file dates…" text), S1 AppNavHostTest, C1–C3 CopyEnginePauseStopTest + CopyProgress/Notifications tests, C4 WakeLockHolderTest, L1 log tests, H1 HomeScreenTest. Manual-only on the physical phone: notification Pause/Resume (C1/C2), long pause (C4), discovery.
 
+## Phase 13: User Story 8 — consistent interaction (amendment 2) 🎯
+
+**Goal**: Destination hub with one screen per section; one picker layout for server, share and folder; editors with Save + "Discard changes?" (FR-044–FR-047, rules R1–R7).
+
+- [ ] T105 [US8] Add shared components in app/src/main/kotlin/com/modernsmbsync/ui/components/: `PickerScreen` (title, ←, ⟳, status line with Retry, list, footer), `PickerRow` (✓ current), `EditorScreen` (pinned Save, BackHandler, "Discard changes?" dialog), `HubRow`; strings
+- [ ] T106 [US8] Server and share pickers: replace DiscoverySheet.kt and SharePickerDialog.kt with full-screen pickers built on `PickerScreen`; trailing list icon in Server and Share fields (R6); SmbConfigScreen becomes an `EditorScreen` (dirty state in SmbConfigUiState); update SmbConfigScreen*Test
+- [ ] T107 [US8] Remote folder picker as route `remote_folder` built on `PickerScreen` (breadcrumb status, New folder, "Use this folder"); smb_config Save with folder reset navigates to it; update FolderBrowserTest
+- [ ] T108 [US8] Split Destination: hub screen + `pattern` and `filter` editor routes with their own ViewModels (explicit Save, dirty check, FR-024 notice); hub snackbar "Saved"; update Destination tests, AppNavHostTest
+- [ ] T109 Update README and quickstart; run `spotlessApply`, `spotlessCheck lintDebug testDebugUnitTest`, `connectedDebugAndroidTest` on emulator
+
 ## Dependencies (amendment)
 
 - T073 → T075 → all US4/US5 tasks. T074 before T075.

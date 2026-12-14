@@ -1,10 +1,10 @@
 <!--
 Sync Impact Report
-- Version: 2.1.0 → 2.2.0 (MINOR: gate keeps its MUST, accepted prototype forms widened)
-- Changed: step 4 "UX Prototype" also accepts text wireframes of every state plus a flow
-  diagram instead of a clickable prototype
+- Version: 2.2.0 → 2.3.0 (MINOR: new UI consistency requirement)
+- Added: Review Requirements "UI consistency" — app-wide interaction rules (screens, pickers,
+  editors, dialogs, feedback) are defined once and every UI change MUST follow them
 - Templates: plan-template.md / tasks-template.md need no change
-- Follow-up: none (002 already uses wireframes in contracts/ui-contracts.md)
+- Follow-up: 002 rules R1–R7 in specs/002-usability-enhancements/contracts/ui-contracts.md
 -->
 # Modern SMBSync Constitution
 
@@ -260,6 +260,11 @@ Completing in-flight MVP spec 001 work MAY proceed only in Kotlin.
 - **UI changes**: Match the approved UX prototype (Feature Development Process step 4), or
   document and justify deviations; verified on phone and tablet sizes, dark/light theme, accessibility
   (content descriptions, contrast, font scaling), at minSdk and latest API
+- **UI consistency**: The same kind of interaction MUST look and behave the same everywhere
+  in the app. Choosing from a list, editing and saving a setting, confirming, and showing
+  feedback each have exactly one pattern, defined once as app-wide interaction rules
+  (currently `specs/002-usability-enhancements/contracts/ui-contracts.md`, rules R1–R7).
+  A new pattern requires changing those rules first, with product owner approval
 - **Third-party libraries**: Justify why no AndroidX alternative suffices; license
   compatible (Apache 2.0/MIT preferred); actively maintained; no known vulnerabilities;
   documented in the feature's `research.md`
@@ -296,4 +301,4 @@ NOT dictate architecture, UI patterns, features, or dependency choices (Principl
 - **MINOR**: New principles/sections or materially expanded guidance
 - **PATCH**: Clarifications, wording, typo fixes
 
-**Version**: 2.2.0 | **Ratified**: 2025-11-29 | **Last Amended**: 2026-12-14
+**Version**: 2.3.0 | **Ratified**: 2025-11-29 | **Last Amended**: 2026-12-14
