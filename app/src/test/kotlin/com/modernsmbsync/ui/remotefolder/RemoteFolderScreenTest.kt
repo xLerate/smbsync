@@ -3,6 +3,10 @@ package com.modernsmbsync.ui.remotefolder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -12,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.domain.model.SmbErrorType
@@ -192,5 +197,15 @@ class RemoteFolderScreenTest {
         compose.onNodeWithText("OK").performClick()
 
         assertEquals(listOf<RemoteFolderEvent>(RemoteFolderEvent.ConfirmPatternChange), events)
+    }
+
+    @Test
+    fun changeAndPatternToggleAreAccessible() {
+        show(inB.copy(host = "nas"))
+
+        compose.onNodeWithTag("remote_change_server").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("pattern_toggle")
+            .assertHeightIsAtLeast(48.dp)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
     }
 }

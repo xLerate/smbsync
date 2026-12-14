@@ -8,12 +8,15 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -101,6 +104,16 @@ class HomeScreenTest {
         compose.onNodeWithText("3 Copy").assertExists()
         compose.onNodeWithTag("step_state_destination", useUnmergedTree = true).assertContentDescriptionEquals("Ready")
         compose.onNodeWithTag("step_state_copy", useUnmergedTree = true).assertContentDescriptionEquals("Ready")
+    }
+
+    @Test
+    fun stepsAreAccessibleTouchTargets() {
+        show(ready)
+
+        listOf("step_local", "step_destination").forEach {
+            compose.onNodeWithTag(it).assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        }
+        compose.onNodeWithText("Copy Now").assertHeightIsAtLeast(48.dp)
     }
 
     @Test

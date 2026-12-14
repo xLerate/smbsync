@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,10 +38,16 @@ import com.modernsmbsync.domain.pattern.PatternVariable
 @Composable
 internal fun PatternSection(pattern: PatternUiState, onEvent: (RemoteFolderEvent) -> Unit) {
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        val expandedState = stringResource(
+            if (pattern.expanded) R.string.pattern_state_expanded else R.string.pattern_state_collapsed,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("pattern_toggle")
                 .clickable { onEvent(RemoteFolderEvent.TogglePattern) }
+                .semantics { stateDescription = expandedState }
                 .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

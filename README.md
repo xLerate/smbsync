@@ -6,14 +6,23 @@ and are written to the server as `.smbsync.part` files that are renamed only aft
 out. Every run is logged with INFO / WARNING / ERROR / CRITICAL entries that you can filter and
 export.
 
-Feature spec, plan and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local-to-smb-copy/).
+Feature specs, plans and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local-to-smb-copy/) and
+[`specs/002-usability-enhancements/`](specs/002-usability-enhancements/).
 
 ## Features
 
 - Pick a local source folder (SAF; the read permission is persisted).
 - Configure an SMB server (host, share, domain, user, password) and test the connection. The test
   shows the negotiated dialect and whether signing and encryption are on.
-- Browse the share and pick the target folder.
+- Find servers on the local network (see [Server discovery](#server-discovery)) and pick a share
+  from the server's share list instead of typing it.
+- Home screen as three numbered steps (1 Local folder, 2 Destination, 3 Copy), each showing
+  whether it is ready, needs attention or not set. Destination combines server, share and remote
+  folder into one path (`\\server\share\folder`). Tapping it opens the server setup if no
+  server is saved, otherwise the folder picker, which has a Change button for the server or share.
+  Saving a different server or share resets the remote folder and Copy Now stays disabled until
+  a new folder is picked; changing only the user name or password keeps it.
+- Optional folder pattern to sort files by date (see [Folder pattern](#folder-pattern)).
 - Copy Now: recursive copy that keeps the folder structure and the files' last-modified time.
   Existing files are skipped, and names Windows cannot store are sanitized (`a:b.txt` → `a_b.txt`).
 - Survives a locked screen and network loss: waits for the network, retries with backoff, and
@@ -21,6 +30,49 @@ Feature spec, plan and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local-t
   up leftover `.part` files.
 - Progress screen and notification with ETA, a summary, and a log viewer with severity filter and
   `.txt` export.
+
+## Server discovery
+
+Find servers on the server setup screen scans the Wi-Fi network you are connected to for about
+10 seconds using two methods at once:
+
+- DNS-SD / mDNS (`_smb._tcp`): NAS devices, macOS, Samba with Avahi.
+- WS-Discovery (UDP multicast on port 3702): Windows computers.
+
+Discovery sends no credentials and does not log in. Picking a server fills in only the address.
+Choose (next to the share field) then logs in with the user name and password you entered and lists the server's
+shares; administrative and hidden shares (ending in `$`) are not shown. You can always type the
+address and share by hand.
+
+Limits: servers that announce neither service (for example Samba without Avahi or wsdd, or a
+Windows PC with network discovery turned off) are not found; servers on another subnet or reached
+over VPN are not found; some guest or client-isolated Wi-Fi networks block multicast. Discovery
+cannot be tested on the emulator; use a real device.
+
+## Folder pattern
+
+In the folder picker, "Sort into subfolders (optional)" adds a pattern below the selected
+remote folder, for example:
+
+| Pattern | Photo taken on 7 March 2025 goes to |
+|---------|--------------------------------------|
+| `{year}/{month}` | `<folder>/2025/03/` |
+| `Photos/{year}/{month}/{day}` | `<folder>/Photos/2025/03/07/` |
+| `{year}-{month}` | `<folder>/2025-03/` |
+
+Only `{year}` (4 digits), `{month}` and `{day}` (2 digits) are supported; they can appear in any
+order and more than once. Unknown variables and invalid paths are rejected with a message, and a
+live preview shows the resulting path. With a pattern set, subfolders of the local folder are
+flattened: every file goes directly into its date folder. Missing folders are created; files that
+already exist there are skipped.
+
+The date is taken, in this order, from:
+
+1. The photo's date taken (EXIF) or the video's stored recording date.
+2. The file's last-modified date (all other files, and photos or videos without a stored date).
+3. If neither is available, the folder `Unknown date` replaces the date part.
+
+Each fallback is logged as a warning; the file is copied anyway.
 
 ## Tech stack
 
@@ -106,5 +158,7 @@ The password is never logged.
 - One-way copy only: nothing is deleted on the server, and files that changed after they were
   copied are not updated.
 - Only the last-modified time is kept; the creation time on the server is the copy time.
-- The SMB port is fixed at 445; there is no server discovery yet (both are planned, see the spec's
-  Out of Scope section).
+- The SMB port is fixed at 445.
+- Server discovery finds only servers that announce themselves on the local network (see
+  [Server discovery](#server-discovery)).
+- The folder pattern supports only the date variables `{year}`, `{month}` and `{day}`.

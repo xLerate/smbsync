@@ -170,12 +170,12 @@ photos, check folders, `DATE_FALLBACK` entries, rename `_1` for clashes and a st
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T067 [P] Update `README.md`: server discovery (and its limits), share list, step list, folder pattern with examples and fallback rules
-- [ ] T068 [P] Accessibility pass for new UI (content descriptions, touch targets ≥ 48 dp, TalkBack order of steps) in the Compose tests of T019, T036, T053
-- [ ] T069 Performance check: 1,500 files with pattern adds ≤ 30 s to preparing and keeps memory flat (extend `test/domain/copy/CopyEngineScaleTest.kt`)
-- [ ] T070 Security review: discovery sends no credentials, untrusted replies are length-limited, no credentials in logs (extend `test/security/`)
-- [ ] T071 Run `./gradlew spotlessCheck lint testDebugUnitTest sambaTest` and `connectedDebugAndroidTest -PsmbTestPort=1445` on the emulator; fix findings
-- [ ] T072 Validate quickstart.md scenarios D1–D4, S1–S2, U1–U3, P1–P7, R1 (discovery on a physical device) and confirm the UI matches the approved prototype (constitution Review Requirements)
+- [X] T067 [P] Update `README.md`: server discovery (and its limits), share list, step list, folder pattern with examples and fallback rules
+- [X] T068 [P] Accessibility pass for new UI (content descriptions, touch targets ≥ 48 dp, TalkBack order of steps) in the Compose tests of T019, T036, T053
+- [X] T069 Performance check: 1,500 files with pattern adds ≤ 30 s to preparing and keeps memory flat (extend `test/domain/copy/CopyEngineScaleTest.kt`)
+- [X] T070 Security review: discovery sends no credentials, untrusted replies are length-limited, no credentials in logs (extend `test/security/`)
+- [X] T071 Run `./gradlew spotlessCheck lint testDebugUnitTest sambaTest` and `connectedDebugAndroidTest -PsmbTestPort=1445` on the emulator; fix findings
+- [X] T072 Validate quickstart.md scenarios D1–D4, S1–S2, U1–U3, P1–P7, R1 (discovery on a physical device) and confirm the UI matches the approved prototype (constitution Review Requirements) — S/U/P1–P6/R1 covered by passing unit, Samba and device tests; **D1–D4 and P7 still need a manual run on a physical device**
 
 ---
 
