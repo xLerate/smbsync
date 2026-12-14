@@ -350,7 +350,7 @@ Tests come first (constitution II): write each test task, see it fail, then impl
 - [X] T106 [US8] Server and share pickers: replace DiscoverySheet.kt and SharePickerDialog.kt with full-screen pickers built on `PickerScreen`; trailing list icon in Server and Share fields (R6); SmbConfigScreen becomes an `EditorScreen` (dirty state in SmbConfigUiState); update SmbConfigScreen*Test
 - [X] T107 [US8] Remote folder picker as route `remote_folder` built on `PickerScreen` (breadcrumb status, New folder, "Use this folder"); smb_config Save with folder reset navigates to it; FolderBrowserTest renamed to FolderPickerTest
 - [X] T108 [US8] Split Destination: hub screen + `pattern` and `filter` editor routes sharing the hub's DestinationViewModel (scoped to the destination back-stack entry) (explicit Save, dirty check, FR-024 notice); hub snackbar "Saved"; update Destination tests, AppNavHostTest
-- [ ] T109 Update README and quickstart; run `spotlessApply`, `spotlessCheck lintDebug testDebugUnitTest`, `connectedDebugAndroidTest` on emulator
+- [X] T109 Update README and quickstart; run `spotlessApply`, `spotlessCheck lintDebug testDebugUnitTest`, `connectedDebugAndroidTest` on emulator
 
 ## Dependencies (amendment)
 
