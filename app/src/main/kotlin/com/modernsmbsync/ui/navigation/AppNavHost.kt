@@ -14,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.modernsmbsync.AppContainer
+import com.modernsmbsync.ui.about.AboutRoute
 import com.modernsmbsync.ui.destination.DestinationEvent
 import com.modernsmbsync.ui.destination.DestinationRoute
 import com.modernsmbsync.ui.destination.DestinationViewModel
@@ -66,6 +67,9 @@ fun AppNavHost(
                 },
                 onNavigate = { navController.navigate(it) },
             )
+        }
+        composable(Routes.ABOUT) {
+            AboutRoute(onBack = { navController.popBackStack() })
         }
         composable(Routes.LOCAL_FOLDER) {
             LocalFolderRoute(

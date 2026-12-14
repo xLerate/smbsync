@@ -1,0 +1,30 @@
+Simple SMB Sync copies a folder from your phone to a shared folder on your NAS, home server or Windows computer – over your own network, without any cloud.
+
+Pick a folder such as your camera photos, choose the server and the destination folder, and tap Copy Now. The app copies every file that is not on the server yet, keeps the folder structure and the date of each file, and tells you exactly what happened.
+
+HOW IT WORKS
+• Find servers in your network, or enter the address yourself
+• Choose the share and the folder from a list – no typing of paths
+• Works with SMB 2 and SMB 3 (Windows, Synology, QNAP, Samba, …), with signing and encryption when the server offers them
+• Files that already exist on the server are skipped, so you can run it again at any time
+• Copies keep running with the screen off; progress, pause and resume right in the notification
+• If the network drops, the app waits and continues
+
+SORT AND FILTER
+• Folder pattern: sort files into folders by date, for example /Photos/{year}/{month}
+• File filter: only images, only videos, or your own file types such as pdf
+• Time filter: all files, the last 7 or 30 days, this year, or a custom range
+
+KNOW WHAT HAPPENED
+• Summary after each copy: copied, skipped, filtered out, failed
+• Detailed log for every run, with filter and export
+
+PRIVATE BY DESIGN
+• No account, no cloud, no ads, no tracking
+• Your files go directly from your phone to your server
+• Your password is stored encrypted on your phone only
+• Open source: github.com/xLerate/smbsync
+
+WHAT IT DOES NOT DO
+• It copies in one direction only (phone → server). Nothing is deleted on the server, and files are not synchronised back.
+• SMB 1 is not supported.

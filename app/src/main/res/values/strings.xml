@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Modern SMB Sync</string>
+    <string name="app_name">Simple SMB Sync</string>
     
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -258,4 +258,16 @@
     <string name="filter_error_extension">\"%1$s\" is not a valid extension</string>
     <string name="filter_error_range">Start date is after end date</string>
     <string name="summary_filtered">Filtered out</string>
+
+    <!-- About (spec 003) -->
+    <string name="home_about">About</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_description">Copies folders from this phone to SMB shares on your NAS or computer.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_source_value">github.com/xLerate/smbsync</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_license">License</string>
+    <string name="about_license_value">Apache License 2.0</string>
+    <string name="about_no_browser">No app to open links</string>
 </resources>

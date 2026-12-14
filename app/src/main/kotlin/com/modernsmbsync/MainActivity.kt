@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
 import com.modernsmbsync.service.CopyNotifications
 import com.modernsmbsync.ui.navigation.AppNavHost
-import com.modernsmbsync.ui.theme.ModernSMBSyncTheme
+import com.modernsmbsync.ui.theme.SimpleSmbSyncTheme
 
 class MainActivity : ComponentActivity() {
     lateinit var container: AppContainer
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         pendingRoute = intent?.getStringExtra(CopyNotifications.EXTRA_ROUTE)
 
         setContent {
-            ModernSMBSyncTheme {
+            SimpleSmbSyncTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppNavHost(rememberNavController(), container, externalRoute = pendingRoute)
                 }

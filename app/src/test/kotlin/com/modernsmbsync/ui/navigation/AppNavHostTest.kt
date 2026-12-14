@@ -140,6 +140,18 @@ class AppNavHostTest {
     }
 
     @Test
+    fun aboutOpensAndReturns() {
+        launch()
+        compose.onNodeWithTag("home_about").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.ABOUT, currentRoute())
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.HOME, currentRoute())
+    }
+
+    @Test
     fun localFolderOpensAndReturns() = assertOpensAndReturns("Select local folder", Routes.LOCAL_FOLDER)
 
     @Test

@@ -1,0 +1,11 @@
+# Secret scan configuration (spec 003, FR-004).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Samba test container fixture credentials (local test server, not a real secret)"
+paths = [
+  '''testing/samba/.*''',
+  '''app/src/sharedTest/.*''',
+]
+regexes = ['''smbtest-pass''']

@@ -18,11 +18,11 @@ import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.domain.model.SmbCredential
 import com.modernsmbsync.domain.model.SmbResult
+import com.modernsmbsync.testing.SambaAvailability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,7 +51,7 @@ class SmbjSmokeTest {
         val reachable = runCatching {
             Socket().use { it.connect(InetSocketAddress(host, BuildConfig.SMB_TEST_PORT), 2_000) }
         }.isSuccess
-        assumeTrue("Samba not reachable at $host:${BuildConfig.SMB_TEST_PORT}", reachable)
+        SambaAvailability.requireOrSkip(reachable, required = BuildConfig.REQUIRE_SAMBA)
     }
 
     @Test

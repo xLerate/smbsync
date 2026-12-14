@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 17 builds the app; 21 runs the tests (Robolectric's SDK 36 sandbox needs it).
+      - name: Play listing lengths
+        run: .github/scripts/listing-lengths.test.sh
+
+      - name: Release script tests
+        run: |
+          git config --global init.defaultBranch main
+          .github/scripts/version-from-tag.test.sh
+          .github/scripts/release-notes.test.sh
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Format, lint, unit, Samba and coverage checks
+        run: ./gradlew spotlessCheck lintDebug testDebugUnitTest sambaTest koverVerify --no-daemon
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-reports
+          path: |
+            app/build/reports/**
+            app/build/test-results/**
+          retention-days: 14

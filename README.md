@@ -1,4 +1,6 @@
-# Modern SMB Sync
+# Simple SMB Sync
+
+[![CI](https://github.com/xLerate/smbsync/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xLerate/smbsync/actions/workflows/ci.yml)
 
 An Android app that copies a local folder (picked with the Storage Access Framework) to a folder
 on an SMB 2/3 share. Copies run unattended in a foreground service, skip files that already exist,
@@ -6,8 +8,13 @@ and are written to the server as `.smbsync.part` files that are renamed only aft
 out. Every run is logged with INFO / WARNING / ERROR / CRITICAL entries that you can filter and
 export.
 
-Feature specs, plans and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local-to-smb-copy/) and
-[`specs/002-usability-enhancements/`](specs/002-usability-enhancements/).
+Feature specs, plans and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local-to-smb-copy/),
+[`specs/002-usability-enhancements/`](specs/002-usability-enhancements/) and
+[`specs/003-play-store-launch/`](specs/003-play-store-launch/).
+
+Every push and pull request to `main` runs the `check` workflow (format, lint, unit, Samba and
+coverage checks); `main` accepts changes only through pull requests with a green check. Releases
+are built from `vX.Y.Z` tags, see [`RELEASING.md`](RELEASING.md).
 
 ## Features
 
@@ -176,3 +183,8 @@ The password is never logged.
 - Server discovery finds only servers that announce themselves on the local network (see
   [Server discovery](#server-discovery)).
 - The folder pattern supports only the date variables `{year}`, `{month}` and `{day}`.
+
+## License and privacy
+
+Licensed under the [Apache License 2.0](LICENSE). The app collects no data; see the
+[privacy policy](PRIVACY.md).
