@@ -135,12 +135,12 @@ class HomeViewModelCopyTest {
     }
 
     @Test
-    fun aReachableServerLeadsToTheConfirmationWithCountAndSize() = runTest {
+    fun aReachableServerLeadsToTheConfirmation() = runTest {
         val vm = ready()
 
         copyNow(vm)
 
-        assertEquals(CopyStep.Confirm(fileCount = 2, totalSizeBytes = 6), vm.state.copyStep)
+        assertEquals(CopyStep.Confirm, vm.state.copyStep)
         assertTrue("listFolders:backup" in gateway.calls)
         assertEquals(0, gateway.openSessions)
     }

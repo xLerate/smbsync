@@ -123,10 +123,7 @@
     <string name="home_blocker_remote_folder">Select a remote folder first</string>
     <string name="home_blocker_offline">No network connection</string>
     <string name="home_confirm_title">Start copy?</string>
-    <plurals name="home_confirm_message">
-        <item quantity="one">Copy %1$d file (%2$s) to %3$s?</item>
-        <item quantity="other">Copy %1$d files (%2$s) to %3$s?</item>
-    </plurals>
+    <string name="home_confirm_message">Copy to %1$s?</string>
     <string name="home_confirm_start">Start copy</string>
     <string name="home_notification_rationale_title">Copy notifications</string>
     <string name="home_notification_rationale">Allow notifications to follow the copy and see its result while the app is in the background.</string>

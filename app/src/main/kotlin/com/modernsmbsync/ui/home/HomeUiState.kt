@@ -75,7 +75,7 @@ sealed interface CopyStep {
     /** Server pre-flight is running. */
     data object Checking : CopyStep
 
-    data class Confirm(val fileCount: Int, val totalSizeBytes: Long) : CopyStep
+    data object Confirm : CopyStep
 
     data class Failed(@param:StringRes val messageRes: Int) : CopyStep
 }

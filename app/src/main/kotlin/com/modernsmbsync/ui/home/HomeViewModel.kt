@@ -119,7 +119,7 @@ class HomeViewModel(
         preflightJob = viewModelScope.launch {
             val error = preflight(connection)
             copyStep.value = if (error == null) {
-                CopyStep.Confirm(local.fileCount, local.totalSizeBytes)
+                CopyStep.Confirm
             } else {
                 CopyStep.Failed(error.messageRes())
             }

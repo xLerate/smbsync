@@ -58,7 +58,6 @@ import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.OperationStatus
 import com.modernsmbsync.domain.setup.SetupStep
 import com.modernsmbsync.domain.setup.StepState
-import com.modernsmbsync.service.CopyNotifications
 import com.modernsmbsync.service.CopyService
 import com.modernsmbsync.ui.localfolder.LocalFolderUiState
 import com.modernsmbsync.ui.localfolder.messageRes
@@ -136,9 +135,8 @@ fun HomeScreen(
         }
     }
 
-    (state.copyStep as? CopyStep.Confirm)?.let { confirm ->
+    if (state.copyStep == CopyStep.Confirm) {
         ConfirmDialog(
-            confirm = confirm,
             target = state.destinationPath.orEmpty(),
             onConfirm = {
                 if (!notificationsPrompted && needsNotificationPermission(context)) {
@@ -242,20 +240,12 @@ private fun CopyBlocker.messageRes(): Int = when (this) {
 }
 
 @Composable
-private fun ConfirmDialog(confirm: CopyStep.Confirm, target: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ConfirmDialog(target: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.home_confirm_title)) },
         text = {
-            Text(
-                pluralStringResource(
-                    R.plurals.home_confirm_message,
-                    confirm.fileCount,
-                    confirm.fileCount,
-                    CopyNotifications.formatSize(confirm.totalSizeBytes),
-                    target,
-                ),
-            )
+            Text(stringResource(R.string.home_confirm_message, target))
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.home_confirm_start)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) } },

@@ -251,11 +251,11 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theConfirmationShowsCountAndSizeAndConfirms() {
+    fun theConfirmationShowsOnlyTheTargetAndConfirms() {
         grantNotifications()
-        show(ready.copy(copyStep = CopyStep.Confirm(fileCount = 2, totalSizeBytes = 1_536)))
+        show(ready.copy(copyStep = CopyStep.Confirm))
 
-        compose.onNodeWithText("Copy 2 files (1.5 KB) to \\\\nas\\share\\backup?").assertExists()
+        compose.onNodeWithText("Copy to \\\\nas\\share\\backup?").assertExists()
         compose.onNodeWithText("Start copy").performClick()
 
         assertEquals(listOf<HomeEvent>(HomeEvent.Confirm), events)
@@ -264,7 +264,7 @@ class HomeScreenTest {
 
     @Test
     fun undecidedNotificationsShowTheRationaleThenAskAndStillStartWhenDenied() {
-        show(ready.copy(copyStep = CopyStep.Confirm(fileCount = 2, totalSizeBytes = 6)))
+        show(ready.copy(copyStep = CopyStep.Confirm))
 
         compose.onNodeWithText("Start copy").performClick()
         compose.onNodeWithText("Copy notifications").assertExists()

@@ -35,6 +35,7 @@
 
 - Q: The sectioned Destination screen is confusing, and "Find servers", "Choose" (share) and the folder chooser look and behave differently. What should change? → A: Destination becomes a hub list; each section opens its own screen. All pickers (server, share, remote folder) use one full-screen layout. App-wide interaction rules R1–R7 apply (`contracts/ui-contracts.md`).
 - Q: How should editors save? → A: Each editor (Share, Folder pattern, Filter) has a Save button pinned at the bottom; leaving with unsaved changes asks "Discard changes?". This replaces autosave for pattern and filter.
+- Q: The start-copy confirmation shows a file count and size that differ from the result when a filter is set. What should it show? → A: Only the target ("Copy to \\\\server\\share\\folder?"); count and size are left out (FR-048).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -291,6 +292,7 @@ The Destination screen is a short list: Share, Root folder, Folder pattern, Filt
 - **FR-045**: The Destination screen MUST be a hub list of Share, Root folder, Folder pattern and Filter; each row shows its current value and opens its own screen. The FR-028 disabled state applies to the rows.
 - **FR-046**: Server, share and remote folder pickers MUST share one layout: title with ←, reload action, status line (loading, empty, error with Retry), list with the current value marked, and "Enter manually" where typing is possible. Tapping an entry picks it and returns; ← returns without a change.
 - **FR-047**: The Share, Folder pattern and Filter editors MUST save only with a Save button pinned at the bottom. Leaving with unsaved changes MUST ask "Discard changes?". Saving a changed server or share MUST open the folder picker of the new share (FR-030 folder reset).
+- **FR-048**: The confirmation before a copy MUST show only the target path, without file count or total size (replaces 001 FR-014a's count and size; the result's counts are in the progress screen and summary).
 
 ### Key Entities
 
