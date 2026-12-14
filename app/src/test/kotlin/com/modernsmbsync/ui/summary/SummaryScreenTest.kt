@@ -54,6 +54,21 @@ class SummaryScreenTest {
     }
 
     @Test
+    fun filteredFilesAreShownOnlyWhenThereAreSome() {
+        var operation by mutableStateOf(done)
+        compose.setContent {
+            SummaryScreen(SummaryUiState.Loaded(operation), onNavigate = {}, onNavigateUp = {})
+        }
+        compose.onNodeWithTag("summary_filtered", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Filtered out").assertDoesNotExist()
+
+        operation = done.copy(filteredFiles = 37)
+
+        compose.onNodeWithTag("summary_filtered", useUnmergedTree = true).assertTextEquals("37")
+        compose.onNodeWithText("Filtered out").assertExists()
+    }
+
+    @Test
     fun eachEndStateHasItsOwnStatusText() {
         val expected = mapOf(
             OperationStatus.COMPLETED to "Copy complete",

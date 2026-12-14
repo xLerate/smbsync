@@ -13,6 +13,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.modernsmbsync.AppContainer
+import com.modernsmbsync.ui.destination.DestinationEvent
+import com.modernsmbsync.ui.destination.DestinationRoute
+import com.modernsmbsync.ui.destination.DestinationViewModel
 import com.modernsmbsync.ui.home.HomeRoute
 import com.modernsmbsync.ui.home.HomeViewModel
 import com.modernsmbsync.ui.localfolder.LocalFolderRoute
@@ -21,7 +24,6 @@ import com.modernsmbsync.ui.logs.LogViewerRoute
 import com.modernsmbsync.ui.logs.LogViewerViewModel
 import com.modernsmbsync.ui.progress.CopyProgressRoute
 import com.modernsmbsync.ui.progress.CopyProgressViewModel
-import com.modernsmbsync.ui.remotefolder.RemoteFolderRoute
 import com.modernsmbsync.ui.remotefolder.RemoteFolderViewModel
 import com.modernsmbsync.ui.smbconfig.SmbConfigRoute
 import com.modernsmbsync.ui.smbconfig.SmbConfigViewModel
@@ -80,27 +82,41 @@ fun AppNavHost(
                     )
                 },
                 onNavigateUp = { navController.navigateUp() },
-                onSaved = {
-                    navController.navigate(Routes.REMOTE_FOLDER) { popUpTo(Routes.HOME) }
+                onSaved = { folderReset ->
+                    if (folderReset) {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            DestinationViewModel.KEY_OPEN_FOLDER_CHOOSER,
+                            true,
+                        )
+                    }
+                    navController.navigateUp()
                 },
             )
         }
-        composable(Routes.REMOTE_FOLDER) {
-            RemoteFolderRoute(
-                viewModel = viewModel {
+        composable(Routes.DESTINATION) { entry ->
+            val destination = viewModel {
+                DestinationViewModel(
+                    container.settingsRepository,
+                    // The same handle smb_config writes the one-shot flag to.
+                    entry.savedStateHandle,
+                    localFileRepository = container.localFileRepository,
+                    mediaDateReader = container.mediaDateReader,
+                    operationRepository = container.operationRepository,
+                )
+            }
+            DestinationRoute(
+                viewModel = destination,
+                browserViewModel = viewModel {
                     RemoteFolderViewModel(
                         container.settingsRepository,
                         container.credentialRepository,
                         container.smbGateway,
                         container.dispatchers.io,
-                        localFileRepository = container.localFileRepository,
-                        mediaDateReader = container.mediaDateReader,
-                        operationRepository = container.operationRepository,
+                        onSelected = { destination.onEvent(DestinationEvent.FolderSelected(it)) },
                     )
                 },
+                onOpenShare = { navController.navigate(Routes.SMB_CONFIG) },
                 onNavigateUp = { navController.navigateUp() },
-                onSelected = { navController.popBackStack(Routes.HOME, inclusive = false) },
-                onChangeServer = { navController.navigate(Routes.SMB_CONFIG) },
             )
         }
         composable(Routes.COPY_PROGRESS) {

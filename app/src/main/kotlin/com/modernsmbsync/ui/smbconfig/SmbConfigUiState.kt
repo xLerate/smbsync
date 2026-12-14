@@ -129,5 +129,6 @@ sealed interface SmbConfigEvent {
 }
 
 sealed interface SmbConfigEffect {
-    data object Saved : SmbConfigEffect
+    /** [folderReset]: a new server or another share, so the root folder must be chosen again (FR-030). */
+    data class Saved(val folderReset: Boolean) : SmbConfigEffect
 }

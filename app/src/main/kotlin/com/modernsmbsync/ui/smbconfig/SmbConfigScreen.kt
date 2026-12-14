@@ -56,10 +56,10 @@ import com.modernsmbsync.ui.discovery.DiscoverySheet
 import kotlinx.coroutines.flow.drop
 
 @Composable
-fun SmbConfigRoute(viewModel: SmbConfigViewModel, onNavigateUp: () -> Unit, onSaved: () -> Unit) {
+fun SmbConfigRoute(viewModel: SmbConfigViewModel, onNavigateUp: () -> Unit, onSaved: (folderReset: Boolean) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
-        viewModel.effects.collect { if (it == SmbConfigEffect.Saved) onSaved() }
+        viewModel.effects.collect { if (it is SmbConfigEffect.Saved) onSaved(it.folderReset) }
     }
     SmbConfigScreen(state = state, onEvent = viewModel::onEvent, onNavigateUp = onNavigateUp)
 }

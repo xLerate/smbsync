@@ -16,6 +16,8 @@ class TargetPathResolver(private val dateReader: MediaDateReader) {
     suspend fun resolve(pattern: PathPattern, file: SourceFile): ResolvedTarget =
         targetFor(pattern, dateReader.dateOf(file))
 
+    suspend fun dateOf(file: SourceFile): FileDate = dateReader.dateOf(file)
+
     companion object {
         fun targetFor(pattern: PathPattern, date: FileDate): ResolvedTarget {
             val raw = pattern.format((date as? FileDate.Known)?.date)

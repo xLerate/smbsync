@@ -148,7 +148,7 @@ class SmbConfigViewModelTest {
             assertNull(settings.smbConnection.value)
 
             vm.onEvent(SmbConfigEvent.ConfirmSave)
-            assertEquals(SmbConfigEffect.Saved, awaitItem())
+            assertEquals(SmbConfigEffect.Saved(folderReset = true), awaitItem())
         }
         assertFalse(vm.state.showUntestedWarning)
         assertEquals(
@@ -167,7 +167,7 @@ class SmbConfigViewModelTest {
 
         vm.effects.test {
             vm.onEvent(SmbConfigEvent.Save)
-            assertEquals(SmbConfigEffect.Saved, awaitItem())
+            assertEquals(SmbConfigEffect.Saved(folderReset = true), awaitItem())
         }
         assertFalse(vm.state.showUntestedWarning)
     }
@@ -187,7 +187,7 @@ class SmbConfigViewModelTest {
         vm.effects.test {
             vm.onEvent(SmbConfigEvent.Save)
             vm.onEvent(SmbConfigEvent.ConfirmSave)
-            assertEquals(SmbConfigEffect.Saved, awaitItem())
+            assertEquals(SmbConfigEffect.Saved(folderReset = false), awaitItem())
         }
         assertEquals("stored", credentials.loadPassword()?.password?.concatToString())
         assertEquals("Backup", settings.smbConnection.value?.remotePath)
@@ -202,7 +202,7 @@ class SmbConfigViewModelTest {
         vm.effects.test {
             vm.onEvent(SmbConfigEvent.Save)
             vm.onEvent(SmbConfigEvent.ConfirmSave)
-            assertEquals(SmbConfigEffect.Saved, awaitItem())
+            assertEquals(SmbConfigEffect.Saved(folderReset = true), awaitItem())
         }
         assertEquals(
             SmbConnection("nas", "media", "", "ronald", "", remoteFolderSelected = false),
@@ -219,7 +219,7 @@ class SmbConfigViewModelTest {
         vm.effects.test {
             vm.onEvent(SmbConfigEvent.Save)
             vm.onEvent(SmbConfigEvent.ConfirmSave)
-            assertEquals(SmbConfigEffect.Saved, awaitItem())
+            assertEquals(SmbConfigEffect.Saved(folderReset = false), awaitItem())
         }
         assertEquals(SmbConnection("nas", "photos", "", "anna", "Handy"), settings.smbConnection.value)
     }
