@@ -43,6 +43,7 @@ import com.modernsmbsync.domain.copy.CopyEngine
 import com.modernsmbsync.domain.copy.CopyStateHolder
 import com.modernsmbsync.domain.copy.InterruptedOperationDetector
 import com.modernsmbsync.domain.copy.OperationLogger
+import com.modernsmbsync.domain.copy.RunControl
 import com.modernsmbsync.domain.pattern.TargetPathResolver
 import com.modernsmbsync.domain.retry.RetryPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +92,7 @@ class AppContainer(
     val operationRepository: OperationRepository = RoomOperationRepository(database),
     val logRepository: LogRepository = RoomLogRepository(database, dispatchers.io),
     val operationLogger: OperationLogger = OperationLogger(logRepository, clock, applicationScope),
+    val runControl: RunControl = RunControl(),
     val copyEngine: CopyEngine = CopyEngine(
         localFileRepository,
         smbGateway,
@@ -102,6 +104,7 @@ class AppContainer(
         dispatchers,
         settingsRepository,
         TargetPathResolver(mediaDateReader),
+        runControl = runControl,
     ),
     val copyStateHolder: CopyStateHolder = CopyStateHolder(),
     val interruptedOperationDetector: InterruptedOperationDetector =

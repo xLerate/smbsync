@@ -14,6 +14,7 @@ import com.modernsmbsync.AppContainer
 import com.modernsmbsync.ModernSmbSyncApp
 import com.modernsmbsync.domain.copy.CopyRequest
 import com.modernsmbsync.domain.copy.CopyTimeLimitException
+import com.modernsmbsync.domain.copy.RunCommand
 import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.SmbCredential
 import kotlinx.coroutines.CancellationException
@@ -22,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,6 +56,19 @@ class CopyService : Service() {
     // The type constant is inlined; ServiceCompat ignores it below API 29.
     @SuppressLint("InlinedApi")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Notification actions use startService, so no startForeground is owed; ignored when idle.
+        when (intent?.action) {
+            ACTION_PAUSE, ACTION_RESUME -> {
+                if (job == null) {
+                    stopSelf(startId)
+                } else if (intent.action == ACTION_PAUSE) {
+                    container.runControl.pause()
+                } else {
+                    container.runControl.resume()
+                }
+                return START_NOT_STICKY
+            }
+        }
         // Every startForegroundService call must be answered with startForeground, even an ignored one.
         ServiceCompat.startForeground(
             this,
@@ -88,9 +103,20 @@ class CopyService : Service() {
         try {
             wakeLock.withWakeLock {
                 val request = request(operationId) ?: return@withWakeLock
-                result = container.copyEngine.run(request) { progress ->
-                    container.copyStateHolder.update(progress)
-                    notifications.showProgress(progress)
+                coroutineScope {
+                    val followPause = launch {
+                        container.runControl.command.collect {
+                            if (it == RunCommand.PAUSE) wakeLock.pause() else wakeLock.resume()
+                        }
+                    }
+                    try {
+                        result = container.copyEngine.run(request) { progress ->
+                            container.copyStateHolder.update(progress)
+                            notifications.showProgress(progress)
+                        }
+                    } finally {
+                        followPause.cancel()
+                    }
                 }
             }
         } catch (e: CancellationException) {
@@ -117,6 +143,8 @@ class CopyService : Service() {
 
     companion object {
         const val EXTRA_OPERATION_ID = "com.modernsmbsync.extra.OPERATION_ID"
+        const val ACTION_PAUSE = "com.modernsmbsync.action.PAUSE"
+        const val ACTION_RESUME = "com.modernsmbsync.action.RESUME"
 
         /** The running instance, for device tests. */
         @VisibleForTesting

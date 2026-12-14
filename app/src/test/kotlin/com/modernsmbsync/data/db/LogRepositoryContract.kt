@@ -63,7 +63,12 @@ abstract class LogRepositoryContract {
             ),
         )
 
-        assertEquals(listOf("second", "first"), logs.entries("op1", setOf(LogSeverity.INFO)).first().map { it.filePath })
+        assertEquals(
+            listOf("second", "first"),
+            logs.entries("op1", setOf(LogSeverity.INFO)).first().map {
+                it.filePath
+            },
+        )
     }
 
     @Test

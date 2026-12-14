@@ -117,7 +117,13 @@ fun LogViewerScreen(
             if (state.entries.isEmpty()) {
                 Text(
                     text = stringResource(
-                        if (LogSeverity.INFO in state.selected) R.string.logs_empty else R.string.logs_empty_without_info,
+                        if (LogSeverity.INFO in
+                            state.selected
+                        ) {
+                            R.string.logs_empty
+                        } else {
+                            R.string.logs_empty_without_info
+                        },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(16.dp).testTag("log_empty"),

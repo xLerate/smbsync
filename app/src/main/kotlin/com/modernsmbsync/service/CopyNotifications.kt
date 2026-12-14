@@ -89,7 +89,7 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
 
     fun buildProgress(progress: CopyProgress?): Notification {
         val determinate = progress?.phase == CopyPhase.COPYING
-        return NotificationCompat.Builder(context, CHANNEL_PROGRESS)
+        val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText(progressText(progress))
@@ -99,8 +99,33 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setContentIntent(openRoute(Routes.COPY_PROGRESS))
-            .build()
+        // FR-040: Pause/Resume only; Stop needs the confirmation on the progress screen.
+        when (progress?.phase) {
+            null, CopyPhase.PREPARING, CopyPhase.FINISHING, CopyPhase.DONE -> Unit
+
+            CopyPhase.PAUSED ->
+                builder.addAction(
+                    0,
+                    context.getString(R.string.notification_resume),
+                    serviceAction(CopyService.ACTION_RESUME),
+                )
+
+            else ->
+                builder.addAction(
+                    0,
+                    context.getString(R.string.notification_pause),
+                    serviceAction(CopyService.ACTION_PAUSE),
+                )
+        }
+        return builder.build()
     }
+
+    private fun serviceAction(action: String): PendingIntent = PendingIntent.getService(
+        context,
+        action.hashCode(),
+        Intent(context, CopyService::class.java).setAction(action),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     /** At most one update per [THROTTLE_MS]; the newest skipped update is posted when the window ends. */
     @Synchronized
@@ -128,6 +153,8 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
 
     fun completionText(operation: CopyOperation): String = when {
         operation.status == OperationStatus.INTERRUPTED -> context.getString(R.string.notification_interrupted)
+
+        operation.status == OperationStatus.STOPPED_BY_USER -> context.getString(R.string.notification_stopped)
 
         operation.status == OperationStatus.STOPPED_DISK_FULL ->
             context.getString(R.string.notification_failed_disk_full)

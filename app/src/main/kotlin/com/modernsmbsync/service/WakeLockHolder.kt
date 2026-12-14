@@ -19,8 +19,22 @@ class WakeLockHolder(private val powerManager: PowerManager) {
         try {
             return block()
         } finally {
-            synchronized(this) { if (acquired.isHeld) acquired.release() }
+            synchronized(this) {
+                if (acquired.isHeld) acquired.release()
+                lock = null
+            }
         }
+    }
+
+    /** Lets the CPU sleep while the copy is paused (FR-038); [resume] takes the lock again. */
+    @Synchronized
+    fun pause() {
+        lock?.takeIf { it.isHeld }?.release()
+    }
+
+    @Synchronized
+    fun resume() {
+        lock?.takeIf { !it.isHeld }?.acquire(TIMEOUT_MS)
     }
 
     companion object {

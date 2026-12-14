@@ -11,18 +11,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,13 +48,19 @@ fun CopyProgressRoute(viewModel: CopyProgressViewModel, onNavigateUp: () -> Unit
             }
         }
     }
-    CopyProgressScreen(state, onNavigateUp)
+    CopyProgressScreen(state, viewModel::onEvent, onNavigateUp)
 }
 
-/** No cancel button: copies run unattended to the end (spec US4). */
+/** Pause/Resume and Stop (with confirmation) per US5; the notification only offers Pause/Resume. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CopyProgressScreen(state: CopyProgressUiState, onNavigateUp: () -> Unit, modifier: Modifier = Modifier) {
+fun CopyProgressScreen(
+    state: CopyProgressUiState,
+    onEvent: (CopyProgressEvent) -> Unit,
+    onNavigateUp: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (state.confirmStop) StopDialog(onEvent)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -76,15 +87,62 @@ fun CopyProgressScreen(state: CopyProgressUiState, onNavigateUp: () -> Unit, mod
                 Text(stringResource(R.string.progress_starting), style = MaterialTheme.typography.titleMedium)
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             } else {
-                ProgressDetails(progress, state.percent)
+                ProgressDetails(progress, state.percent, state.paused)
             }
+            if (state.showControls) Controls(state.paused, onEvent)
         }
     }
 }
 
 @Composable
-private fun ProgressDetails(progress: CopyProgress, percent: Int) {
-    val title = if (progress.phase == CopyPhase.READING_DATES) {
+private fun Controls(paused: Boolean, onEvent: (CopyProgressEvent) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (paused) {
+            Button(onClick = { onEvent(CopyProgressEvent.Resume) }, modifier = Modifier.testTag("progress_resume")) {
+                Text(stringResource(R.string.progress_resume))
+            }
+        } else {
+            OutlinedButton(onClick = {
+                onEvent(CopyProgressEvent.Pause)
+            }, modifier = Modifier.testTag("progress_pause")) {
+                Text(stringResource(R.string.progress_pause))
+            }
+        }
+        OutlinedButton(onClick = { onEvent(CopyProgressEvent.Stop) }, modifier = Modifier.testTag("progress_stop")) {
+            Text(stringResource(R.string.progress_stop), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun StopDialog(onEvent: (CopyProgressEvent) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onEvent(CopyProgressEvent.StopDismissed) },
+        title = { Text(stringResource(R.string.progress_stop_title)) },
+        text = { Text(stringResource(R.string.progress_stop_message)) },
+        confirmButton = {
+            TextButton(onClick = {
+                onEvent(CopyProgressEvent.StopConfirmed)
+            }, modifier = Modifier.testTag("stop_confirm")) {
+                Text(stringResource(R.string.progress_stop), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onEvent(CopyProgressEvent.StopDismissed) }) {
+                Text(stringResource(R.string.btn_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ProgressDetails(progress: CopyProgress, percent: Int, paused: Boolean) {
+    val title = if (paused) {
+        stringResource(R.string.progress_phase_paused)
+    } else if (progress.phase == CopyPhase.READING_DATES) {
         stringResource(R.string.progress_phase_reading_dates, progress.processedFiles, progress.totalFiles)
     } else {
         stringResource(progress.phase.labelRes())
@@ -112,6 +170,7 @@ private fun ProgressDetails(progress: CopyProgress, percent: Int) {
             formatSize(progress.totalBytes),
         ),
     )
+    if (paused) return
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(R.string.progress_speed, formatSize(progress.bytesPerSecond)))
         Text(etaText(progress.etaSeconds))

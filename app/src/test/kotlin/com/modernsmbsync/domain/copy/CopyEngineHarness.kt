@@ -52,6 +52,7 @@ class CopyEngineHarness(
     val logger = OperationLogger(logs, clock, scope.backgroundScope)
     val settings = FakeSettingsRepository()
     val dates = FakeMediaDateReader()
+    val runControl = RunControl()
     val engine = CopyEngine(
         local,
         gateway,
@@ -63,6 +64,7 @@ class CopyEngineHarness(
         testAppDispatchers(StandardTestDispatcher(scope.testScheduler)),
         settings,
         TargetPathResolver(dates),
+        runControl = runControl,
     )
 
     /** The run wipes it; [rerun] starts with a fresh one. */

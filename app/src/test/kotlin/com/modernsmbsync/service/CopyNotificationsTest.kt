@@ -64,6 +64,40 @@ class CopyNotificationsTest {
     }
 
     @Test
+    fun aRunningCopyOffersOnlyPause() {
+        val n = notifications.buildProgress(progress())
+
+        val action = n.actions.single()
+        assertEquals("Pause", action.title.toString())
+        val intent = shadowOf(action.actionIntent).savedIntent
+        assertEquals(CopyService.ACTION_PAUSE, intent.action)
+        assertEquals(CopyService::class.java.name, intent.component?.className)
+    }
+
+    @Test
+    fun aPausedCopyShowsItsPositionAndOffersOnlyResume() {
+        val n = notifications.buildProgress(progress(CopyPhase.PAUSED))
+
+        assertEquals("Paused · 36 of 120", n.text())
+        val action = n.actions.single()
+        assertEquals("Resume", action.title.toString())
+        assertEquals(CopyService.ACTION_RESUME, shadowOf(action.actionIntent).savedIntent.action)
+    }
+
+    @Test
+    fun noPauseActionBeforeCopyingStarts() {
+        assertNull(notifications.buildProgress(null).actions)
+    }
+
+    @Test
+    fun stoppedByUserOpensTheSummary() {
+        val n = completion(operation(OperationStatus.STOPPED_BY_USER, copied = 3))
+
+        assertEquals("Copy stopped by user. Tap to review.", n.text())
+        assertOpensSummary(n)
+    }
+
+    @Test
     fun successOpensTheSummary() {
         val n = completion(operation(OperationStatus.COMPLETED, copied = 118, skipped = 2))
 

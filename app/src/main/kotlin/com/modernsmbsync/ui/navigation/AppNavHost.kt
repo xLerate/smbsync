@@ -105,7 +105,7 @@ fun AppNavHost(
         }
         composable(Routes.COPY_PROGRESS) {
             CopyProgressRoute(
-                viewModel = viewModel { CopyProgressViewModel(container.copyStateHolder) },
+                viewModel = viewModel { CopyProgressViewModel(container.copyStateHolder, container.runControl) },
                 onNavigateUp = { navController.navigateUp() },
                 onFinished = { id -> navController.navigate(Routes.summary(id)) { popUpTo(Routes.HOME) } },
             )

@@ -105,6 +105,9 @@
     <string name="notification_reading_dates">Reading photo dates… (%1$d / %2$d)</string>
     <string name="notification_copying">Copying %1$d/%2$d · %3$s · %4$d%%</string>
     <string name="notification_waiting">Waiting for network…</string>
+    <string name="notification_pause">Pause</string>
+    <string name="notification_resume">Resume</string>
+    <string name="notification_stopped">Copy stopped by user. Tap to review.</string>
     <string name="notification_paused">Paused · %1$d of %2$d</string>
     <string name="notification_retrying">Retrying (%1$d/%2$d)…</string>
     <string name="notification_finishing">Finishing…</string>
@@ -143,6 +146,11 @@
 
     <!-- Copy progress (US4) -->
     <string name="progress_title">Copy progress</string>
+    <string name="progress_pause">Pause</string>
+    <string name="progress_resume">Resume</string>
+    <string name="progress_stop">Stop</string>
+    <string name="progress_stop_title">Stop copy?</string>
+    <string name="progress_stop_message">Files already copied stay on the server.</string>
     <string name="progress_starting">Starting copy…</string>
     <string name="progress_phase_preparing">Preparing…</string>
     <string name="progress_phase_scanning">Checking remote folder…</string>

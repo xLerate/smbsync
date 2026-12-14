@@ -49,6 +49,19 @@ class WakeLockHolderTest {
     }
 
     @Test
+    fun pauseReleasesAndResumeReacquiresTheLock() = runTest {
+        holder.withWakeLock {
+            holder.pause()
+            assertFalse(holder.isHeld)
+            holder.resume()
+            assertTrue(holder.isHeld)
+        }
+
+        holder.resume()
+        assertFalse(holder.isHeld)
+    }
+
+    @Test
     fun sixHourSafetyTimeout() = runTest {
         holder.withWakeLock {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofHours(6).minusMinutes(1))

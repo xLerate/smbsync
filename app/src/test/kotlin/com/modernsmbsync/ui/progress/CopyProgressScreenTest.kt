@@ -1,10 +1,14 @@
 package com.modernsmbsync.ui.progress
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.modernsmbsync.domain.copy.RunCommand
 import com.modernsmbsync.domain.model.CopyPhase
 import com.modernsmbsync.domain.model.CopyProgress
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,8 +31,12 @@ class CopyProgressScreenTest {
         retryAttempt = 0,
     )
 
-    private fun show(progress: CopyProgress?) = compose.setContent {
-        CopyProgressScreen(CopyProgressUiState(progress), onNavigateUp = {})
+    private val events = mutableListOf<CopyProgressEvent>()
+
+    private fun show(progress: CopyProgress?) = show(CopyProgressUiState(progress))
+
+    private fun show(state: CopyProgressUiState) = compose.setContent {
+        CopyProgressScreen(state, onEvent = { events += it }, onNavigateUp = {})
     }
 
     @Test
@@ -78,5 +86,49 @@ class CopyProgressScreenTest {
         show(copying.copy(phase = CopyPhase.READING_DATES, processedFiles = 812, totalFiles = 1_248, totalBytes = 0))
 
         compose.onNodeWithText("Reading photo dates… (812 / 1248)").assertExists()
+    }
+
+    @Test
+    fun aRunningCopyOffersPauseAndStop() {
+        show(copying)
+
+        compose.onNodeWithTag("progress_pause").performClick()
+        compose.onNodeWithTag("progress_stop").performClick()
+        compose.onNodeWithTag("progress_resume").assertDoesNotExist()
+
+        assertEquals(listOf(CopyProgressEvent.Pause, CopyProgressEvent.Stop), events)
+    }
+
+    @Test
+    fun aPausedCopyShowsPausedOffersResumeAndHidesSpeedAndEta() {
+        show(CopyProgressUiState(copying.copy(phase = CopyPhase.PAUSED), command = RunCommand.PAUSE))
+
+        compose.onNodeWithText("Paused").assertExists()
+        compose.onNodeWithText("512.0 KB/s").assertDoesNotExist()
+        compose.onNodeWithText("about 4 min left").assertDoesNotExist()
+        compose.onNodeWithTag("progress_pause").assertDoesNotExist()
+        compose.onNodeWithTag("progress_resume").performClick()
+
+        assertEquals(listOf<CopyProgressEvent>(CopyProgressEvent.Resume), events)
+    }
+
+    @Test
+    fun stopConfirmationExplainsThatCopiedFilesStay() {
+        show(CopyProgressUiState(copying, confirmStop = true))
+
+        compose.onNodeWithText("Stop copy?").assertExists()
+        compose.onNodeWithText("Files already copied stay on the server.").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("stop_confirm").performClick()
+
+        assertEquals(listOf(CopyProgressEvent.StopDismissed, CopyProgressEvent.StopConfirmed), events)
+    }
+
+    @Test
+    fun noControlsWhileStartingOrAfterStop() {
+        show(CopyProgressUiState(copying, command = RunCommand.STOP))
+
+        compose.onNodeWithTag("progress_pause").assertDoesNotExist()
+        compose.onNodeWithTag("progress_stop").assertDoesNotExist()
     }
 }

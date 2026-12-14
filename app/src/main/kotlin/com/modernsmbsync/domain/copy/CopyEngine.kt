@@ -29,8 +29,14 @@ import com.modernsmbsync.domain.pattern.TargetPathResolver
 import com.modernsmbsync.domain.retry.RetryPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
@@ -48,6 +54,8 @@ class CopyEngine(
     /** Source of the folder pattern (FR-016); without it the copy mirrors the local folder as in 001. */
     private val settings: SettingsRepository? = null,
     private val targetResolver: TargetPathResolver? = null,
+    /** Pause/stop requests from the user (US5); reset to RUN when a run starts. */
+    private val runControl: RunControl = RunControl(),
 ) {
     /** Always wipes [CopyRequest.credential]; rethrows cancellation after finalizing as INTERRUPTED. */
     suspend fun run(request: CopyRequest, onProgress: (CopyProgress) -> Unit): CopyOperation =
@@ -62,6 +70,9 @@ class CopyEngine(
     }
 
     private enum class Outcome { COPIED, SKIPPED, FAILED, DISK_FULL }
+
+    /** Unwinds the run when the user stops it; ends as [OperationStatus.STOPPED_BY_USER]. */
+    private class StopRequested : Exception()
 
     private inner class Run(private val request: CopyRequest, private val onProgress: (CopyProgress) -> Unit) {
         private val opId = request.operationId
@@ -98,6 +109,7 @@ class CopyEngine(
         private var copyingStartedAt: Long? = null
 
         suspend fun execute(): CopyOperation = try {
+            runControl.reset()
             operations.start(operation)
             log(
                 LogSeverity.INFO,
@@ -123,6 +135,12 @@ class CopyEngine(
                 finish(OperationStatus.INTERRUPTED)
             }
             throw e
+        } catch (_: StopRequested) {
+            withContext(NonCancellable) {
+                deletePart()
+                log(LogSeverity.WARNING, LogAction.STOPPED, currentFile, "Stopped by user")
+                finish(OperationStatus.STOPPED_BY_USER)
+            }
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             withContext(NonCancellable) {
                 deletePart()
@@ -168,6 +186,7 @@ class CopyEngine(
             }
             val resolved = if (pattern.hasVariables) readDates(pattern, files) else null
 
+            checkpoint()
             val connected = connect()
             if (connected is SmbResult.Err) {
                 return failAll(
@@ -187,6 +206,7 @@ class CopyEngine(
                 )}, signing ${onOff(open.signed)}, encryption ${onOff(open.encrypted)})",
             )
 
+            checkpoint()
             emit(CopyPhase.SCANNING_REMOTE)
             index = when (val scanned = scanner.scan(open, opId, target)) {
                 is SmbResult.Ok -> scanned.value
@@ -207,6 +227,7 @@ class CopyEngine(
 
             emit(CopyPhase.COPYING)
             for ((i, file) in plan.withIndex()) {
+                checkpoint()
                 currentFile = file.remoteRelativePath
                 retryAttempt = 0
                 val outcome = if (file.alreadyExists) {
@@ -255,6 +276,7 @@ class CopyEngine(
         ): List<Pair<SourceFile, ResolvedTarget>> {
             emit(CopyPhase.READING_DATES)
             val resolved = files.map { file ->
+                checkpoint()
                 val folder = targetResolver?.resolve(pattern, file)
                     ?: TargetPathResolver.targetFor(pattern, FileDate.Unknown)
                 processed++
@@ -303,8 +325,14 @@ class CopyEngine(
             val path = file.remoteRelativePath
             var attempt = 1
             while (true) {
+                checkpoint()
                 retryAttempt = attempt - 1
-                val step = attemptOnce(file)
+                val step = attemptUnlessPaused(file)
+                if (step == null) {
+                    // Aborted by pause/stop: not a failed attempt; the next checkpoint pauses or stops.
+                    deletePart()
+                    continue
+                }
                 when {
                     step == Step.Done -> {
                         operation =
@@ -349,10 +377,48 @@ class CopyEngine(
                 }
                 retryAttempt = attempt
                 emit(CopyPhase.COPYING)
-                delay(retryPolicy.delayForAttempt(attempt))
+                withTimeoutOrNull(retryPolicy.delayForAttempt(attempt)) {
+                    runControl.command.first { it != RunCommand.RUN }
+                }
                 if (!fail.sizeMismatch) connect()
                 attempt++
             }
+        }
+
+        /** Runs one attempt; returns null when a pause or stop request aborted it (research R15). */
+        private suspend fun attemptUnlessPaused(file: PlannedFile): Step? = coroutineScope {
+            val attempt = async { attemptOnce(file) }
+            val watcher = launch {
+                runControl.command.first { it != RunCommand.RUN }
+                attempt.cancel()
+            }
+            try {
+                attempt.await()
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                null
+            } finally {
+                watcher.cancel()
+            }
+        }
+
+        /** Honors a pause (waits, then resumes) or stop (throws [StopRequested]) request. */
+        private suspend fun checkpoint() {
+            when (runControl.command.value) {
+                RunCommand.RUN -> return
+                RunCommand.STOP -> throw StopRequested()
+                RunCommand.PAUSE -> Unit
+            }
+            deletePart()
+            val resumeIn = phase ?: CopyPhase.PREPARING
+            emit(CopyPhase.PAUSED)
+            log(LogSeverity.INFO, LogAction.PAUSED, currentFile, "Paused by user")
+            logger.flush()
+            if (runControl.command.first { it != RunCommand.PAUSE } == RunCommand.STOP) throw StopRequested()
+            log(LogSeverity.INFO, LogAction.RESUMED, currentFile, "Resumed")
+            // The server may have dropped an idle session while paused.
+            if (session != null) connect()
+            emit(resumeIn)
         }
 
         private suspend fun attemptOnce(file: PlannedFile): Step {
@@ -431,7 +497,16 @@ class CopyEngine(
             log(LogSeverity.ERROR, LogAction.WAITING_FOR_NETWORK, currentFile, "Network lost; waiting for it to return")
             var tick = 1
             while (true) {
-                withTimeoutOrNull(retryPolicy.delayForAttempt(tick)) { network.isOnline.first { it } }
+                withTimeoutOrNull(retryPolicy.delayForAttempt(tick)) {
+                    merge(
+                        network.isOnline.filter { it },
+                        runControl.command.filter { it != RunCommand.RUN },
+                    ).first()
+                }
+                if (runControl.command.value != RunCommand.RUN) {
+                    checkpoint()
+                    continue
+                }
                 if (connect() is SmbResult.Ok) break
                 tick++
             }
