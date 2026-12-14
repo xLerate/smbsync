@@ -42,13 +42,15 @@ Secrets are never echoed; Gradle reads them from env vars `SIGNING_*`.
 | Item | Value |
 |---|---|
 | Trigger | `workflow_call` (from `release.yml`, input `ref`) and `workflow_dispatch` (input `ref`, default `main`) |
-| Steps | enable KVM → start Samba container on port 1445 → android-emulator-runner (API 36, x86_64) → `./gradlew connectedDebugAndroidTest -PsmbTestPort=1445` |
+| Matrix | `api-level: [24, 36]` in parallel; both must pass |
+| Steps | enable KVM → start Samba container on port 1445 → wait ≤ 60 s for port 1445 → android-emulator-runner (x86_64) → `./gradlew connectedDebugAndroidTest -PsmbTestPort=1445 -PrequireSamba` |
 | Use | required job in `release.yml` (FR-006); timeout 45 min; `connectedDebugAndroidTest` retried once |
 
 ## Gradle interface
 
 | Property / env | Default | Used by |
 |---|---|---|
+| `-PrequireSamba` | unset → Samba tests skip if unreachable | `BuildConfig.REQUIRE_SAMBA` in debug; tests fail instead of skip |
 | `-PversionName` | `0.0.0-dev` | defaultConfig.versionName |
 | `-PversionCode` | `1` | defaultConfig.versionCode |
 | `SIGNING_STORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` | unset → release unsigned | signingConfigs.release |

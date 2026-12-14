@@ -36,9 +36,10 @@
 ## R4 Instrumented tests (FR-006)
 
 - **Decision** (clarified): `instrumented.yml` is a reusable workflow (`workflow_call`) and can
-  also be started by hand. `release.yml` calls it as a required job before `build`: API 36
-  emulator (`reactivecircus/android-emulator-runner`, KVM) with the Samba container,
-  `connectedDebugAndroidTest -PsmbTestPort=1445`. One automatic retry of the test task to absorb
+  also be started by hand. `release.yml` calls it as a required job before `build`: a matrix of API 24
+  (minSdk) and API 36 (latest) emulators in parallel, as the constitution requires; each (`reactivecircus/android-emulator-runner`, KVM) with the Samba container,
+  `connectedDebugAndroidTest -PsmbTestPort=1445 -PrequireSamba`. The job waits up to 60 s for the
+  Samba port; with `requireSamba` an unreachable Samba fails the tests instead of skipping them. One automatic retry of the test task to absorb
   emulator flakiness (e.g. "System UI isn't responding"); a second failure stops the release.
 - **Rationale**: Maintainer chose a hard gate; SC-002 relaxed to 60 min.
 - **Alternatives**: Manual run per checklist (rejected by maintainer); nightly run (does not

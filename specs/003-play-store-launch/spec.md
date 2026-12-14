@@ -104,7 +104,7 @@ As the developer, I want all screens reviewed against the app's interaction rule
 
 ### Edge Cases
 
-- A version tag is created for a version number that already exists or is lower than the last release: the release stops with a clear message; nothing is uploaded.
+- A new version tag whose version is equal to or lower than the last release: the release stops with a clear message; nothing is uploaded. Re-running the same tag (FR-016) is allowed.
 - Pull requests from forks: checks run, but no signing key or store access is available to them.
 - The upload key is lost: Play app signing lets the developer request a new upload key; the repository documents how.
 - Google Play requires new personal developer accounts to run a closed test with a minimum number of testers for a minimum period before production; this feature stops at the test track and documents that requirement.
@@ -135,7 +135,7 @@ As the developer, I want all screens reviewed against the app's interaction rule
 
 **Play Store**
 
-- **FR-012**: Each successful release MUST upload the same signed bundle with its release notes to the Play test track **internal testing**.
+- **FR-012**: Each successful release MUST upload the same signed bundle with its release notes to the Play test track **internal testing**. Exception: the very first build is uploaded manually in the Play Console, because the Play upload interface cannot create an app (quickstart Q4).
 - **FR-013**: The Play listing MUST contain the app name, short description (≤ 80 characters), full description, icon, feature graphic, at least 4 phone screenshots and a privacy policy link.
 - **FR-014**: A privacy policy MUST be published at a stable public address and state that the app collects and shares no personal data, stores server credentials only encrypted on the device, and talks only to the servers the user configures.
 - **FR-015**: The Play declarations (data safety, content rating, target audience, ads: none, foreground service type "data sync" with its justification, permissions) MUST be completed and recorded in this feature's documentation so they can be repeated.
