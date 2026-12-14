@@ -35,7 +35,7 @@ T012 (prototype approval) is done. Non-UI tasks of all stories may start after P
 - [X] T001 Add `androidx.exifinterface:exifinterface:1.4.2` to `gradle/libs.versions.toml` and `app/build.gradle.kts` (research R8; record the review in the dependency notes if 001 keeps one)
 - [X] T002 [P] Declare normal permission `android.permission.CHANGE_WIFI_MULTICAST_STATE` in `app/src/main/AndroidManifest.xml` (research R2; no dangerous permission)
 - [X] T003 [P] Extend `testing/samba/Dockerfile` with `avahi-daemon` (advertising `_smb._tcp`) and `wsdd` so a physical device on the same LAN can discover the test server (quickstart D1–D2)
-- [X] T004 [P] Scaffold the throwaway prototype: `prototype/package.json` (`@a2ui/lit`, `vite`, scripts `dev`), `prototype/index.html`, `prototype/README.md` (run: `npm install && npm run dev`; local only, sample data only), and add `prototype/node_modules/` to `.gitignore` (research R11)
+- [ ] T004 [P] Decide the prototype tool and record the decision in research R11 (requirements listed there); scaffold it outside the app build
 
 ---
 
@@ -44,12 +44,12 @@ T012 (prototype approval) is done. Non-UI tasks of all stories may start after P
 **Purpose**: Show and approve the full UX flow of US1–US3 before UI implementation (FR-015a,
 constitution workflow step 4). Rough look is fine; flow and states must be complete.
 
-- [X] T005 Implement the click-through stub `prototype/src/flow.ts`: renders the screens from `prototype/src/screens.ts` with `@a2ui/lit`, maps button actions to the next screen/state, plus a "state switcher" to jump to any state
-- [X] T006 [P] Write home step list screens in `prototype/src/screens.ts` (group Home): all steps NOT_SET; server saved but remote folder not selected ("Select a folder on \\\\nas\\photos"); all READY with pattern line; offline (Copy blocked); BLOCKED reason "Set up a server first" (ui-contracts HomeScreen)
-- [X] T007 [P] Write server screens in `prototype/src/screens.ts` (groups Server setup, Server discovery, Share list): form with "Find servers" and "Choose"; discovery sheet Scanning (growing list, Stop), Finished with "Current" chip, Finished empty (manual entry hint), Unavailable (no Wi-Fi); share picker Loading / Loaded / Empty / Failed ACCESS_DENIED; "Change server?" reset warning (ui-contracts SmbConfigScreen)
-- [X] T008 [P] Write remote folder screens in `prototype/src/screens.ts` (groups Remote folder, Folder pattern): header "Folders on \\\\host\\share", pattern section collapsed/expanded, chips, live preview, invalid pattern error "Unknown variable {hour}…", flatten note, "Files already on the server are not moved" dialog (ui-contracts RemoteFolderScreen)
-- [X] T009 [P] Write copy progress screen in `prototype/src/screens.ts` (group Copy) with "Reading photo dates… (n / total)" and a summary showing `FOLDER_CREATED`, `DATE_FALLBACK`, `RENAMED` entries
-- [X] T010 Wire the three end-to-end flows in `prototype/src/flow.ts`: (a) first setup via discovery + share list → remote folder → copy; (b) change server → warning → folder reset → home shows "Select a folder"; (c) set pattern `Photos/{year}/{month}` → preview → copy with date reading
+- [ ] T005 Set up the click-through mechanics in the chosen tool: button actions lead to the next screen/state, plus a way to jump to any state
+- [ ] T006 [P] Build home step list screens: all steps NOT_SET; server saved but remote folder not selected ("Select a folder on \\\\nas\\photos"); all READY with pattern line; offline (Copy blocked); BLOCKED reason "Set up a server first" (ui-contracts HomeScreen)
+- [ ] T007 [P] Build server screens: form with "Find servers" and "Choose"; discovery sheet Scanning (growing list, Stop), Finished with "Current" chip, Finished empty (manual entry hint), Unavailable (no Wi-Fi); share picker Loading / Loaded / Empty / Failed ACCESS_DENIED; "Change server?" reset warning (ui-contracts SmbConfigScreen)
+- [ ] T008 [P] Build remote folder screens: header "Folders on \\\\host\\share", pattern section collapsed/expanded, chips, live preview, invalid pattern error "Unknown variable {hour}…", flatten note, "Files already on the server are not moved" dialog (ui-contracts RemoteFolderScreen)
+- [ ] T009 [P] Build copy progress screen with "Reading photo dates… (n / total)" and a summary showing `FOLDER_CREATED`, `DATE_FALLBACK`, `RENAMED` entries
+- [ ] T010 Wire the three end-to-end flows: (a) first setup via discovery + share list → remote folder → copy; (b) change server → warning → folder reset → home shows "Select a folder"; (c) set pattern `Photos/{year}/{month}` → preview → copy with date reading
 - [X] T011 Create `specs/002-usability-enhancements/checklists/ui-prototype-review.md` listing every screen/state from T006–T009 and flows (a)–(c) as checkboxes, plus sections "Findings" and "Spec changes"
 - [ ] T012 Review session with the maintainer: walk flows (a)–(c), record findings and approval (name, date) in `checklists/ui-prototype-review.md`; apply agreed changes to `spec.md` / `contracts/ui-contracts.md` before any (UI) task starts
 

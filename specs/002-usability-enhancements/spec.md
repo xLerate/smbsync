@@ -16,7 +16,7 @@
 - Q: If two different photos with the same file name end up in the same date folder, what should happen? → A: Copy both; rename the second (`IMG_0001_1.jpg`) with a warning. A file counts as already copied only if name and size match.
 - Q: After you pick a discovered server, should the app also list that server's shares so you can choose one instead of typing its name? → A: Yes. After user name and password are entered, the app lists the shares to pick from; manual entry stays possible.
 - Q: When a date pattern is set, how should videos and other non-photo files be sorted? → A: All files use the pattern: photos and videos use their stored recording date, every other file its last-modified date (FR-026 fallback).
-- Q: Before the new screens are implemented, should a clickable prototype be reviewed and approved, and if so, which kind? → A: Yes, a rough, throwaway A2UI prototype rendered locally in the browser; the look only approximates the app, but the UX flow (every step, state and transition) is shown in detail. Reviewed and approved before the screens are implemented.
+- Q: Before the new screens are implemented, should a clickable prototype be reviewed and approved, and if so, which kind? → A: Yes, a rough, throwaway clickable prototype (tool to be decided); the look only approximates the app, but the UX flow (every step, state and transition) is shown in detail. Reviewed and approved before the screens are implemented.
 
 ## User Scenarios & Testing *(mandatory)*
 

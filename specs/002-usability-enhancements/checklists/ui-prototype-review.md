@@ -1,8 +1,8 @@
 # UI Prototype Review: Usability Enhancements (002)
 
 **Purpose**: Constitution workflow step 4 (UX Prototype). This review gate blocks every (UI) task in `tasks.md`.
-**Prototype**: `prototype/`. Run it with `cd prototype && npm install && npm run dev`, then open http://localhost:5179.
-**How to review**: Walk flows (a)–(c) first, then spot-check single states from the sidebar. Tick an item once its UX flow is acceptable, possibly with findings noted below. Use the screen id from the prototype (shown under the phone) when recording findings.
+**Prototype**: tool to be decided (research R11).
+**How to review**: Walk flows (a)–(c) first, then spot-check single states. Tick an item once its UX flow is acceptable, possibly with findings noted below. Use the state ids below when recording findings.
 
 ## Flows
 

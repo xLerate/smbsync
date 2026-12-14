@@ -157,25 +157,15 @@ the newest file of the selected local folder (or "today" if none) and renders th
 
 ## R11 — How is the UI prototype built (FR-015a)?
 
-**Decision**: **A2UI prototype** (Google A2UI 1.0, Apache-2.0). The four affected screens and
-all their states are written as A2UI v1.0 component messages (built with small TypeScript
-helpers in `prototype/src/screens.ts` instead of hand-written JSON) and rendered locally in the browser
-with the `@a2ui/lit` renderer from npm (basic component catalog). A small local stub handles
-button actions by swapping to the next message set, so the full click-through flow of US1–US3
-works without an agent, backend or network access. Location: `prototype/` in the repository
-root (not part of the Gradle build). Run with `npm install && npm run dev`. Approval is
-recorded in `checklists/ui-prototype-review.md`.
+**Status**: **Open** — the prototype tool is still to be decided.
 
-**Rationale**: the user needs a quick, rough idea of the app with the UX flow shown in detail;
-the visual look does not need to match Material 3. JSON screens are fast to change during
-review, and the prototype is clearly separated from production code.
+**Requirements for the choice**: rough look is fine, but every step, state and transition of
+US1–US3 must be clickable; runs locally with sample data only (no real hosts, credentials or
+user files); throwaway and separate from production code (no app code, theme or strings are
+generated from it). Approval is recorded in `checklists/ui-prototype-review.md`.
 
-**Constraints**: throwaway; no app code, theme or strings are generated from it. Sample data
-only (no real hosts, credentials or user files). The hosted A2UI Composer is not used, so
-nothing is sent to third-party sites.
-
-**Alternatives considered**:
+**Candidates**:
 - *Compose prototype* (real screens with fake state): exact look and reusable, but slower to
-  iterate on flow changes before the layout is agreed. Rejected by the user for this step; the
-  stateless screens are still built test-first afterwards (Principle VI).
+  iterate on flow changes before the layout is agreed; screens are still built test-first
+  afterwards (Principle VI).
 - *Figma*: good visuals, weaker for detailed state/flow walk-throughs.

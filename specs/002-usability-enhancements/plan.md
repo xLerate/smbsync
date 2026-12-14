@@ -23,9 +23,9 @@ Three usability improvements on top of the 001 MVP:
    flattened; name clashes are renamed and "already copied" requires name **and** size to match
    (research R6–R9).
 
-4. **UI prototype gate (FR-015a)**: a throwaway A2UI prototype (static JSON + `@a2ui/lit`
-   renderer, local only, in `prototype/`) walks through the full UX flow of US1–US3 and is
-   approved before UI implementation starts (research R11).
+4. **UI prototype gate (FR-015a)**: a throwaway clickable prototype (tool to be decided,
+   research R11) walks through the full UX flow of US1–US3 and is
+   approved before UI implementation starts.
 
 ## Technical Context
 
@@ -71,8 +71,8 @@ migration path.
 | V. MVP-First | Only `{year}/{month}/{day}`; no profiles, no extra variables, no file renaming. SMBSync2 not consulted for code. | PASS |
 | VI. Test-First | Each story has red tests first: planner/pattern unit tests, discovery parser tests, SRVSVC codec tests + Samba test, Compose UI tests for home steps and warning dialog. | PASS |
 | Security | Discovery sends no credentials; share listing uses the same Keystore credential and never logs it; untrusted discovery replies are length-limited and validated like typed host names. | PASS |
-| UX Prototype (workflow step 4) | A2UI click-through prototype of US1–US3 approved before UI tasks (FR-015a, research R11). | PASS (planned gate) |
-| Third-party review | Only new app artifact is AndroidX (research R8). The A2UI prototype's npm packages are dev-only, outside the app build (research R11). | PASS |
+| UX Prototype (workflow step 4) | Click-through prototype of US1–US3 approved before UI tasks (FR-015a, research R11). | PASS (planned gate) |
+| Third-party review | Only new app artifact is AndroidX (research R8). | PASS |
 
 **Post-design re-check (after Phase 1)**: PASS. The design adds no violation; Complexity
 Tracking stays empty.
@@ -131,14 +131,6 @@ app/src/test/kotlin/…/integration/samba/  # Samba (Testcontainers, `sambaTest`
 app/src/androidTest/…                  # discovery smoke, media date reader on device
 ```
 
-```text
-prototype/                             # NEW, throwaway A2UI prototype (FR-015a), not in Gradle build
-├── package.json                       # @a2ui/lit, vite
-├── index.html
-├── src/a2ui.ts                        # helpers that build A2UI v1.0 component lists
-├── src/screens.ts                     # all screens/states, flows and review notes
-└── src/flow.ts                        # action → next screen stub, navigation, notes panel
-```
 
 **Structure Decision**: keep the single `app` module and the existing package layout
 (`data/`, `domain/`, `ui/`); new concerns get their own packages (`data/discovery`,
