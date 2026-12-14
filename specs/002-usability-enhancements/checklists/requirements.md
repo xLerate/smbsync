@@ -32,3 +32,4 @@
 ## Notes
 
 - Clarified 2026-12-14: variables limited to `{year}`, `{month}`, `{day}` from the creation date; fallback is the last-modified date, then "Unknown date".
+- Amended 2026-12-14 after device test: User Stories 4–7 (sectioned Destination screen with filter, pause/stop, newest-first log with Warning/Error default, home labels). Clarified: filter time range = All time + presets + custom; types = Images, Videos + extra extensions; existing setups keep All file types. Re-validated: all items pass; FR-043 requires approved wireframes before implementation.

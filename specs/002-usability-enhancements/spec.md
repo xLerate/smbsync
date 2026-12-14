@@ -8,6 +8,8 @@
 
 **Input**: User description: "Usability enhancements: automatic discovery of SMB servers on the local network, UI improvements (the dependency between server and folder is not clear), and path variables for automatically creating remote folders depending on photo metadata or other parameters (to be discussed)."
 
+**Amendment (2026-12-14, after device test)**: "Destination screen is separated in sections: 1) choose share 2) choose root folder (opens an overlay with folder chooser) 3) choose folder pattern 4) filter (filter for file types and time: default to image and video file types and all time range); progress screen (add manual pause or stop button); log view: order log items descending by time (latest on top), show only warning and error by default; main screen: remove numbers in front of the button title; destination button label: two rows: first row: server + share, second row: folder pattern (with variables if any)."
+
 ## Clarifications
 
 ### Session 2026-12-14
@@ -19,6 +21,12 @@
 - Q: Before the new screens are implemented, should a clickable prototype be reviewed and approved, and if so, which kind? → A: Yes, a rough, throwaway clickable prototype (tool to be decided); the look only approximates the app, but the UX flow (every step, state and transition) is shown in detail. Reviewed and approved before the screens are implemented.
 - Q: How should the home screen show server and remote folder? → A: No full UI rework. Server, share and remote folder are combined into one "Destination" step. Without a saved server, tapping it opens the server setup (with discovery and share list) and then the folder picker. With a saved server, it opens the folder picker directly, which offers "Change" for server and share. Changing server or share resets the folder without a confirmation dialog and leads straight to the folder picker of the new share. Leaving the picker without selecting leaves Destination at "Select a folder on <server>" with Copy Now disabled.
 - Q: Which prototype form is used for this feature, given no prototype tool is decided yet? → A: Text wireframes of every screen state in `contracts/ui-contracts.md`, reviewed and approved by the product owner.
+
+### Session 2026-12-14 (amendment)
+
+- Q: Which time ranges should the filter offer? → A: All time (default), the presets Last 7 days, Last 30 days and This year, and a custom from–to range.
+- Q: Which file types should the filter offer? → A: Images and Videos as checkboxes, plus a free list of extra file extensions (for example `pdf, mp3`).
+- Q: Which filter applies to setups saved before this update (they copy every file today)? → A: Existing setups keep "All file types"; new setups default to Images + Videos.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -52,10 +60,10 @@ A user can see at a glance that the remote folder belongs to a specific server a
 
 **Acceptance Scenarios**:
 
-1. **Given** a server and a remote folder are set, **When** the user views the home screen, **Then** one Destination step shows server, share and folder together as `\\server\share\folder`; there is no separate server or remote folder setting.
-2. **Given** no server is configured, **When** the user taps Destination, **Then** the server setup opens (with server discovery and share list), and after saving the folder picker of that share opens.
-3. **Given** a server is configured, **When** the user taps Destination, **Then** the folder picker opens directly, shows the server and share, and offers "Change" to change server or share.
-4. **Given** a remote folder is selected, **When** the user changes the server or share via "Change" and saves, **Then** the remote folder is reset without a confirmation dialog and the folder picker of the new share opens.
+1. **Given** a server and a remote folder are set, **When** the user views the home screen, **Then** one Destination step shows server, share and folder together (two lines, see User Story 7 and FR-010); there is no separate server or remote folder setting.
+2. *(Amended by User Story 4)* **Given** any configuration, **When** the user taps Destination, **Then** the Destination screen opens; the server setup (with discovery and share list) is reached through its Share section.
+3. *(Amended by User Story 4)* **Given** a share is configured, **When** the user taps Root folder on the Destination screen, **Then** the folder chooser opens as an overlay and shows the server and share.
+4. **Given** a remote folder is selected, **When** the user changes the server or share via the Share section and saves, **Then** the remote folder is reset without a confirmation dialog and the folder chooser of the new share opens.
 5. **Given** the remote folder was reset, **When** the user leaves the folder picker without selecting a folder, **Then** Destination shows "Select a folder on <server>" and Copy Now is disabled with a reason shown.
 6. **Given** all steps are complete, **When** the user views the home screen, **Then** each step shows a completed state and Copy Now is enabled.
 
@@ -81,6 +89,80 @@ A user can define the remote target path with variables, so that files are sorte
 
 ---
 
+### User Story 4 - Configure the destination in one sectioned screen (Priority: P1)
+
+Tapping Destination on the home screen always opens one Destination screen with four sections in a fixed order: **Share** (server and share), **Root folder**, **Folder pattern** and **Filter**. Each section shows its current value. The share is chosen through the existing server setup (with discovery and share list); the root folder is chosen in a folder chooser that opens as an overlay on top of the Destination screen; the pattern is edited in place with its preview; the filter limits which files are copied by file type and by date. New setups copy only images and videos from all time.
+
+**Why this priority**: The device test showed that jumping between separate screens hides how share, folder, pattern and filter relate. One screen with all four parts makes the destination understandable and adds the most-wanted filter.
+
+**Independent Test**: On a fresh install, open Destination, set the share, pick a root folder in the overlay, enter `{year}/{month}`, keep the default filter, and copy a folder with photos, a video and a PDF: the photo and video are copied into date folders, the PDF is not copied, and the summary says one file was filtered out.
+
+**Acceptance Scenarios**:
+
+1. **Given** any configuration, **When** the user taps Destination on the home screen, **Then** the Destination screen opens with the sections Share, Root folder, Folder pattern and Filter in this order, each showing its current value or "Not set".
+2. **Given** no share is set, **When** the user views the Destination screen, **Then** Root folder, Folder pattern and Filter are visibly disabled and say that a share must be chosen first.
+3. **Given** the user taps Share, **When** they save a server and share in the server setup, **Then** they return to the Destination screen; if server or share changed, the root folder is reset without a dialog and the folder chooser overlay opens automatically.
+4. **Given** a share is set, **When** the user taps Root folder, **Then** a folder chooser opens as an overlay on the Destination screen, showing the server and share; selecting a folder closes the overlay and shows the folder in the section; dismissing it changes nothing.
+5. **Given** a root folder is set, **When** the user edits the Folder pattern section, **Then** the live preview, validation and change notice of User Story 3 apply in that section.
+6. **Given** a new setup, **When** the user opens the Filter section, **Then** Images and Videos are selected, no extra extensions are listed, and the time range is All time.
+7. **Given** a setup saved before this update, **When** the user opens the Filter section, **Then** "All file types" is selected and the time range is All time, so copies behave as before.
+8. **Given** a filter is set, **When** a copy runs, **Then** only files that match both the type and the time range are copied; all other files are skipped without an error and counted as "filtered out" in the summary.
+9. **Given** the time range is a preset or a custom range, **When** a file's date is outside it or the file has no usable date, **Then** the file is filtered out.
+
+---
+
+### User Story 5 - Pause or stop a running copy (Priority: P2)
+
+While a copy runs, the user can pause it and later resume it, or stop it for good, from the progress screen and from the notification.
+
+**Why this priority**: Long copies block the network or drain the battery at a bad moment; today the only way to stop is to kill the app.
+
+**Independent Test**: Start a copy of many files, tap Pause, verify no more files are transferred, tap Resume and verify the copy finishes; start again, tap Stop, confirm, and verify the summary says "Stopped" and a rerun skips the files already copied.
+
+**Acceptance Scenarios**:
+
+1. **Given** a copy is running, **When** the user taps Pause, **Then** within 5 seconds no more data is transferred, the progress screen and notification show "Paused", and Resume and Stop are offered.
+2. **Given** a copy is paused, **When** the user taps Resume, **Then** the copy continues with the next file not yet completed and finishes as usual.
+3. **Given** a copy is running or paused, **When** the user taps Stop and confirms, **Then** the copy ends, the incomplete file is cleaned up, files already copied stay on the server, and the summary shows "Stopped by user" with the counts so far.
+4. **Given** the user taps Stop, **When** they cancel the confirmation, **Then** the copy continues in its previous state (running or paused).
+5. **Given** a copy was paused or stopped, **When** the log is opened, **Then** each pause, resume and stop is logged with its time.
+
+---
+
+### User Story 6 - See the latest problems first in the log (Priority: P2)
+
+The log view lists the newest entries at the top and initially shows only warnings and errors, so problems are visible without scrolling or filtering.
+
+**Why this priority**: After a run the user wants to know what went wrong; info entries and old entries currently hide the problems.
+
+**Independent Test**: Run a copy that produces info, warning and error entries, open the log: the newest entry is on top and only warning, error and critical entries are shown until the user turns Info on.
+
+**Acceptance Scenarios**:
+
+1. **Given** a log with several entries, **When** the user opens the log view, **Then** the entries are sorted by time, newest first.
+2. **Given** the log view is opened, **When** no filter has been changed in this view yet, **Then** Warning, Error and Critical are selected and Info is not.
+3. **Given** the default filter, **When** the user turns Info on, **Then** info entries appear in the same newest-first order.
+4. **Given** a run is in progress, **When** new entries are written, **Then** they appear at the top.
+
+---
+
+### User Story 7 - Clearer home screen labels (Priority: P3)
+
+The home steps show their titles without numbers ("Local folder", "Destination", "Copy"). The Destination step shows two lines: the first with server and share, the second with the root folder and the folder pattern, including its variables.
+
+**Why this priority**: Small visual corrections from the device test; the order of the steps already shows the sequence.
+
+**Independent Test**: With server `nas`, share `photos`, root folder `Backup` and pattern `{year}/{month}`, the home screen shows "Destination" with the lines `\\nas\photos` and `/Backup/{year}/{month}`, and no step title starts with a number.
+
+**Acceptance Scenarios**:
+
+1. **Given** the home screen, **When** it is shown, **Then** the step titles are "Local folder", "Destination" and "Copy" without leading numbers.
+2. **Given** server, share, root folder and pattern are set, **When** the home screen is shown, **Then** the Destination step's first line shows `\\server\share` and its second line shows the root folder followed by the pattern as entered, for example `/Backup/{year}/{month}`.
+3. **Given** no pattern is set, **When** the home screen is shown, **Then** the second line shows only the root folder.
+4. **Given** the root folder is not selected, **When** the home screen is shown, **Then** the second line says "Select a folder" and Copy Now stays disabled as in User Story 2.
+
+---
+
 ### Edge Cases
 
 - Discovery on a network that blocks multicast or broadcast traffic: the list stays empty and manual entry remains available.
@@ -93,6 +175,14 @@ A user can define the remote target path with variables, so that files are sorte
 - Files whose metadata is unreadable or corrupt: the fallback applies, the copy does not fail.
 - Changing the pattern between runs: files already copied under the old pattern are not moved; a second run copies them again into the new folders (the user is told about this when changing the pattern).
 - Pre-flight check (Copy Now) with a pattern: the remote folder is validated as before; generated sub-folders are created only during the copy.
+- Filter with no type selected (Images and Videos off and no extra extension): not allowed; the section shows "Select at least one file type" and keeps the last valid filter.
+- Extra extensions entered with a dot, in upper case, or with spaces (` .PDF `): accepted and normalized (`pdf`); duplicates are removed; invalid entries (containing `/`, `\` or `*`) are rejected with a message.
+- Custom date range with "from" after "to": rejected with a message; both dates are inclusive days in the device's time zone.
+- A filter that matches no files: the copy finishes immediately with "0 copied, N filtered out" and a warning in the log.
+- Relative presets (Last 7 days, Last 30 days, This year) are evaluated once when the copy starts.
+- Pausing while a file is half written: the partial file is discarded and copied again from the start on resume.
+- The app process is killed while a run is paused: the run is marked as interrupted (existing behavior) and the next Copy Now starts a new run that skips copied files.
+- Network loss while paused: no retry happens while paused; on resume the existing wait-and-retry behavior applies.
 
 ## Requirements *(mandatory)*
 
@@ -112,14 +202,14 @@ A user can define the remote target path with variables, so that files are sorte
 
 **Server and folder relationship**
 
-- **FR-009**: The home screen MUST present local folder, destination (server, share and remote folder combined in one step), and copy as one ordered flow, each with a clear state (not set, needs attention, ready). No complete UI rework beyond this is required.
-- **FR-010**: The destination MUST be displayed as one path made of server, share and remote folder (`\\server\share\folder`).
+- **FR-009**: The home screen MUST present local folder, destination (server, share and remote folder combined in one step), and copy as one ordered flow, each with a clear state (not set, needs attention, ready). Step titles MUST NOT carry leading numbers. No complete UI rework beyond this is required.
+- **FR-010**: The Destination step MUST show two lines: the first with server and share (`\\server\share`), the second with the root folder followed by the folder pattern exactly as entered, including variables (for example `/Backup/{year}/{month}`); without a pattern, only the root folder. *(Amended: replaces the single `\\server\share\folder` line.)*
 - **FR-011**: Steps that depend on an earlier step MUST be visibly disabled, and MUST say which step is required first.
-- **FR-012**: Saving a change to the server address or share MUST reset the selected remote folder and open the folder picker of the new share directly; no confirmation dialog is shown.
-- **FR-012a**: Tapping Destination MUST open the server setup followed by the folder picker when no server is saved, and the folder picker directly when a server is saved.
+- **FR-012**: Saving a change to the server address or share MUST reset the selected remote folder and open the folder chooser of the new share directly (as the overlay of FR-030); no confirmation dialog is shown.
+- **FR-012a**: Tapping Destination MUST open the Destination screen (FR-028). *(Amended: replaces the direct jump to server setup or folder picker.)*
 - **FR-013**: After the remote folder is reset, the system MUST show that a new selection is required and MUST keep Copy Now disabled with a visible reason until it is made.
 - **FR-014**: Changing only the user name or password (same server and share) MUST NOT reset the remote folder.
-- **FR-015**: The folder picker MUST show which server and share it is browsing and MUST offer an action to change server or share.
+- **FR-015**: The folder chooser MUST show which server and share it is browsing. Changing server or share is done in the Share section of the Destination screen. *(Amended: the "Change" action inside the picker is no longer required.)*
 
 - **FR-015a**: Before the new and changed screens (home steps, server search, share list, folder pattern editor) are implemented, a prototype MUST be available that walks through the complete UX flow of all three user stories with sample data, including every empty, loading, error and warning state and every transition named in the acceptance scenarios. Its visual look only needs to approximate the app. It MUST be reviewed and approved by the product owner; findings are fed back into this spec before implementation starts. The prototype is throwaway and not part of the app. For this feature, text wireframes of every screen state in `contracts/ui-contracts.md` are the prototype.
 
@@ -138,12 +228,42 @@ A user can define the remote target path with variables, so that files are sorte
 - **FR-026**: When a file has no creation date in its metadata, the system MUST use the file's last-modified date for `{year}`, `{month}` and `{day}`. If that is also unavailable, the system MUST use the folder name `Unknown date` instead of the three variables' values, and each fallback MUST be logged as a warning.
 - **FR-027**: When the pattern contains a variable and a file with the same name already exists in the resolved folder, the system MUST treat the source file as already copied only if the existing file (or an earlier renamed copy such as `IMG_0001_1.jpg`) has the same size. Otherwise it MUST copy the file under the next free name (`<name>_1.<ext>`, `<name>_2.<ext>`, …) and log a warning `RENAMED` with the original and new name. Later runs MUST skip both files again.
 
+**Destination screen and filter**
+
+- **FR-028**: The Destination screen MUST show the sections Share, Root folder, Folder pattern and Filter in this order, each with its current value or "Not set". Root folder, Folder pattern and Filter MUST be disabled with the reason "Choose a share first" while no share is set.
+- **FR-029**: The Share section MUST open the server setup (discovery, share list, connection test) and return to the Destination screen after saving or leaving it.
+- **FR-030**: The Root folder section MUST open the folder chooser as an overlay on the Destination screen. Selecting a folder MUST save it and close the overlay; dismissing the overlay MUST leave the previous selection unchanged.
+- **FR-031**: The Folder pattern section MUST provide the pattern editor of FR-016–FR-019 and FR-024 in place. A valid pattern MUST be saved without a separate confirmation step (the FR-024 notice still applies); an invalid pattern MUST NOT be saved and MUST show its error.
+- **FR-032**: The Filter section MUST let the user choose the file types to copy: "All file types", or any combination of Images, Videos and a list of extra file extensions. At least one type MUST be selected. Images and videos are the files the device identifies as images or videos; extra extensions match the file name ending, case-insensitive.
+- **FR-033**: The Filter section MUST let the user choose a time range: All time, Last 7 days, Last 30 days, This year, or a custom from–to range (both days inclusive, device time zone). The date compared is the file's creation date with the fallback of FR-026; files without any usable date MUST match only All time.
+- **FR-034**: New setups MUST default to Images + Videos and All time. Setups saved before this filter existed MUST default to All file types and All time.
+- **FR-035**: Files that do not match the filter MUST NOT be copied, MUST NOT count as errors, and MUST be reported as "filtered out" with their number in the run summary and once in the log (one entry with the count and the active filter). The filter MUST apply in the same way with and without a folder pattern.
+- **FR-036**: Filter changes MUST be saved immediately and MUST apply from the next copy; they MUST NOT move or delete files already on the server.
+
+**Pause and stop**
+
+- **FR-037**: The progress screen and the copy notification MUST offer Pause while a copy runs, and Resume and Stop while it is paused; Stop MUST also be offered while it runs.
+- **FR-038**: Pause MUST stop data transfer within 5 seconds and keep the run open; a partially written file MUST be discarded and copied again from the start on resume. Resume MUST continue with the next file not yet completed.
+- **FR-039**: Stop MUST ask for confirmation. After confirmation, the run MUST end, incomplete files MUST be cleaned up, completed files MUST stay on the server, and the summary MUST show "Stopped by user" with the counts so far.
+- **FR-040**: Every pause, resume and stop MUST be logged with its time.
+
+**Log view**
+
+- **FR-041**: The log view MUST list entries newest first, and new entries during a running copy MUST appear at the top.
+- **FR-042**: When the log view is opened, the severity filter MUST show Warning, Error and Critical and hide Info; the user can change the filter while the view is open. The log export is not affected by the view's order or filter.
+
+**Prototype for the amendment**
+
+- **FR-043**: Before User Stories 4–7 are implemented, text wireframes of every new or changed state (Destination screen with all four sections and their disabled, empty, error and set states; folder chooser overlay; filter editing; progress screen running/paused/stopping; log view default; home step labels) MUST be added to `contracts/ui-contracts.md` and approved by the product owner (constitution Review Requirements).
+
 ### Key Entities
 
 - **Discovered Server**: A server found on the local network during a scan. Attributes: display name, address, time found. It is temporary and is only kept if the user selects it.
 - **Setup Step State**: The state of each step of the home flow (not set, needs attention, ready) and the reason, derived from the saved configuration.
 - **Target Path Pattern**: A user-defined path made of fixed text and variables, belonging to a remote folder selection. Attributes: pattern text, validity, preview.
 - **Resolved Target Path**: The folder that a specific file receives after the variables are evaluated, including which fallbacks were used.
+- **File Filter**: The saved selection of which files to copy. Attributes: type selection (all file types, or images, videos and extra extensions), time range (all time, a preset, or a custom from–to range). Belongs to the destination.
+- **Run Control State**: Whether a running copy is running, paused or stopping, and who requested the change; ends with the run.
 
 ## Success Criteria *(mandatory)*
 
@@ -157,6 +277,11 @@ A user can define the remote target path with variables, so that files are sorte
 - **SC-006**: In a test with 100 photos from at least 3 different months, 100% are placed in the folder that matches their date taken, and 0 files fail because of missing metadata.
 - **SC-007**: Every folder creation, fallback and sanitized name is visible in the operation log (100% of cases).
 - **SC-008**: Setups that do not use variables behave identically to the previous version in the existing validation scenarios (no regressions).
+- **SC-009**: A user can change share, root folder, pattern and filter from the Destination screen without leaving it except for the server setup, and completes a full destination setup in under 3 minutes.
+- **SC-010**: In a test folder with photos, videos and other files from different dates, 100% of copied files match the active filter, and the number of files filtered out in the summary equals the number of non-matching files.
+- **SC-011**: After Pause, no further data is written to the server within 5 seconds in 100% of tries; after Stop, no `.part` file remains on the server.
+- **SC-012**: When the log view opens after a run with warnings, the newest warning or error is visible without scrolling or changing a filter.
+- **SC-013**: Setups saved before the update copy exactly the same files as before (filter defaults to All file types).
 
 ## Assumptions
 
@@ -167,4 +292,8 @@ A user can define the remote target path with variables, so that files are sorte
 - The path variables apply to the remote folder structure only; renaming files by pattern is out of scope.
 - The existing security rules stay in force: SMB1 is not supported, credentials are never logged, and discovery sends no credentials.
 - The UI change (story 2) is a rearrangement and clarification of the existing home and server screens; it adds no new data about the server beyond what is already saved.
+- Destination screen changes (share, root folder, pattern, filter) are saved immediately; there is no separate Save button on the Destination screen.
+- Pause and Stop affect only the current run; a paused run is not resumed automatically after a process restart.
+- The filter has no file size or name filters other than extensions; those are out of scope.
+- The log export keeps its current content and order.
 - The first version's backlog items (API 24 validation, accessibility tests, dependency check) are independent and not part of this feature.
