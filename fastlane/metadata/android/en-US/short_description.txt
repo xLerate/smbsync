@@ -1,0 +1,1 @@
+Copy photos and files from your phone to a NAS or Windows share (SMB).

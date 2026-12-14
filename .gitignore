@@ -96,3 +96,6 @@ create_icons.sh
 
 # Generated in CI
 distribution/whatsnew/
+
+# Play listing texts
+!fastlane/metadata/**/*.txt
