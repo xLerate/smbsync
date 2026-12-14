@@ -11,7 +11,7 @@
 ### Session 2026-12-14
 
 - Q: Which license? → A: Apache 2.0.
-- Q: Which app name? → A: "PhoToSamba" (package ID `io.github.xlerate.photosamba`). "PhotoSync" was rejected because the touchbyte app of that name has over 1M installs.
+- Q: Which app name? → A: "SimpleSmbSync" (package ID `io.github.xlerate.simplesmbsync`). Rejected: "PhotoSync" (an existing app with over 1M installs) and "PhoToSamba" (risk with the Samba trademark).
 
 **Input**: User description: "prepare for app store launch: which means push it to github, create main branch, create ci, create version and release including push to play store test track, find a nice name and app icon, review ui"
 
@@ -140,7 +140,7 @@ As the developer, I want all screens reviewed against the app's interaction rule
 
 **Name and icon**
 
-- **FR-018**: The app MUST get a new name, chosen from candidates checked against the Play Store and the web for conflicts (US4 scenario 3). The name is **PhoToSamba** (exact casing); the package ID is `io.github.xlerate.photosamba`. Before the first upload, check that "Samba" in the name is compatible with the Samba project's trademark policy; if not, pick a fallback name before the package ID is fixed.
+- **FR-018**: The app MUST get a new name, chosen from candidates checked against the Play Store and the web for conflicts (US4 scenario 3). The name is **SimpleSmbSync** (exact casing); the package ID is `io.github.xlerate.simplesmbsync`. The store listing must stand apart from the similar apps "SimpleSync" and "SMBSync2".
 - **FR-019**: The package identifier MUST be decided together with the name, before the first Play upload, and MUST NOT change afterwards.
 - **FR-020**: The app MUST have a new adaptive launcher icon (foreground, background, monochrome layer), a matching notification icon, a 512×512 store icon and a 1024×500 feature graphic, all in one visual style.
 - **FR-021**: The new name and icon MUST be used everywhere: launcher, in-app title, notifications, README, store listing.
