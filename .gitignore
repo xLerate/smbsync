@@ -87,3 +87,12 @@ Thumbs.db
 
 # Playwright MCP screenshots/logs
 .playwright-mcp/
+
+# Local working notes (not published)
+IMPLEMENTATION_*.md
+SESSION_SUMMARY.md
+create_icons.sh
+/docs/
+
+# Generated in CI
+distribution/whatsnew/

@@ -24,12 +24,12 @@ description: "Task list for 003 Play Store launch preparation"
 
 **Purpose**: Make the repository safe to publish (FR-004, FR-005, research R2, R14)
 
-- [ ] T001 Remove the tracked `SMBSync2` gitlink (`git rm --cached SMBSync2`) and commit; confirm `git ls-files -s | grep 160000` is empty
-- [ ] T002 Extend `.gitignore` with `IMPLEMENTATION_*.md`, `SESSION_SUMMARY.md`, `create_icons.sh`, `docs/`, `distribution/whatsnew/` (`*.jks` and `.env*` are already ignored; `branding/drafts/` stays tracked for provenance); verify `git status --short` lists none of the working notes
-- [ ] T003 [P] Add Apache 2.0 `LICENSE` file (full text, copyright "2025–2026 xLerate") at repository root
-- [ ] T004 [P] Add `.gitleaks.toml` at repository root that extends the default rules and allowlists only the Samba test fixture credentials in `testing/samba/` and `app/src/sharedTest/` (comment: test container, not a real secret)
-- [ ] T005 Run `gitleaks detect --source . --log-opts="--all" --config .gitleaks.toml` over the full history; record the result (0 findings expected) in `specs/003-play-store-launch/checklists/release-readiness.md` (new file, section "Secret scan"); if a real secret is found, stop and report to the maintainer
-- [ ] T006 [P] Add `PRIVACY.md` at repository root per FR-014: app "Simple SMB Sync" collects and shares no personal data; no analytics, ads or accounts; SMB passwords are stored only on the device, encrypted with Android Keystore; the app talks only to servers the user configures (and local network discovery); contact = GitHub issues; effective date 2026-12-14
+- [X] T001 Remove the tracked `SMBSync2` gitlink (`git rm --cached SMBSync2`) and commit; confirm `git ls-files -s | grep 160000` is empty
+- [X] T002 Extend `.gitignore` with `IMPLEMENTATION_*.md`, `SESSION_SUMMARY.md`, `create_icons.sh`, `docs/`, `distribution/whatsnew/` (`*.jks` and `.env*` are already ignored; `branding/drafts/` stays tracked for provenance); verify `git status --short` lists none of the working notes
+- [X] T003 [P] Add Apache 2.0 `LICENSE` file (full text, copyright "2025–2026 xLerate") at repository root
+- [X] T004 [P] Add `.gitleaks.toml` at repository root that extends the default rules and allowlists only the Samba test fixture credentials in `testing/samba/` and `app/src/sharedTest/` (comment: test container, not a real secret)
+- [X] T005 Run `gitleaks detect --source . --log-opts="--all" --config .gitleaks.toml` over the full history; record the result (0 findings expected) in `specs/003-play-store-launch/checklists/release-readiness.md` (new file, section "Secret scan"); if a real secret is found, stop and report to the maintainer
+- [X] T006 [P] Add `PRIVACY.md` at repository root per FR-014: app "Simple SMB Sync" collects and shares no personal data; no analytics, ads or accounts; SMB passwords are stored only on the device, encrypted with Android Keystore; the app talks only to servers the user configures (and local network discovery); contact = GitHub issues; effective date 2026-12-14
 
 **Checkpoint**: Working tree contains only publishable files; history scan clean.
 

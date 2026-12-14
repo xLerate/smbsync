@@ -25,6 +25,6 @@ Privacy policy URL: `https://github.com/xLerate/smbsync/blob/main/PRIVACY.md` (f
 | Data safety | Collects no data; shares no data. Files and credentials go only to the server the user configures, which Play does not count as collection by the developer. |
 | Government / financial / health / news | No |
 | Foreground service | Type `dataSync`: "User starts copying a local folder to their own SMB server; the copy must continue while the screen is off and shows progress in a notification." Optional video of starting a copy |
-| Permissions | POST_NOTIFICATIONS (copy progress/result), CHANGE_WIFI_MULTICAST_STATE (find servers in local network), INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC |
+| Permissions | POST_NOTIFICATIONS (copy progress/result), WAKE_LOCK (keep copying with screen off), CHANGE_WIFI_MULTICAST_STATE (find servers in local network), INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC |
 | App category | Tools |
 | Contact | developer e-mail (from Play account), website = GitHub repository |
