@@ -73,19 +73,19 @@
 
 Review contracts/ui-contracts.md § "Amendment 2026-12-14".
 
-- [ ] Navigation: Home → Destination; Share → server setup → back; folder chooser overlay
-- [ ] Destination screen: four sections, disabled states, "Select a folder"
-- [ ] Folder pattern section: placement, save on focus loss, notice dialog
-- [ ] Filter: types/extensions, time range presets, custom dates, error messages
-- [ ] Folder chooser overlay: auto-open after share change, dismiss behaviour
-- [ ] Progress: Pause/Resume/Stop buttons, paused state, stop confirmation, notification
-- [ ] Summary: "Filtered out", "Stopped by user"
-- [ ] Log view: newest first, default severities, empty text
-- [ ] Home: titles without numbers, 2–3 Destination lines
+- [x] Navigation: Home → Destination; Share → server setup → back; folder chooser overlay
+- [x] Destination screen: four sections, disabled states, "Select a folder"
+- [x] Folder pattern section: placement, save on focus loss, notice dialog
+- [x] Filter: types/extensions, time range presets, custom dates, error messages
+- [x] Folder chooser overlay: auto-open after share change, dismiss behaviour
+- [x] Progress: Pause/Resume/Stop buttons, paused state, stop confirmation, notification
+- [x] Summary: "Filtered out", "Stopped by user"
+- [x] Log view: newest first, default severities, empty text
+- [x] Home: titles without numbers, 2–3 Destination lines
 
 ### Findings (amendment)
 
 ### Approval (amendment)
 
-- [ ] Amendment wireframes approved for UI implementation. Name: ______ Date: ______
+- [x] Amendment wireframes approved for UI implementation. Name: ronald-mueller Date: 2026-12-14 ("Approve – generate tasks")
 

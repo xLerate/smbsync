@@ -182,9 +182,9 @@ No violations.
 | III. Resilient transfer | ✅ | Resume reconnects and restarts the current file; pause attempts don't consume retries. |
 | IV. Transparency | ✅ | Pause/resume/stop and filter counts logged; summary shows "Filtered out" and "Stopped by user". |
 | V. Simplicity | ✅ | No new libraries; `RunControl` is a small state holder; one screen replaces one route. |
-| UX prototype gate (2.2.0) | ⏳ | Wireframes in contracts/ui-contracts.md § Amendment 2026-12-14; approval pending (FR-043). Implementation of UI tasks blocked until approved. |
+| UX prototype gate (2.2.0) | ✅ | Wireframes in contracts/ui-contracts.md § Amendment 2026-12-14 approved 2026-12-14 (FR-043). |
 
-**Post-design re-check**: unchanged — all ✅, prototype gate pending user approval.
+**Post-design re-check**: unchanged — all ✅ (prototype approved).
 
 ### Project Structure (additions)
 
