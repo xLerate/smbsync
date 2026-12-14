@@ -136,6 +136,7 @@ private fun CopyPhase.labelRes(): Int = when (this) {
     CopyPhase.SCANNING_REMOTE -> R.string.progress_phase_scanning
     CopyPhase.COPYING -> R.string.progress_phase_copying
     CopyPhase.WAITING_FOR_NETWORK -> R.string.progress_phase_waiting
+    CopyPhase.PAUSED -> R.string.progress_phase_paused
     CopyPhase.FINISHING -> R.string.progress_phase_finishing
     CopyPhase.DONE -> R.string.progress_phase_done
 }

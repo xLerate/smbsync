@@ -140,4 +140,5 @@ fun OperationStatus.labelRes(): Int = when (this) {
     OperationStatus.COMPLETED_WITH_ERRORS -> R.string.summary_status_with_errors
     OperationStatus.STOPPED_DISK_FULL -> R.string.summary_status_disk_full
     OperationStatus.INTERRUPTED -> R.string.summary_status_interrupted
+    OperationStatus.STOPPED_BY_USER -> R.string.summary_status_stopped_by_user
 }

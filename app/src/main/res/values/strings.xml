@@ -105,6 +105,7 @@
     <string name="notification_reading_dates">Reading photo dates… (%1$d / %2$d)</string>
     <string name="notification_copying">Copying %1$d/%2$d · %3$s · %4$d%%</string>
     <string name="notification_waiting">Waiting for network…</string>
+    <string name="notification_paused">Paused · %1$d of %2$d</string>
     <string name="notification_retrying">Retrying (%1$d/%2$d)…</string>
     <string name="notification_finishing">Finishing…</string>
     <string name="notification_complete">Copy complete: copied %1$d, skipped %2$d · %3$s · %4$s</string>
@@ -148,6 +149,7 @@
     <string name="progress_phase_reading_dates">Reading photo dates… (%1$d / %2$d)</string>
     <string name="progress_phase_copying">Copying files</string>
     <string name="progress_phase_waiting">Waiting for network…</string>
+    <string name="progress_phase_paused">Paused</string>
     <string name="progress_phase_finishing">Finishing…</string>
     <string name="progress_phase_done">Done</string>
     <plurals name="progress_files">
@@ -168,6 +170,7 @@
     <string name="summary_status_with_errors">Completed with errors</string>
     <string name="summary_status_disk_full">Stopped: remote share is full</string>
     <string name="summary_status_interrupted">Copy was interrupted</string>
+    <string name="summary_status_stopped_by_user">Stopped by user</string>
     <string name="summary_copied">Copied</string>
     <string name="summary_skipped">Skipped</string>
     <string name="summary_failed">Failed</string>

@@ -66,6 +66,12 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
 
         CopyPhase.WAITING_FOR_NETWORK -> context.getString(R.string.notification_waiting)
 
+        CopyPhase.PAUSED -> context.getString(
+            R.string.notification_paused,
+            progress.processedFiles,
+            progress.totalFiles,
+        )
+
         CopyPhase.COPYING -> if (progress.retryAttempt > 0) {
             context.getString(R.string.notification_retrying, progress.retryAttempt, maxAttempts)
         } else {

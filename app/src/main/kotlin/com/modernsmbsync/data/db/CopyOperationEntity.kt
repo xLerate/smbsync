@@ -20,6 +20,7 @@ data class CopyOperationEntity(
     @ColumnInfo(name = "skipped_files") val skippedFiles: Int,
     @ColumnInfo(name = "failed_files") val failedFiles: Int,
     @ColumnInfo(name = "bytes_transferred") val bytesTransferred: Long,
+    @ColumnInfo(name = "filtered_files", defaultValue = "0") val filteredFiles: Int = 0,
 ) {
     fun toDomain() = CopyOperation(
         id = id,
@@ -34,6 +35,7 @@ data class CopyOperationEntity(
         skippedFiles = skippedFiles,
         failedFiles = failedFiles,
         bytesTransferred = bytesTransferred,
+        filteredFiles = filteredFiles,
     )
 
     companion object {
@@ -41,6 +43,7 @@ data class CopyOperationEntity(
             CopyOperationEntity(
                 id, startedAtEpochMs, finishedAtEpochMs, status.name, sourceDisplayPath, targetDisplayPath,
                 totalFiles, totalBytes, copiedFiles, skippedFiles, failedFiles, bytesTransferred,
+                filteredFiles,
             )
         }
     }

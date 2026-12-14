@@ -13,6 +13,7 @@ data class CopyOperation(
     val skippedFiles: Int,
     val failedFiles: Int,
     val bytesTransferred: Long,
+    val filteredFiles: Int = 0,
 )
 
 enum class OperationStatus {
@@ -21,4 +22,5 @@ enum class OperationStatus {
     COMPLETED_WITH_ERRORS,
     STOPPED_DISK_FULL,
     INTERRUPTED,
+    STOPPED_BY_USER,
 }

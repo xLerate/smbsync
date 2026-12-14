@@ -39,6 +39,7 @@ abstract class OperationRepositoryContract {
             finishedAtEpochMs = 99,
             copiedFiles = 7,
             failedFiles = 2,
+            filteredFiles = 4,
         )
         operations.finish(finished)
         assertEquals(finished, operations.latest().first())

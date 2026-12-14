@@ -19,4 +19,8 @@ enum class LogAction {
     TIMESTAMP_NOT_SET,
     FOLDER_CREATED,
     DATE_FALLBACK,
+    FILTERED,
+    PAUSED,
+    RESUMED,
+    STOPPED,
 }

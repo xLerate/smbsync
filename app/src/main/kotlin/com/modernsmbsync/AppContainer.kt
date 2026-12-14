@@ -76,7 +76,9 @@ class AppContainer(
         ConnectivityLocalNetworkProvider(context.getSystemService(ConnectivityManager::class.java)),
     ),
     val database: AppDatabase =
-        Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME).build(),
+        Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME)
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build(),
     val localFileRepository: LocalFileRepository =
         SafLocalFileRepository(context.applicationContext.contentResolver, dispatchers),
     val mediaDateReader: MediaDateReader = AndroidMediaDateReader(
