@@ -2,6 +2,8 @@ package com.modernsmbsync
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.nsd.NsdManager
+import android.net.wifi.WifiManager
 import androidx.room.Room
 import com.modernsmbsync.core.AppDispatchers
 import com.modernsmbsync.core.Clock
@@ -16,6 +18,12 @@ import com.modernsmbsync.data.db.LogRepository
 import com.modernsmbsync.data.db.OperationRepository
 import com.modernsmbsync.data.db.RoomLogRepository
 import com.modernsmbsync.data.db.RoomOperationRepository
+import com.modernsmbsync.data.discovery.CompositeServerDiscovery
+import com.modernsmbsync.data.discovery.ConnectivityLocalNetworkProvider
+import com.modernsmbsync.data.discovery.NsdServerDiscovery
+import com.modernsmbsync.data.discovery.ServerDiscovery
+import com.modernsmbsync.data.discovery.WifiMulticastLockFactory
+import com.modernsmbsync.data.discovery.WsDiscoveryProbe
 import com.modernsmbsync.data.local.LocalFileRepository
 import com.modernsmbsync.data.local.SafLocalFileRepository
 import com.modernsmbsync.data.network.ConnectivityNetworkMonitor
@@ -52,6 +60,17 @@ class AppContainer(
     ),
     val networkMonitor: NetworkMonitor =
         ConnectivityNetworkMonitor(context.getSystemService(ConnectivityManager::class.java)),
+    /** DNS-SD and WS-Discovery merged (research R1); never touches credentials. */
+    val serverDiscovery: ServerDiscovery = CompositeServerDiscovery(
+        listOf(
+            NsdServerDiscovery(context.getSystemService(NsdManager::class.java)),
+            WsDiscoveryProbe(
+                WifiMulticastLockFactory(context.applicationContext.getSystemService(WifiManager::class.java)),
+                dispatchers.io,
+            ),
+        ),
+        ConnectivityLocalNetworkProvider(context.getSystemService(ConnectivityManager::class.java)),
+    ),
     val database: AppDatabase =
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME).build(),
     val localFileRepository: LocalFileRepository =

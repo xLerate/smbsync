@@ -1,6 +1,8 @@
 package com.modernsmbsync.data.smb
 
 import com.modernsmbsync.domain.model.RemoteFolder
+import com.modernsmbsync.domain.model.ShareInfo
+import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +25,12 @@ abstract class SmbGatewayContract {
 
     protected lateinit var session: SmbSession
 
+    /** [SmbGateway.listShares] on the test server; `null` uses the correct password. */
+    protected abstract suspend fun listShares(password: String? = null): SmbResult<List<ShareInfo>>
+
+    /** Visible disk shares of the test server in the expected order. */
+    protected abstract val expectedShares: List<String>
+
     /** The last-write time of [path] as stored on the server, read outside [session]. */
     protected abstract fun lastModifiedOf(path: String): Long
 
@@ -40,6 +48,22 @@ abstract class SmbGatewayContract {
     }
 
     protected suspend fun put(path: String, content: String) = session.upload(content.byteInputStream(), path) {}.ok()
+
+    @Test
+    fun listSharesReturnsVisibleDiskSharesSortedCaseInsensitively() = runBlocking {
+        val names = listShares().ok().map { it.name }
+
+        assertEquals(expectedShares, names)
+        assertTrue(names.none { it.endsWith("$") })
+        assertEquals(names.sortedWith(String.CASE_INSENSITIVE_ORDER), names)
+    }
+
+    @Test
+    fun listSharesWithWrongPasswordIsAuthenticationFailed() = runBlocking {
+        val result = listShares(password = "wrong")
+
+        assertEquals(SmbErrorType.AUTHENTICATION_FAILED, (result as SmbResult.Err).type)
+    }
 
     @Test
     fun setLastModifiedIsKeptByRename() = runBlocking {

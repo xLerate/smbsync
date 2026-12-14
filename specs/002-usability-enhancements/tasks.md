@@ -67,27 +67,27 @@ tap Find servers, pick the server, tap Choose, pick `public`, test and save.
 
 ### Tests for User Story 1 (write first, must fail)
 
-- [ ] T013 [P] [US1] Unit tests for WS-Discovery probe building and reply parsing in `test/data/discovery/WsDiscoveryProbeTest.kt`: valid ProbeMatch → IPv4 from `XAddrs`; replies > 64 KB dropped; no valid IPv4 dropped; DOCTYPE/external entity rejected; random `MessageID` per probe
-- [ ] T014 [P] [US1] Unit tests for merging in `test/data/discovery/CompositeServerDiscoveryTest.kt` (fake sources): de-duplicate by `address`, DNS_SD name wins, `displayName` trimmed/control chars removed/"max 63 chars", one failing source ignored, all failing → `Unavailable(FAILED)`, no Wi-Fi/Ethernet → `Unavailable(NO_LOCAL_NETWORK)`, completes after `timeoutMs` (virtual time), cancellation releases resources
-- [ ] T015 [P] [US1] Byte-fixture tests for DCE/RPC in `test/data/smb/SrvsvcClientTest.kt`: bind, bind_ack, bind_nak, NetrShareEnum level 1 request/response, fault, fragmented response; malformed input (bad lengths, "counts > 10,000", "strings > 256 chars") → `SmbErrorType.UNKNOWN`, never throws
-- [ ] T016 [P] [US1] Extend `test/data/smb/SmbGatewayContract.kt` and `sharedTest/fakes/FakeSmbGateway.kt` with `listShares`: disk shares only, no `$` suffix, sorted case-insensitively, `remark` "max 120 chars", access denied → `ACCESS_DENIED`, 10 s cap → `TIMEOUT`
-- [ ] T017 [P] [US1] Samba integration test `test/integration/samba/ShareListSambaTest.kt`: `listShares` with `smbtest` returns `encrypted`, `public`, `readonly` (no `IPC$`); wrong password → auth error
-- [ ] T018 [P] [US1] ViewModel tests in `test/ui/smbconfig/SmbConfigViewModelDiscoveryTest.kt`: `FindServers` → Scanning/Finished states, `isCurrent` for saved host, `ServerPicked` fills host and keeps share; `ChooseShare` enabled only with host+user+password, Loading/Loaded/Empty/Failed, `SharePicked` fills share; no credentials passed to discovery
-- [ ] T019 [P] [US1] (UI) Compose tests in `test/ui/smbconfig/SmbConfigScreenDiscoveryTest.kt` using tags `discovery_sheet`, `discovery_item_<address>`, `discovery_stop`, `discovery_rescan`, `share_picker`, `share_item_<name>`: empty-result text, no-network text, ACCESS_DENIED text "This server does not allow listing shares – enter the share name."
+- [X] T013 [P] [US1] Unit tests for WS-Discovery probe building and reply parsing in `test/data/discovery/WsDiscoveryProbeTest.kt`: valid ProbeMatch → IPv4 from `XAddrs`; replies > 64 KB dropped; no valid IPv4 dropped; DOCTYPE/external entity rejected; random `MessageID` per probe
+- [X] T014 [P] [US1] Unit tests for merging in `test/data/discovery/CompositeServerDiscoveryTest.kt` (fake sources): de-duplicate by `address`, DNS_SD name wins, `displayName` trimmed/control chars removed/"max 63 chars", one failing source ignored, all failing → `Unavailable(FAILED)`, no Wi-Fi/Ethernet → `Unavailable(NO_LOCAL_NETWORK)`, completes after `timeoutMs` (virtual time), cancellation releases resources
+- [X] T015 [P] [US1] Byte-fixture tests for DCE/RPC in `test/data/smb/SrvsvcClientTest.kt`: bind, bind_ack, bind_nak, NetrShareEnum level 1 request/response, fault, fragmented response; malformed input (bad lengths, "counts > 10,000", "strings > 256 chars") → `SmbErrorType.UNKNOWN`, never throws
+- [X] T016 [P] [US1] Extend `test/data/smb/SmbGatewayContract.kt` and `sharedTest/fakes/FakeSmbGateway.kt` with `listShares`: disk shares only, no `$` suffix, sorted case-insensitively, `remark` "max 120 chars", access denied → `ACCESS_DENIED`, 10 s cap → `TIMEOUT`
+- [X] T017 [P] [US1] Samba integration test `test/integration/samba/ShareListSambaTest.kt`: `listShares` with `smbtest` returns `encrypted`, `public`, `readonly` (no `IPC$`); wrong password → auth error
+- [X] T018 [P] [US1] ViewModel tests in `test/ui/smbconfig/SmbConfigViewModelDiscoveryTest.kt`: `FindServers` → Scanning/Finished states, `isCurrent` for saved host, `ServerPicked` fills host and keeps share; `ChooseShare` enabled only with host+user+password, Loading/Loaded/Empty/Failed, `SharePicked` fills share; no credentials passed to discovery
+- [X] T019 [P] [US1] (UI) Compose tests in `test/ui/smbconfig/SmbConfigScreenDiscoveryTest.kt` using tags `discovery_sheet`, `discovery_item_<address>`, `discovery_stop`, `discovery_rescan`, `share_picker`, `share_item_<name>`: empty-result text, no-network text, ACCESS_DENIED text "This server does not allow listing shares – enter the share name."
 
 ### Implementation for User Story 1
 
-- [ ] T020 [P] [US1] Create `main/data/discovery/ServerDiscovery.kt`: `ServerDiscovery`, `DiscoveryUpdate`, `DiscoveryUnavailableReason`, `DiscoveredServer(address, displayName, source: DNS_SD|WS_DISCOVERY, isCurrent)`, `DiscoverySource` (contracts/service-interfaces.md)
-- [ ] T021 [P] [US1] Implement `main/data/discovery/NsdServerDiscovery.kt`: `callbackFlow` over `NsdManager.discoverServices("_smb._tcp")` + resolve, IPv4 only, stop in `awaitClose`
-- [ ] T022 [P] [US1] Implement `main/data/discovery/WsDiscoveryProbe.kt`: acquire `MulticastLock`, send Probe twice 1 s apart to `239.255.255.250:3702`, parse replies (XXE disabled, 64 KB limit), reverse-DNS name with fallback to address, release lock/close socket on cancel (makes T013 pass)
-- [ ] T023 [US1] Implement `main/data/discovery/CompositeServerDiscovery.kt`: network-type check via `ConnectivityManager`, merge/de-dupe, 10 s cap (makes T014 pass)
-- [ ] T024 [P] [US1] Create `main/domain/model/ShareInfo.kt` (`name`, `remark`) and add `listShares(...)` to `main/data/smb/SmbGateway.kt`
-- [ ] T025 [US1] Implement `main/data/smb/SrvsvcClient.kt` with `NamedPipeTransport` (pure Kotlin NDR encode/decode, makes T015 pass)
-- [ ] T026 [US1] Implement `listShares` in `main/data/smb/SmbjGateway.kt`: SMB2/3 session, `IPC$` pipe `srvsvc` via smbj `PipeShare`, filters/sort, error mapping via `SmbErrorMapper`, `use {}` cleanup, 10 s cap (makes T016–T017 pass)
-- [ ] T027 [US1] Register `CompositeServerDiscovery` (NSD + WS sources) in `main/AppContainer.kt`
-- [ ] T028 [US1] Extend `main/ui/smbconfig/SmbConfigUiState.kt` and `SmbConfigViewModel.kt` with `DiscoveryState`, `ShareListState` and events `FindServers`, `ServerPicked`, `ChooseShare`, `SharePicked` (makes T018 pass)
-- [ ] T029 [US1] (UI) Create `main/ui/discovery/DiscoverySheet.kt` (ModalBottomSheet: progress, live list, "Current" chip, Stop/Scan again/Enter manually) and `main/ui/smbconfig/SharePickerDialog.kt`; add "Find servers" and "Choose" buttons in `main/ui/smbconfig/SmbConfigScreen.kt`; strings in `app/src/main/res/values/strings.xml` (makes T019 pass)
-- [ ] T030 [US1] Device test `androidTest/discovery/ServerDiscoverySmokeTest.kt` (skipped on emulator via `assumeTrue`): Samba container host found within 10 s (SC-002)
+- [X] T020 [P] [US1] Create `main/data/discovery/ServerDiscovery.kt`: `ServerDiscovery`, `DiscoveryUpdate`, `DiscoveryUnavailableReason`, `DiscoveredServer(address, displayName, source: DNS_SD|WS_DISCOVERY, isCurrent)`, `DiscoverySource` (contracts/service-interfaces.md)
+- [X] T021 [P] [US1] Implement `main/data/discovery/NsdServerDiscovery.kt`: `callbackFlow` over `NsdManager.discoverServices("_smb._tcp")` + resolve, IPv4 only, stop in `awaitClose`
+- [X] T022 [P] [US1] Implement `main/data/discovery/WsDiscoveryProbe.kt`: acquire `MulticastLock`, send Probe twice 1 s apart to `239.255.255.250:3702`, parse replies (XXE disabled, 64 KB limit), reverse-DNS name with fallback to address, release lock/close socket on cancel (makes T013 pass)
+- [X] T023 [US1] Implement `main/data/discovery/CompositeServerDiscovery.kt`: network-type check via `ConnectivityManager`, merge/de-dupe, 10 s cap (makes T014 pass)
+- [X] T024 [P] [US1] Create `main/domain/model/ShareInfo.kt` (`name`, `remark`) and add `listShares(...)` to `main/data/smb/SmbGateway.kt`
+- [X] T025 [US1] Implement `main/data/smb/SrvsvcClient.kt` with `NamedPipeTransport` (pure Kotlin NDR encode/decode, makes T015 pass)
+- [X] T026 [US1] Implement `listShares` in `main/data/smb/SmbjGateway.kt`: SMB2/3 session, `IPC$` pipe `srvsvc` via smbj `PipeShare`, filters/sort, error mapping via `SmbErrorMapper`, `use {}` cleanup, 10 s cap (makes T016–T017 pass)
+- [X] T027 [US1] Register `CompositeServerDiscovery` (NSD + WS sources) in `main/AppContainer.kt`
+- [X] T028 [US1] Extend `main/ui/smbconfig/SmbConfigUiState.kt` and `SmbConfigViewModel.kt` with `DiscoveryState`, `ShareListState` and events `FindServers`, `ServerPicked`, `ChooseShare`, `SharePicked` (makes T018 pass)
+- [X] T029 [US1] (UI) Create `main/ui/discovery/DiscoverySheet.kt` (ModalBottomSheet: progress, live list, "Current" chip, Stop/Scan again/Enter manually) and `main/ui/smbconfig/SharePickerDialog.kt`; add "Find servers" and "Choose" buttons in `main/ui/smbconfig/SmbConfigScreen.kt`; strings in `app/src/main/res/values/strings.xml` (makes T019 pass)
+- [X] T030 [US1] Device test `androidTest/discovery/ServerDiscoverySmokeTest.kt` (skipped on emulator via `assumeTrue`): Samba container host found within 10 s (SC-002)
 
 **Checkpoint**: US1 works on a physical device; manual entry still works unchanged.
 

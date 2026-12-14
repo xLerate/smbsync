@@ -52,6 +52,7 @@ import com.modernsmbsync.R
 import com.modernsmbsync.data.smb.messageRes
 import com.modernsmbsync.domain.model.SmbValidationError.Field
 import com.modernsmbsync.domain.model.displayDialect
+import com.modernsmbsync.ui.discovery.DiscoverySheet
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -93,11 +94,41 @@ fun SmbConfigScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val errors = state.fieldErrors
-            ConfigField(state.host, R.string.smb_config_host, "smb_host", errors[Field.HOST], KeyboardType.Uri) {
-                onEvent(SmbConfigEvent.HostChanged(it))
+            FieldWithAction(
+                action = R.string.smb_config_find_servers,
+                actionTag = "smb_find_servers",
+                actionEnabled = !state.isLoading,
+                onAction = { onEvent(SmbConfigEvent.FindServers) },
+            ) { fieldModifier ->
+                ConfigField(
+                    state.host,
+                    R.string.smb_config_host,
+                    "smb_host",
+                    errors[Field.HOST],
+                    fieldModifier,
+                    KeyboardType.Uri,
+                ) { onEvent(SmbConfigEvent.HostChanged(it)) }
             }
-            ConfigField(state.share, R.string.smb_config_share, "smb_share", errors[Field.SHARE]) {
-                onEvent(SmbConfigEvent.ShareChanged(it))
+            FieldWithAction(
+                action = R.string.smb_config_choose_share,
+                actionTag = "smb_choose_share",
+                actionEnabled = state.canChooseShare,
+                onAction = { onEvent(SmbConfigEvent.ChooseShare) },
+            ) { fieldModifier ->
+                ConfigField(
+                    state.share,
+                    R.string.smb_config_share,
+                    "smb_share",
+                    errors[Field.SHARE],
+                    modifier = fieldModifier,
+                ) { onEvent(SmbConfigEvent.ShareChanged(it)) }
+            }
+            if (!state.isLoading && !state.canChooseShare && state.shareList == ShareListState.Idle) {
+                Text(
+                    stringResource(R.string.smb_config_choose_share_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             ConfigField(state.domain, R.string.smb_config_domain, "smb_domain", null) {
                 onEvent(SmbConfigEvent.DomainChanged(it))
@@ -126,6 +157,21 @@ fun SmbConfigScreen(
         }
     }
 
+    DiscoverySheet(
+        state = state.discovery,
+        onPick = { onEvent(SmbConfigEvent.ServerPicked(it)) },
+        onStop = { onEvent(SmbConfigEvent.StopDiscovery) },
+        onRescan = { onEvent(SmbConfigEvent.FindServers) },
+        onDismiss = { onEvent(SmbConfigEvent.DismissDiscovery) },
+    )
+
+    SharePickerDialog(
+        state = state.shareList,
+        selected = state.share.trim(),
+        onPick = { onEvent(SmbConfigEvent.SharePicked(it)) },
+        onDismiss = { onEvent(SmbConfigEvent.DismissSharePicker) },
+    )
+
     if (state.showUntestedWarning) {
         AlertDialog(
             onDismissRequest = { onEvent(SmbConfigEvent.DismissWarning) },
@@ -151,6 +197,7 @@ private fun ConfigField(
     @StringRes label: Int,
     tag: String,
     error: String?,
+    modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
     onChange: (String) -> Unit,
 ) {
@@ -162,10 +209,26 @@ private fun ConfigField(
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag(tag),
     )
+}
+
+@Composable
+private fun FieldWithAction(
+    @StringRes action: Int,
+    actionTag: String,
+    actionEnabled: Boolean,
+    onAction: () -> Unit,
+    field: @Composable (Modifier) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        field(Modifier.weight(1f))
+        OutlinedButton(onClick = onAction, enabled = actionEnabled, modifier = Modifier.testTag(actionTag)) {
+            Text(stringResource(action))
+        }
+    }
 }
 
 @Composable
