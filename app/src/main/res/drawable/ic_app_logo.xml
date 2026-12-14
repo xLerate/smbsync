@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App logo for in-app use (About). Replaced by the final icon artwork in spec 003 T049. -->
+<!-- App logo for in-app use (About): the launcher icon as a rounded square. Glyph from branding/icon-foreground.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="72dp"
     android:height="72dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path android:fillColor="#FF1565C0" android:pathData="M12,0a12,12 0,1 1,0 24a12,12 0,1 1,0 -24z" />
-    <group android:scaleX="0.6" android:scaleY="0.6" android:pivotX="12" android:pivotY="12">
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="@color/ic_launcher_background"
+        android:pathData="M16,0H56A16,16 0,0 1,72 16V56A16,16 0,0 1,56 72H16A16,16 0,0 1,0 56V16A16,16 0,0 1,16 0Z" />
+    <group
+        android:translateX="0.86"
+        android:translateY="0.92"
+        android:scaleX="0.056"
+        android:scaleY="0.056">
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M12,4V1L8,5l4,4V6c3.31,0 6,2.69 6,6 0,1.01 -0.25,1.97 -0.7,2.8l1.46,1.46C19.54,15.03 20,13.57 20,12c0,-4.42 -3.58,-8 -8,-8zM12,18c-3.31,0 -6,-2.69 -6,-6 0,-1.01 0.25,-1.97 0.7,-2.8L5.24,7.74C4.46,8.97 4,10.43 4,12c0,4.42 3.58,8 8,8v3l4,-4 -4,-4v3z" />
+            android:fillType="evenOdd"
+            android:pathData="M410,145 L843,145 A50,50 0 0 1 893,195 L893,500 A50,50 0 0 1 843,550 L410,550 A50,50 0 0 1 360,500 L360,195 A50,50 0 0 1 410,145 Z M426,193 Q408,193 408,211 L408,452 L544,312 Q562,298 580,312 L670,408 L709,375 Q727,360 745,375 L847,478 L847,211 Q847,193 829,193 Z M692,279 A51,51 0 1 0 794,279 A51,51 0 1 0 692,279 Z M580,550 L673,550 L673,668 L740,668 Q765,668 750,686 L640,815 Q627,830 614,815 L504,686 Q489,668 514,668 L580,668 Z M495,755 L425,755 Q405,755 393,771 L277,925 Q265,941 265,961 L265,1058 Q265,1108 315,1108 L940,1108 Q990,1108 990,1058 L990,961 Q990,941 978,925 L867,771 Q855,755 835,755 L760,755 L722,798 L830,798 L910,913 L344,913 L423,798 L532,798 Z M782,983 L881,983 A27,27 0 0 1 881,1037 L782,1037 A27,27 0 0 1 782,983 Z" />
     </group>
 </vector>
