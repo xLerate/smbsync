@@ -1,6 +1,7 @@
 package com.modernsmbsync.ui.smbconfig
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -59,9 +60,10 @@ class SmbConfigScreenTest {
         show(valid)
 
         assertEquals("••••••", renderedPassword())
+        compose.onNodeWithTag("smb_password").performScrollTo()
         compose.onNodeWithContentDescription("Show password").performClick()
-        assertEquals("secret", renderedPassword())
         compose.onNodeWithContentDescription("Hide password").assertExists()
+        assertEquals("secret", renderedPassword())
     }
 
     @Test
@@ -114,9 +116,18 @@ class SmbConfigScreenTest {
         show(valid)
 
         compose.onNodeWithText("Test connection").performScrollTo().performClick()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithTag("editor_save").assertTextEquals("Save").performClick()
 
         assertEquals(listOf(SmbConfigEvent.TestConnection, SmbConfigEvent.Save), events)
+    }
+
+    @Test
+    fun saveNeedsAChange() {
+        show(valid.copy(original = valid.toConnection()))
+
+        compose.onNodeWithTag("editor_save").assertIsNotEnabled()
+        compose.onNodeWithTag("nav_back").performClick()
+        compose.onNodeWithTag("discard_dialog").assertDoesNotExist()
     }
 
     @Test

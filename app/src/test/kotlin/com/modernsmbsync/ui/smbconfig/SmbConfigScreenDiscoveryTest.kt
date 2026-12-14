@@ -3,7 +3,9 @@ package com.modernsmbsync.ui.smbconfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,44 +41,51 @@ class SmbConfigScreenDiscoveryTest {
     }
 
     @Test
-    fun findServersAndChooseEmitEvents() {
+    fun bothListIconsOpenTheirPicker() {
         show(valid)
 
-        compose.onNodeWithText("Find servers").performClick()
-        compose.onNodeWithText("Choose").assertIsEnabled().performClick()
+        compose.onNodeWithTag("smb_find_servers").assertIsEnabled().performClick()
+        compose.onNodeWithTag("smb_choose_share").assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription("Choose server").assertExists()
+        compose.onNodeWithContentDescription("Choose share").assertExists()
 
         assertEquals(listOf(SmbConfigEvent.FindServers, SmbConfigEvent.ChooseShare), events)
     }
 
     @Test
-    fun chooseIsDisabledWithAHintWithoutCredentials() {
+    fun chooseShareIsDisabledWithAHintWithoutCredentials() {
         show(valid.copy(password = ""))
 
-        compose.onNodeWithText("Choose").assertIsNotEnabled()
+        compose.onNodeWithTag("smb_choose_share").assertIsNotEnabled()
         compose.onNodeWithText("Enter server, user name and password to list shares").assertExists()
     }
 
     @Test
-    fun scanningShowsTheGrowingListAndStop() {
+    fun scanningShowsTheGrowingListFullScreenAndStop() {
         show(valid.copy(discovery = DiscoveryState.Scanning(listOf(nas.copy(isCurrent = false), desktop))))
 
-        compose.onNodeWithTag("discovery_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("picker_server").assertIsDisplayed()
+        compose.onNodeWithTag("smb_host").assertDoesNotExist()
+        compose.onNodeWithTag("picker_status").assertTextContains("Searching for servers", substring = true)
         compose.onNodeWithText("DESKTOP-RONALD").assertExists()
-        compose.onNodeWithTag("discovery_stop").performClick()
+        compose.onNodeWithTag("picker_refresh").assertDoesNotExist()
+        compose.onNodeWithTag("picker_stop").performClick()
         compose.onNodeWithTag("discovery_item_192.168.1.35").performClick()
 
         assertEquals(listOf(SmbConfigEvent.StopDiscovery, SmbConfigEvent.ServerPicked("192.168.1.35")), events)
     }
 
     @Test
-    fun finishedMarksTheCurrentServerAndOffersRescan() {
+    fun finishedMarksTheCurrentServerAndOffersRefresh() {
         show(valid.copy(discovery = DiscoveryState.Finished(listOf(nas, desktop))))
 
-        compose.onNodeWithText("Current").assertExists()
+        compose.onNodeWithContentDescription("Current", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("192.168.1.20").assertExists()
-        compose.onNodeWithTag("discovery_rescan").performClick()
+        compose.onNodeWithTag("picker_stop").assertDoesNotExist()
+        compose.onNodeWithTag("picker_refresh").performClick()
+        compose.onNodeWithTag("nav_back").performClick()
 
-        assertEquals(listOf<SmbConfigEvent>(SmbConfigEvent.FindServers), events)
+        assertEquals(listOf(SmbConfigEvent.FindServers, SmbConfigEvent.DismissDiscovery), events)
     }
 
     @Test
@@ -86,8 +95,8 @@ class SmbConfigScreenDiscoveryTest {
         compose.onNodeWithText(
             "No servers found. Some servers don't announce themselves – enter the address manually.",
         ).assertExists()
-        compose.onNodeWithTag("discovery_rescan").assertExists()
-        compose.onNodeWithText("Enter manually").performClick()
+        compose.onNodeWithTag("picker_refresh").assertExists()
+        compose.onNodeWithTag("picker_manual").performClick()
 
         assertEquals(listOf<SmbConfigEvent>(SmbConfigEvent.DismissDiscovery), events)
     }
@@ -100,23 +109,25 @@ class SmbConfigScreenDiscoveryTest {
     }
 
     @Test
-    fun loadedSharesArePickable() {
+    fun loadedSharesArePickableInTheSameLayout() {
         val shares = listOf(ShareInfo("media", ""), ShareInfo("photos", "Family pics"))
         show(valid.copy(shareList = ShareListState.Loaded(shares)))
 
-        compose.onNodeWithTag("share_picker").assertExists()
+        compose.onNodeWithTag("picker_share").assertExists()
         compose.onNodeWithText("Family pics").assertExists()
+        compose.onNodeWithContentDescription("Current", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("picker_manual").assertExists()
         compose.onNodeWithTag("share_item_media").performClick()
 
         assertEquals(listOf<SmbConfigEvent>(SmbConfigEvent.SharePicked("media")), events)
     }
 
     @Test
-    fun loadingCanBeCancelled() {
+    fun loadingSharesCanBeLeftWithBack() {
         show(valid.copy(shareList = ShareListState.Loading))
 
-        compose.onNodeWithText("Loading…").assertExists()
-        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("picker_status").assertTextContains("Loading shares…", substring = true)
+        compose.onNodeWithTag("nav_back").performClick()
 
         assertEquals(listOf<SmbConfigEvent>(SmbConfigEvent.DismissSharePicker), events)
     }
@@ -129,13 +140,14 @@ class SmbConfigScreenDiscoveryTest {
     }
 
     @Test
-    fun accessDeniedShowsTheListingMessage() {
+    fun accessDeniedShowsTheListingMessageAndRetry() {
         show(valid.copy(shareList = ShareListState.Failed(SmbErrorType.ACCESS_DENIED)))
 
         compose.onNodeWithText("This server does not allow listing shares – enter the share name.").assertExists()
-        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithTag("picker_retry").performClick()
+        compose.onNodeWithTag("picker_manual").performClick()
 
-        assertEquals(listOf<SmbConfigEvent>(SmbConfigEvent.DismissSharePicker), events)
+        assertEquals(listOf(SmbConfigEvent.ChooseShare, SmbConfigEvent.DismissSharePicker), events)
     }
 
     @Test

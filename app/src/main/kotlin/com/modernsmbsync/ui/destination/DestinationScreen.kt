@@ -1,112 +1,149 @@
 package com.modernsmbsync.ui.destination
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.modernsmbsync.R
-import com.modernsmbsync.ui.remotefolder.FolderBrowser
-import com.modernsmbsync.ui.remotefolder.RemoteFolderViewModel
+import com.modernsmbsync.domain.filter.FileFilter
+import com.modernsmbsync.ui.components.AppSnackbarHost
+import com.modernsmbsync.ui.components.BackTopBar
+import com.modernsmbsync.ui.components.EditorScreen
+import com.modernsmbsync.ui.components.HubRow
+import com.modernsmbsync.ui.components.rememberSnackbarHost
+import kotlinx.coroutines.launch
 
 @Composable
 fun DestinationRoute(
     viewModel: DestinationViewModel,
-    browserViewModel: RemoteFolderViewModel,
-    onOpenShare: () -> Unit,
+    onNavigate: (DestinationEvent) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.chooserOpen) { if (state.chooserOpen) browserViewModel.open() }
-    // Leaving the screen saves a valid changed pattern (FR-031).
-    DisposableEffect(viewModel) { onDispose { viewModel.onEvent(DestinationEvent.PatternCommitted) } }
     DestinationScreen(
         state = state,
-        onEvent = { if (it == DestinationEvent.OpenShare) onOpenShare() else viewModel.onEvent(it) },
-        onNavigateUp = onNavigateUp,
-        folderChooser = {
-            val browser by browserViewModel.uiState.collectAsStateWithLifecycle()
-            FolderBrowser(browser, browserViewModel::onEvent, Modifier.fillMaxSize())
+        onEvent = {
+            viewModel.onEvent(it)
+            if (it.isNavigation()) onNavigate(it)
         },
+        onNavigateUp = onNavigateUp,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun DestinationEvent.isNavigation() = this == DestinationEvent.OpenShare ||
+    this == DestinationEvent.OpenFolder ||
+    this == DestinationEvent.OpenPattern ||
+    this == DestinationEvent.OpenFilter
+
+/** The Destination hub: one row per section, each opening its own screen (FR-045, R5). */
 @Composable
 fun DestinationScreen(
     state: DestinationUiState,
     onEvent: (DestinationEvent) -> Unit,
     modifier: Modifier = Modifier,
     onNavigateUp: () -> Unit = {},
-    folderChooser: @Composable () -> Unit = {},
 ) {
+    val snackbar = rememberSnackbarHost()
+    val savedText = stringResource(R.string.dest_saved)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(state.savedMessage) {
+        if (state.savedMessage) {
+            // Shown in its own coroutine: consuming the flag restarts this effect.
+            scope.launch { snackbar.showSnackbar(savedText) }
+            onEvent(DestinationEvent.SavedMessageShown)
+        }
+    }
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.dest_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.navigate_back))
-                    }
-                },
-            )
-        },
+        topBar = { BackTopBar(stringResource(R.string.dest_title), onNavigateUp) },
+        snackbarHost = { AppSnackbarHost(snackbar) },
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .padding(padding),
         ) {
-            ShareSection(state, onEvent)
+            val share = state.share
+            val disabled = if (state.sectionsEnabled) null else stringResource(R.string.dest_choose_share_first)
+            HubRow(
+                title = stringResource(R.string.dest_share_title),
+                value = when {
+                    share == null -> stringResource(R.string.dest_not_set)
+                    share.username.isEmpty() -> share.path
+                    else -> "${share.path} · ${share.username}"
+                },
+                tag = "dest_share",
+                onClick = { onEvent(DestinationEvent.OpenShare) },
+            )
             HorizontalDivider()
-            FolderSection(state, onEvent)
+            val folder = state.folder
+            HubRow(
+                title = stringResource(R.string.dest_folder_title),
+                value = when (folder) {
+                    FolderUi.NotSelected -> stringResource(R.string.dest_select_folder)
+                    is FolderUi.Selected -> folder.display
+                },
+                warning = folder == FolderUi.NotSelected,
+                tag = "dest_folder",
+                disabledReason = disabled,
+                onClick = { onEvent(DestinationEvent.OpenFolder) },
+            )
             HorizontalDivider()
-            Section(R.string.dest_pattern_title, "pattern", state.sectionsEnabled, optional = true) {
-                PatternSection(state.pattern, onEvent)
-            }
+            HubRow(
+                title = stringResource(R.string.dest_pattern_title),
+                value = state.savedPattern.ifEmpty { stringResource(R.string.dest_pattern_none) },
+                tag = "dest_pattern",
+                disabledReason = disabled,
+                onClick = { onEvent(DestinationEvent.OpenPattern) },
+            )
             HorizontalDivider()
-            Section(R.string.dest_filter_title, "filter", state.sectionsEnabled) {
-                FilterSection(state.filter, onEvent)
-            }
+            HubRow(
+                title = stringResource(R.string.dest_filter_title),
+                value = (state.savedFilter ?: FileFilter.ALL).let { it.summary() ?: FileFilter.ALL_SUMMARY },
+                tag = "dest_filter",
+                disabledReason = disabled,
+                onClick = { onEvent(DestinationEvent.OpenFilter) },
+            )
         }
     }
-    if (state.chooserOpen) FolderChooser(onEvent, folderChooser)
+}
+
+@Composable
+fun PatternEditorRoute(viewModel: DestinationViewModel, onNavigateUp: () -> Unit) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.effects.collect { onNavigateUp() } }
+    PatternEditorScreen(state, viewModel::onEvent, onNavigateUp = onNavigateUp)
+}
+
+/** The folder pattern editor (FR-016–FR-019, FR-024, FR-047). */
+@Composable
+fun PatternEditorScreen(
+    state: DestinationUiState,
+    onEvent: (DestinationEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    onNavigateUp: () -> Unit = {},
+) {
+    EditorScreen(
+        title = stringResource(R.string.dest_pattern_title),
+        dirty = state.patternDirty,
+        canSave = state.canSavePattern,
+        onSave = { onEvent(DestinationEvent.SavePattern) },
+        onBack = onNavigateUp,
+        modifier = modifier,
+    ) {
+        PatternSection(state.pattern, onEvent)
+    }
     if (state.patternNotice) {
         AlertDialog(
             onDismissRequest = { onEvent(DestinationEvent.NoticeDismissed) },
@@ -121,136 +158,28 @@ fun DestinationScreen(
 }
 
 @Composable
-private fun ShareSection(state: DestinationUiState, onEvent: (DestinationEvent) -> Unit) {
-    val share = state.share
-    LinkRow(
-        title = R.string.dest_share_title,
-        value = when {
-            share == null -> stringResource(R.string.dest_not_set)
-            share.username.isEmpty() -> share.path
-            else -> "${share.path} · ${share.username}"
-        },
-        warning = false,
-        tag = "dest_share",
-        onClick = { onEvent(DestinationEvent.OpenShare) },
-    )
+fun FilterEditorRoute(viewModel: DestinationViewModel, onNavigateUp: () -> Unit) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.effects.collect { onNavigateUp() } }
+    FilterEditorScreen(state, viewModel::onEvent, onNavigateUp = onNavigateUp)
 }
 
+/** The file type and time range editor (FR-032–FR-035, FR-047). */
 @Composable
-private fun FolderSection(state: DestinationUiState, onEvent: (DestinationEvent) -> Unit) {
-    if (!state.sectionsEnabled) {
-        Section(R.string.dest_folder_title, "folder", enabled = false) {}
-        return
-    }
-    val folder = state.folder
-    LinkRow(
-        title = R.string.dest_folder_title,
-        value = when (folder) {
-            FolderUi.NotSelected -> stringResource(R.string.dest_select_folder)
-            is FolderUi.Selected -> folder.display
-        },
-        warning = folder == FolderUi.NotSelected,
-        tag = "dest_folder",
-        onClick = { onEvent(DestinationEvent.OpenFolderChooser) },
-    )
-}
-
-@Composable
-private fun LinkRow(@StringRes title: Int, value: String, warning: Boolean, tag: String, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .testTag(tag)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SectionTitle(title, enabled = true)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (warning) {
-                    Icon(
-                        Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                }
-                Text(value, style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-    }
-}
-
-/** A section edited in place, or its dimmed title with "Choose a share first". */
-@Composable
-private fun Section(
-    @StringRes title: Int,
-    name: String,
-    enabled: Boolean,
-    optional: Boolean = false,
-    content: @Composable () -> Unit,
+fun FilterEditorScreen(
+    state: DestinationUiState,
+    onEvent: (DestinationEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    onNavigateUp: () -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(if (enabled) "dest_$name" else "dest_section_$name")
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    EditorScreen(
+        title = stringResource(R.string.dest_filter_title),
+        dirty = state.filterDirty,
+        canSave = state.canSaveFilter,
+        onSave = { onEvent(DestinationEvent.SaveFilter) },
+        onBack = onNavigateUp,
+        modifier = modifier,
     ) {
-        SectionTitle(title, enabled, optional)
-        if (enabled) {
-            content()
-        } else {
-            Text(
-                stringResource(R.string.dest_choose_share_first),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("dest_section_disabled_$name"),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(@StringRes title: Int, enabled: Boolean, optional: Boolean = false) {
-    val text = stringResource(title).uppercase() + if (optional) " " + stringResource(R.string.dest_optional) else ""
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/** Full-height sheet over the screen; swipe down or ✕ closes it without a change (FR-030). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FolderChooser(onEvent: (DestinationEvent) -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = { onEvent(DestinationEvent.CloseFolderChooser) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.testTag("folder_chooser"),
-    ) {
-        Column(modifier = Modifier.fillMaxHeight()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 16.dp, end = 8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.folder_chooser_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = { onEvent(DestinationEvent.CloseFolderChooser) },
-                    modifier = Modifier.testTag("folder_chooser_close"),
-                ) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.folder_chooser_close))
-                }
-            }
-            content()
-        }
+        FilterSection(state.filter, onEvent)
     }
 }

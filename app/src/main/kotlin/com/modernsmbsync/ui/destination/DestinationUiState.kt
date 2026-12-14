@@ -11,18 +11,38 @@ import com.modernsmbsync.domain.pattern.PatternResult
 import com.modernsmbsync.domain.pattern.PatternVariable
 import java.time.LocalDate
 
-/** The Destination screen: Share · Root folder · Folder pattern · Filter (contracts/ui-contracts.md). */
+/**
+ * The Destination hub (Share · Root folder · Folder pattern · Filter) and the drafts of its pattern and filter
+ * editors (contracts/ui-contracts.md, amendment 2).
+ */
 data class DestinationUiState(
     val share: ShareUi? = null,
     val folder: FolderUi = FolderUi.NotSelected,
+    /** The saved pattern and filter, shown on the hub. */
+    val savedPattern: String = "",
+    val savedFilter: FileFilter? = null,
+    /** The editors' drafts; reset to the saved values when an editor opens. */
     val pattern: PatternUiState = PatternUiState(),
     val filter: FilterUi = FilterUi(),
-    val chooserOpen: Boolean = false,
     /** FR-024: shown once after a changed pattern was saved while earlier copies exist. */
     val patternNotice: Boolean = false,
+    /** The hub shows "Saved" once (R7). */
+    val savedMessage: Boolean = false,
 ) {
     /** Root folder, pattern and filter need a share first. */
     val sectionsEnabled: Boolean get() = share != null
+
+    val patternDirty: Boolean get() = pattern.text.trim() != savedPattern
+
+    val canSavePattern: Boolean get() = patternDirty && pattern.error == null
+
+    val filterDirty: Boolean get() = filter.toFilter() != savedFilter
+
+    val canSaveFilter: Boolean
+        get() {
+            val edited = filter.toFilter() ?: return false
+            return edited != savedFilter && edited.validate() == null
+        }
 }
 
 /** [path] is `\\host\share`. */
@@ -101,11 +121,14 @@ data class FilterUi(
 }
 
 sealed interface DestinationEvent {
+    /** Navigation from the hub; the route opens the screen, the ViewModel resets the editor drafts. */
     data object OpenShare : DestinationEvent
 
-    data object OpenFolderChooser : DestinationEvent
+    data object OpenFolder : DestinationEvent
 
-    data object CloseFolderChooser : DestinationEvent
+    data object OpenPattern : DestinationEvent
+
+    data object OpenFilter : DestinationEvent
 
     data class FolderSelected(val path: String) : DestinationEvent
 
@@ -115,8 +138,7 @@ sealed interface DestinationEvent {
     /** Replaces the current selection with the variable's placeholder. */
     data class InsertVariable(val variable: PatternVariable) : DestinationEvent
 
-    /** Focus loss, Done or leaving the screen. */
-    data object PatternCommitted : DestinationEvent
+    data object SavePattern : DestinationEvent
 
     data object NoticeDismissed : DestinationEvent
 
@@ -126,12 +148,21 @@ sealed interface DestinationEvent {
 
     data class ExtensionsChanged(val text: String) : DestinationEvent
 
-    /** Focus loss or Done in the extension field. */
+    /** Focus loss or Done in the extension field normalizes the text. */
     data object ExtensionsCommitted : DestinationEvent
+
+    data object SaveFilter : DestinationEvent
+
+    data object SavedMessageShown : DestinationEvent
 
     data class RangeSelected(val range: TimeRangeKind) : DestinationEvent
 
     data class CustomFrom(val date: LocalDate) : DestinationEvent
 
     data class CustomTo(val date: LocalDate) : DestinationEvent
+}
+
+sealed interface DestinationEffect {
+    /** An editor saved and closes. */
+    data object EditorDone : DestinationEffect
 }

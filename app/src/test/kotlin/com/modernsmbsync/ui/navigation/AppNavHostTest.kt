@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -181,19 +182,20 @@ class AppNavHostTest {
         compose.waitForIdle()
         assertEquals(Routes.SMB_CONFIG, currentRoute())
 
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithTag("smb_domain").performTextReplacement("HOME")
+        compose.onNodeWithTag("editor_save").performClick()
         compose.onNodeWithText("Save anyway").performClick()
         compose.waitForIdle()
 
         assertEquals(Routes.DESTINATION, currentRoute())
-        compose.onNodeWithTag("folder_chooser").assertDoesNotExist()
+        waitForText("Saved")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         assertEquals(Routes.HOME, currentRoute())
     }
 
     @Test
-    fun anotherShareReturnsToTheDestinationScreenWithTheFolderChooserOpen() {
+    fun anotherShareOpensTheFolderPickerAboveTheDestinationScreen() {
         launch()
         compose.onNodeWithText("Destination").performClick()
         compose.waitForIdle()
@@ -201,30 +203,31 @@ class AppNavHostTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("smb_share").performTextReplacement("other")
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithTag("editor_save").performClick()
         compose.onNodeWithText("Save anyway").performClick()
         compose.waitForIdle()
 
-        assertEquals(Routes.DESTINATION, currentRoute())
-        compose.onNodeWithTag("folder_chooser").assertExists()
+        assertEquals(Routes.REMOTE_FOLDER, currentRoute())
+        assertEquals(listOf(Routes.HOME, Routes.DESTINATION, Routes.REMOTE_FOLDER), backStack())
+        compose.onNodeWithTag("picker_folder").assertExists()
     }
 
     @Test
-    fun selectingAFolderInTheChooserShowsItOnTheDestinationScreenAndHome() {
+    fun selectingAFolderInThePickerShowsItOnTheDestinationScreenAndHome() {
         launch()
         compose.onNodeWithText("Destination").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("dest_folder").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.REMOTE_FOLDER, currentRoute())
         waitForText("2024")
 
-        compose.onNodeWithText("2024").performClick()
-        waitForText("Select this folder")
-        compose.waitUntil { compose.onAllNodesWithText("2024").fetchSemanticsNodes().size == 1 }
-        compose.onNodeWithText("Select this folder").performClick()
+        compose.onNodeWithTag("folder_item_2024").performClick()
+        compose.waitUntil { compose.onAllNodesWithTag("folder_item_2024").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("folder_select").performClick()
         compose.waitForIdle()
 
         assertEquals(Routes.DESTINATION, currentRoute())
-        compose.onNodeWithTag("folder_chooser").assertDoesNotExist()
         waitForText("/2024")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()

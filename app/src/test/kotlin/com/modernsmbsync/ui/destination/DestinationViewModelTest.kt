@@ -22,6 +22,7 @@ import com.modernsmbsync.fakes.FakeOperationRepository
 import com.modernsmbsync.fakes.FakeSettingsRepository
 import com.modernsmbsync.testutil.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -84,8 +85,6 @@ class DestinationViewModelTest {
 
         assertNull(vm.state.share)
         assertFalse(vm.state.sectionsEnabled)
-        go(vm, DestinationEvent.OpenFolderChooser)
-        assertFalse(vm.state.chooserOpen)
     }
 
     @Test
@@ -108,43 +107,28 @@ class DestinationViewModelTest {
     }
 
     @Test
-    fun selectingAFolderSavesItAndClosesTheChooser() = runTest {
+    fun selectingAFolderSavesItAndShowsSavedOnce() = runTest {
         val vm = viewModel()
-        go(vm, DestinationEvent.OpenFolderChooser)
-        assertTrue(vm.state.chooserOpen)
 
         go(vm, DestinationEvent.FolderSelected("x/y"))
 
-        assertFalse(vm.state.chooserOpen)
         assertEquals(connection.copy(remotePath = "x/y"), settings.smbConnection.value)
         assertEquals(FolderUi.Selected("x/y"), vm.state.folder)
+        assertTrue(vm.state.savedMessage)
+        go(vm, DestinationEvent.SavedMessageShown)
+        assertFalse(vm.state.savedMessage)
     }
 
     @Test
-    fun dismissingTheChooserChangesNothing() = runTest {
-        val vm = viewModel()
-        go(vm, DestinationEvent.OpenFolderChooser)
-
-        go(vm, DestinationEvent.CloseFolderChooser)
-
-        assertFalse(vm.state.chooserOpen)
-        assertEquals(connection, settings.smbConnection.value)
-    }
-
-    @Test
-    fun theOpenFolderChooserFlagOpensTheChooserOnce() = runTest {
-        val handle = SavedStateHandle(mapOf(DestinationViewModel.KEY_OPEN_FOLDER_CHOOSER to true))
+    fun theSavedFlagFromAnotherScreenShowsSavedOnce() = runTest {
+        val handle = SavedStateHandle(mapOf(DestinationViewModel.KEY_SAVED to true))
         val vm = viewModel(handle = handle)
 
-        assertTrue(vm.state.chooserOpen)
-        assertEquals(false, handle.get<Boolean>(DestinationViewModel.KEY_OPEN_FOLDER_CHOOSER))
+        assertTrue(vm.state.savedMessage)
+        assertEquals(false, handle.get<Boolean>(DestinationViewModel.KEY_SAVED))
 
-        go(vm, DestinationEvent.CloseFolderChooser)
-        assertFalse(vm.state.chooserOpen)
-
-        handle[DestinationViewModel.KEY_OPEN_FOLDER_CHOOSER] = true
-        advanceUntilIdle()
-        assertTrue(vm.state.chooserOpen)
+        go(vm, DestinationEvent.SavedMessageShown)
+        assertFalse(vm.state.savedMessage)
     }
 
     // --- Folder pattern ---
@@ -160,15 +144,34 @@ class DestinationViewModelTest {
     }
 
     @Test
-    fun aValidChangedPatternIsSavedOnCommitOnly() = runTest {
+    fun aValidChangedPatternIsSavedOnlyWithSave() = runTest {
         val vm = viewModel()
 
         type(vm, " Photos/{year} ")
         assertEquals("", settings.pathPattern.value)
+        assertTrue(vm.state.patternDirty)
+        assertTrue(vm.state.canSavePattern)
 
-        go(vm, DestinationEvent.PatternCommitted)
+        go(vm, DestinationEvent.SavePattern)
         assertEquals("Photos/{year}", settings.pathPattern.value)
+        assertEquals("Photos/{year}", vm.state.savedPattern)
+        assertFalse(vm.state.patternDirty)
         assertFalse(vm.state.patternNotice)
+        assertTrue(vm.state.savedMessage)
+        assertEquals(DestinationEffect.EditorDone, vm.effects.first())
+    }
+
+    @Test
+    fun openingThePatternEditorDiscardsAnOldDraft() = runTest {
+        settings.savePathPattern("Photos")
+        val vm = viewModel()
+        type(vm, "Other")
+
+        go(vm, DestinationEvent.OpenPattern)
+
+        assertEquals("Photos", vm.state.pattern.text)
+        assertFalse(vm.state.patternDirty)
+        assertEquals("Photos", settings.pathPattern.value)
     }
 
     @Test
@@ -177,15 +180,13 @@ class DestinationViewModelTest {
         val vm = viewModel()
         type(vm, "{year}")
 
-        go(vm, DestinationEvent.PatternCommitted)
+        go(vm, DestinationEvent.SavePattern)
 
         assertEquals("{year}", settings.pathPattern.value)
         assertTrue(vm.state.patternNotice)
         go(vm, DestinationEvent.NoticeDismissed)
         assertFalse(vm.state.patternNotice)
-
-        go(vm, DestinationEvent.PatternCommitted)
-        assertFalse(vm.state.patternNotice)
+        assertEquals(DestinationEffect.EditorDone, vm.effects.first())
     }
 
     @Test
@@ -194,7 +195,8 @@ class DestinationViewModelTest {
         val vm = viewModel()
 
         type(vm, "Photos/{hour}")
-        go(vm, DestinationEvent.PatternCommitted)
+        assertFalse(vm.state.canSavePattern)
+        go(vm, DestinationEvent.SavePattern)
 
         assertEquals(PatternResult.Invalid(PatternError.UnknownVariable("hour"), 7), vm.state.pattern.error)
         assertEquals("Photos", settings.pathPattern.value)
@@ -284,14 +286,32 @@ class DestinationViewModelTest {
     }
 
     @Test
-    fun filterChangesAreSavedImmediately() = runTest {
+    fun filterChangesAreSavedOnlyWithSave() = runTest {
         val vm = viewModel(settings.withFilter(imagesAndVideos))
 
         go(vm, DestinationEvent.ToggleKind(MediaKind.VIDEO))
-        assertEquals(FileFilter(TypeSelection.Selected(setOf(MediaKind.IMAGE), emptySet()), TimeRange.All), saved())
-
         go(vm, DestinationEvent.RangeSelected(TimeRangeKind.LAST_30_DAYS))
-        assertEquals(TimeRange.Last30Days, saved().range)
+        assertEquals(imagesAndVideos, saved())
+        assertTrue(vm.state.filterDirty)
+
+        go(vm, DestinationEvent.SaveFilter)
+        val expected = FileFilter(TypeSelection.Selected(setOf(MediaKind.IMAGE), emptySet()), TimeRange.Last30Days)
+        assertEquals(expected, saved())
+        assertEquals(expected, vm.state.savedFilter)
+        assertFalse(vm.state.filterDirty)
+        assertTrue(vm.state.savedMessage)
+        assertEquals(DestinationEffect.EditorDone, vm.effects.first())
+    }
+
+    @Test
+    fun openingTheFilterEditorDiscardsAnOldDraft() = runTest {
+        val vm = viewModel(settings.withFilter(imagesAndVideos))
+        go(vm, DestinationEvent.ToggleAllTypes(true))
+
+        go(vm, DestinationEvent.OpenFilter)
+
+        assertEquals(FilterUi.of(imagesAndVideos), vm.state.filter)
+        assertFalse(vm.state.filterDirty)
     }
 
     @Test
@@ -302,7 +322,7 @@ class DestinationViewModelTest {
         go(vm, DestinationEvent.ToggleKind(MediaKind.IMAGE))
 
         assertEquals(FilterError.NoType, vm.state.filter.error)
-        assertEquals(FileFilter(TypeSelection.Selected(setOf(MediaKind.IMAGE), emptySet()), TimeRange.All), saved())
+        assertFalse(vm.state.canSaveFilter)
 
         go(vm, DestinationEvent.ExtensionsChanged(" .PDF, pdf"))
         assertEquals(" .PDF, pdf", vm.state.filter.extensions)
@@ -310,6 +330,7 @@ class DestinationViewModelTest {
 
         assertNull(vm.state.filter.error)
         assertEquals("pdf", vm.state.filter.extensions)
+        go(vm, DestinationEvent.SaveFilter)
         assertEquals(FileFilter(TypeSelection.Selected(emptySet(), setOf("pdf")), TimeRange.All), saved())
     }
 
@@ -318,10 +339,11 @@ class DestinationViewModelTest {
         val vm = viewModel(settings.withFilter(imagesAndVideos))
 
         go(vm, DestinationEvent.ExtensionsChanged("pdf, a/b"))
-        assertEquals(imagesAndVideos, saved())
         go(vm, DestinationEvent.ExtensionsCommitted)
 
         assertEquals(FilterError.InvalidExtension("a/b"), vm.state.filter.error)
+        assertFalse(vm.state.canSaveFilter)
+        go(vm, DestinationEvent.SaveFilter)
         assertEquals(imagesAndVideos, saved())
     }
 
@@ -331,30 +353,36 @@ class DestinationViewModelTest {
 
         go(vm, DestinationEvent.ToggleAllTypes(true))
 
-        assertEquals(FileFilter.ALL, saved())
         assertTrue(vm.state.filter.allTypes)
         assertFalse(vm.state.filter.typesEnabled)
+        assertTrue(vm.state.canSaveFilter)
 
         go(vm, DestinationEvent.ToggleAllTypes(false))
-        assertEquals(imagesAndVideos, saved())
         assertTrue(vm.state.filter.typesEnabled)
+        assertFalse(vm.state.filterDirty)
+
+        go(vm, DestinationEvent.ToggleAllTypes(true))
+        go(vm, DestinationEvent.SaveFilter)
+        assertEquals(FileFilter.ALL, saved())
     }
 
     @Test
-    fun aCustomRangeIsSavedOnceBothDatesAreValid() = runTest {
+    fun aCustomRangeCanBeSavedOnceBothDatesAreValid() = runTest {
         val vm = viewModel(settings.withFilter(FileFilter.ALL))
 
         go(vm, DestinationEvent.RangeSelected(TimeRangeKind.CUSTOM))
-        assertEquals(FileFilter.ALL, saved())
         assertNull(vm.state.filter.error)
+        assertTrue(vm.state.filterDirty)
+        assertFalse(vm.state.canSaveFilter)
 
         go(vm, DestinationEvent.CustomFrom(LocalDate.of(2025, 4, 1)))
         go(vm, DestinationEvent.CustomTo(LocalDate.of(2025, 3, 31)))
         assertEquals(FilterError.RangeOrder, vm.state.filter.error)
-        assertEquals(FileFilter.ALL, saved())
+        assertFalse(vm.state.canSaveFilter)
 
         go(vm, DestinationEvent.CustomFrom(LocalDate.of(2025, 1, 1)))
         assertNull(vm.state.filter.error)
+        go(vm, DestinationEvent.SaveFilter)
         assertEquals(TimeRange.Custom(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 3, 31)), saved().range)
     }
 

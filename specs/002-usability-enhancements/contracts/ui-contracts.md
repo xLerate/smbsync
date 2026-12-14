@@ -439,7 +439,7 @@ home ──► destination (hub)
 
 ## Destination hub (FR-045)
 
-Tags: `dest_share`, `dest_folder`, `dest_pattern`, `dest_filter`, `dest_section_disabled_<name>`.
+Tags: `dest_share`, `dest_folder`, `dest_pattern`, `dest_filter`, `dest_<name>_disabled` (reason text of a disabled row).
 
 ```text
 No share yet                         Everything set

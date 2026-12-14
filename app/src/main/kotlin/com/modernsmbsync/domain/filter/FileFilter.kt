@@ -69,6 +69,9 @@ data class FileFilter(val types: TypeSelection, val range: TimeRange) {
     companion object {
         val ALL = FileFilter(TypeSelection.All, TimeRange.All)
 
+        /** What [summary] would say for [ALL]. */
+        const val ALL_SUMMARY = "All file types · All time"
+
         /** For setups without any earlier configuration (research R13). */
         val NEW_SETUP_DEFAULT = FileFilter(
             TypeSelection.Selected(setOf(MediaKind.IMAGE, MediaKind.VIDEO), emptySet()),

@@ -346,10 +346,10 @@ Tests come first (constitution II): write each test task, see it fail, then impl
 
 **Goal**: Destination hub with one screen per section; one picker layout for server, share and folder; editors with Save + "Discard changes?" (FR-044–FR-047, rules R1–R7).
 
-- [ ] T105 [US8] Add shared components in app/src/main/kotlin/com/modernsmbsync/ui/components/: `PickerScreen` (title, ←, ⟳, status line with Retry, list, footer), `PickerRow` (✓ current), `EditorScreen` (pinned Save, BackHandler, "Discard changes?" dialog), `HubRow`; strings
-- [ ] T106 [US8] Server and share pickers: replace DiscoverySheet.kt and SharePickerDialog.kt with full-screen pickers built on `PickerScreen`; trailing list icon in Server and Share fields (R6); SmbConfigScreen becomes an `EditorScreen` (dirty state in SmbConfigUiState); update SmbConfigScreen*Test
-- [ ] T107 [US8] Remote folder picker as route `remote_folder` built on `PickerScreen` (breadcrumb status, New folder, "Use this folder"); smb_config Save with folder reset navigates to it; update FolderBrowserTest
-- [ ] T108 [US8] Split Destination: hub screen + `pattern` and `filter` editor routes with their own ViewModels (explicit Save, dirty check, FR-024 notice); hub snackbar "Saved"; update Destination tests, AppNavHostTest
+- [X] T105 [US8] Add shared components in app/src/main/kotlin/com/modernsmbsync/ui/components/: `PickerScreen` (title, ←, ⟳, status line with Retry, list, footer), `PickerRow` (✓ current), `EditorScreen` (pinned Save, BackHandler, "Discard changes?" dialog), `HubRow`; strings
+- [X] T106 [US8] Server and share pickers: replace DiscoverySheet.kt and SharePickerDialog.kt with full-screen pickers built on `PickerScreen`; trailing list icon in Server and Share fields (R6); SmbConfigScreen becomes an `EditorScreen` (dirty state in SmbConfigUiState); update SmbConfigScreen*Test
+- [X] T107 [US8] Remote folder picker as route `remote_folder` built on `PickerScreen` (breadcrumb status, New folder, "Use this folder"); smb_config Save with folder reset navigates to it; FolderBrowserTest renamed to FolderPickerTest
+- [X] T108 [US8] Split Destination: hub screen + `pattern` and `filter` editor routes sharing the hub's DestinationViewModel (scoped to the destination back-stack entry) (explicit Save, dirty check, FR-024 notice); hub snackbar "Saved"; update Destination tests, AppNavHostTest
 - [ ] T109 Update README and quickstart; run `spotlessApply`, `spotlessCheck lintDebug testDebugUnitTest`, `connectedDebugAndroidTest` on emulator
 
 ## Dependencies (amendment)

@@ -1,6 +1,5 @@
 package com.modernsmbsync.ui.destination
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +18,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.modernsmbsync.domain.filter.FileFilter
 import com.modernsmbsync.domain.filter.FilterError
 import com.modernsmbsync.domain.filter.TimeRangeKind
 import com.modernsmbsync.domain.model.MediaKind
@@ -39,13 +39,25 @@ class DestinationScreenTest {
 
     private val events = mutableListOf<DestinationEvent>()
 
+    private var leftEditor = 0
+
     private fun show(state: DestinationUiState) = compose.setContent {
-        DestinationScreen(state = state, onEvent = { events += it }, folderChooser = { Text("browser stub") })
+        DestinationScreen(state = state, onEvent = { events += it })
+    }
+
+    private fun showPattern(state: DestinationUiState) = compose.setContent {
+        PatternEditorScreen(state = state, onEvent = { events += it }, onNavigateUp = { leftEditor++ })
+    }
+
+    private fun showFilter(state: DestinationUiState) = compose.setContent {
+        FilterEditorScreen(state = state, onEvent = { events += it }, onNavigateUp = { leftEditor++ })
     }
 
     private val ready = DestinationUiState(
         share = ShareUi("\\\\NAS\\photos", "ronald"),
         folder = FolderUi.Selected("Handy"),
+        savedPattern = "Photos/{year}/{month}",
+        savedFilter = FileFilter.NEW_SETUP_DEFAULT,
         pattern = PatternUiState(
             text = "Photos/{year}/{month}",
             selectionStart = 21,
@@ -61,28 +73,51 @@ class DestinationScreenTest {
 
         compose.onNodeWithTag("dest_share").assertTextContains("Not set")
         for (name in listOf("folder", "pattern", "filter")) {
-            compose.onNodeWithTag("dest_section_disabled_$name", useUnmergedTree = true)
-                .performScrollTo()
+            compose.onNodeWithTag("dest_${name}_disabled", useUnmergedTree = true)
                 .assertTextEquals("Choose a share first")
+            compose.onNodeWithTag("dest_$name").assertIsNotEnabled().performClick()
         }
-        compose.onNodeWithTag("pattern_field").assertDoesNotExist()
-        compose.onNodeWithTag("filter_all_types").assertDoesNotExist()
 
         compose.onNodeWithTag("dest_share").performClick()
         assertEquals(listOf<DestinationEvent>(DestinationEvent.OpenShare), events)
     }
 
     @Test
-    fun showsShareAndFolderAndTheyOpenTheirEditors() {
+    fun everyRowShowsItsValueAndOpensItsScreen() {
         show(ready)
 
         compose.onNodeWithTag("dest_share").assertTextContains("\\\\NAS\\photos · ronald")
         compose.onNodeWithTag("dest_folder").assertTextContains("/Handy")
-        compose.onNodeWithTag("dest_section_disabled_folder").assertDoesNotExist()
+        compose.onNodeWithTag("dest_pattern").assertTextContains("Photos/{year}/{month}")
+        compose.onNodeWithTag("dest_filter").assertTextContains("Images, Videos · All time")
+        compose.onNodeWithTag("dest_folder_disabled", useUnmergedTree = true).assertDoesNotExist()
 
-        compose.onNodeWithTag("dest_share").performClick()
-        compose.onNodeWithTag("dest_folder").performClick()
-        assertEquals(listOf(DestinationEvent.OpenShare, DestinationEvent.OpenFolderChooser), events)
+        for (row in listOf("share", "folder", "pattern", "filter")) compose.onNodeWithTag("dest_$row").performClick()
+        assertEquals(
+            listOf(
+                DestinationEvent.OpenShare,
+                DestinationEvent.OpenFolder,
+                DestinationEvent.OpenPattern,
+                DestinationEvent.OpenFilter,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun withoutPatternAndFilterTheHubSaysSo() {
+        show(ready.copy(savedPattern = "", savedFilter = FileFilter.ALL))
+
+        compose.onNodeWithTag("dest_pattern").assertTextContains("None")
+        compose.onNodeWithTag("dest_filter").assertTextContains("All file types · All time")
+    }
+
+    @Test
+    fun savedShowsASnackbarOnce() {
+        show(ready.copy(savedMessage = true))
+
+        compose.onNodeWithText("Saved").assertExists()
+        assertEquals(listOf<DestinationEvent>(DestinationEvent.SavedMessageShown), events)
     }
 
     @Test
@@ -101,7 +136,7 @@ class DestinationScreenTest {
 
     @Test
     fun patternShowsFieldChipsPreviewAndFlattenNote() {
-        show(ready)
+        showPattern(ready)
 
         compose.onNodeWithTag("pattern_field").performScrollTo().assertTextContains("Photos/{year}/{month}")
         compose.onNodeWithTag("pattern_preview")
@@ -114,19 +149,62 @@ class DestinationScreenTest {
     }
 
     @Test
-    fun typingEmitsTextAndCursorAndDoneCommits() {
-        show(ready.copy(pattern = PatternUiState()))
+    fun typingEmitsTextAndCursor() {
+        showPattern(ready.copy(pattern = PatternUiState()))
 
-        compose.onNodeWithTag("pattern_field").performScrollTo().performTextInput("A")
-        compose.onNodeWithTag("pattern_field").performImeAction()
+        compose.onNodeWithTag("pattern_field").performTextInput("A")
 
-        assertEquals(DestinationEvent.PatternChanged("A", 1, 1), events.first())
-        assertTrue(events.toString(), DestinationEvent.PatternCommitted in events)
+        assertEquals(listOf<DestinationEvent>(DestinationEvent.PatternChanged("A", 1, 1)), events)
+    }
+
+    @Test
+    fun saveIsEnabledOnlyForAValidChange() {
+        var state by mutableStateOf(ready.copy(pattern = PatternUiState(text = "Photos/{year}/{month}")))
+        compose.setContent { PatternEditorScreen(state = state, onEvent = { events += it }) }
+        compose.onNodeWithTag("editor_save").assertIsNotEnabled()
+
+        state = ready.copy(pattern = PatternUiState(text = "Photos/{year}"))
+        compose.onNodeWithTag("editor_save").assertIsEnabled().performClick()
+        assertEquals(listOf<DestinationEvent>(DestinationEvent.SavePattern), events)
+
+        state = ready.copy(
+            pattern = PatternUiState(
+                text = "Photos/{hour}",
+                error = PatternResult.Invalid(PatternError.UnknownVariable("hour"), 7),
+            ),
+        )
+        compose.onNodeWithTag("editor_save").assertIsNotEnabled()
+    }
+
+    @Test
+    fun leavingWithChangesAsksToDiscard() {
+        showPattern(ready.copy(pattern = PatternUiState(text = "Other")))
+
+        compose.onNodeWithTag("nav_back").performClick()
+        compose.onNodeWithText("Discard changes?").assertExists()
+        compose.onNodeWithTag("discard_cancel").performClick()
+        compose.onNodeWithTag("discard_dialog").assertDoesNotExist()
+        assertEquals(0, leftEditor)
+
+        compose.onNodeWithTag("nav_back").performClick()
+        compose.onNodeWithTag("discard_confirm").performClick()
+        assertEquals(1, leftEditor)
+        assertTrue(events.none { it == DestinationEvent.SavePattern })
+    }
+
+    @Test
+    fun leavingWithoutChangesDoesNotAsk() {
+        showFilter(ready.copy(filter = FilterUi.of(FileFilter.NEW_SETUP_DEFAULT)))
+
+        compose.onNodeWithTag("nav_back").performClick()
+
+        compose.onNodeWithTag("discard_dialog").assertDoesNotExist()
+        assertEquals(1, leftEditor)
     }
 
     @Test
     fun anInvalidPatternShowsTheError() {
-        show(
+        showPattern(
             ready.copy(
                 pattern = ready.pattern.copy(
                     text = "Photos/{hour}",
@@ -143,7 +221,7 @@ class DestinationScreenTest {
 
     @Test
     fun thePatternNoticeExplainsThatFilesAreNotMoved() {
-        show(ready.copy(patternNotice = true))
+        showPattern(ready.copy(patternNotice = true))
 
         compose.onNodeWithText("Files already on the server are not moved. The next copy uses the new folders.")
             .assertExists()
@@ -154,7 +232,7 @@ class DestinationScreenTest {
 
     @Test
     fun filterShowsTypesAndRangeAndEmitsEvents() {
-        show(ready.copy(filter = FilterUi(extensions = "pdf, mp3")))
+        showFilter(ready.copy(filter = FilterUi(extensions = "pdf, mp3")))
 
         compose.onNodeWithTag("filter_all_types").performScrollTo().assertIsOff()
         compose.onNodeWithTag("filter_kind_image").assertIsOn().assertIsEnabled()
@@ -179,7 +257,7 @@ class DestinationScreenTest {
 
     @Test
     fun allFileTypesDisablesKindsAndExtensions() {
-        show(ready.copy(filter = FilterUi(allTypes = true)))
+        showFilter(ready.copy(filter = FilterUi(allTypes = true)))
 
         compose.onNodeWithTag("filter_all_types").performScrollTo().assertIsOn()
         compose.onNodeWithTag("filter_kind_image").assertIsNotEnabled()
@@ -189,7 +267,7 @@ class DestinationScreenTest {
 
     @Test
     fun extensionsAreCommittedWithDone() {
-        show(ready)
+        showFilter(ready)
 
         compose.onNodeWithTag("filter_extensions").performScrollTo().performTextInput("pdf")
         compose.onNodeWithTag("filter_extensions").performImeAction()
@@ -200,7 +278,7 @@ class DestinationScreenTest {
 
     @Test
     fun customRangeShowsBothDates() {
-        show(
+        showFilter(
             ready.copy(
                 filter = FilterUi(
                     range = TimeRangeKind.CUSTOM,
@@ -219,7 +297,7 @@ class DestinationScreenTest {
         fun assertError(expected: String) =
             compose.onNodeWithTag("filter_error").performScrollTo().assertTextEquals(expected)
         var state by mutableStateOf(ready.copy(filter = FilterUi(kinds = emptySet(), error = FilterError.NoType)))
-        compose.setContent { DestinationScreen(state = state, onEvent = {}) }
+        compose.setContent { FilterEditorScreen(state = state, onEvent = {}) }
         assertError("Select at least one file type")
 
         state = ready.copy(filter = FilterUi(extensions = "pdf, a/b", error = FilterError.InvalidExtension("a/b")))
@@ -227,17 +305,15 @@ class DestinationScreenTest {
 
         state = ready.copy(filter = FilterUi(range = TimeRangeKind.CUSTOM, error = FilterError.RangeOrder))
         assertError("Start date is after end date")
+        compose.onNodeWithTag("editor_save").assertIsNotEnabled()
     }
 
     @Test
-    fun theFolderChooserShowsTitleShareAndBrowserAndCloses() {
-        show(ready.copy(chooserOpen = true))
+    fun filterSaveIsEnabledForAValidChange() {
+        showFilter(ready.copy(filter = FilterUi(allTypes = true)))
 
-        compose.onNodeWithTag("folder_chooser").assertExists()
-        compose.onNodeWithText("Choose root folder").assertExists()
-        compose.onNodeWithText("browser stub").assertExists()
-        compose.onNodeWithTag("folder_chooser_close").performClick()
+        compose.onNodeWithTag("editor_save").assertIsEnabled().performClick()
 
-        assertEquals(listOf<DestinationEvent>(DestinationEvent.CloseFolderChooser), events)
+        assertEquals(listOf<DestinationEvent>(DestinationEvent.SaveFilter), events)
     }
 }

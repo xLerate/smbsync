@@ -23,6 +23,8 @@ data class SmbConfigUiState(
     val isLoading: Boolean = true,
     val discovery: DiscoveryState = DiscoveryState.Idle,
     val shareList: ShareListState = ShareListState.Idle,
+    /** The saved connection the editor started from; null for a new setup. */
+    val original: SmbConnection? = null,
 ) {
     private val validationErrors: List<SmbValidationError> get() = SmbConnectionValidator.validate(toConnection())
 
@@ -36,7 +38,19 @@ data class SmbConfigUiState(
 
     val canTest: Boolean get() = !isLoading && test != ConnectionTestState.Testing && validationErrors.isEmpty()
 
-    val canSave: Boolean get() = canTest
+    /** Unsaved changes: a field differs from [original], or a password was typed (R4). */
+    val isDirty: Boolean
+        get() {
+            val edited = toConnection()
+            val saved = original ?: SmbConnection("", "", "", "", "")
+            return passwordEdited ||
+                edited.host != saved.host ||
+                edited.share != saved.share ||
+                edited.domain != saved.domain ||
+                edited.username != saved.username
+        }
+
+    val canSave: Boolean get() = canTest && isDirty
 
     /** Listing shares needs host, user name and a typed or stored password; the share itself may be empty. */
     val canChooseShare: Boolean
@@ -50,7 +64,7 @@ data class SmbConfigUiState(
         "SmbConfigUiState(host=$host, share=$share, domain=$domain, username=$username, password=****, " +
             "hasStoredPassword=$hasStoredPassword, passwordEdited=$passwordEdited, touched=$touched, test=$test, " +
             "showUntestedWarning=$showUntestedWarning, isLoading=$isLoading, discovery=$discovery, " +
-            "shareList=$shareList)"
+            "shareList=$shareList, original=$original)"
 }
 
 sealed interface ConnectionTestState {
@@ -64,7 +78,7 @@ sealed interface ConnectionTestState {
     data class Failed(val type: SmbErrorType) : ConnectionTestState
 }
 
-/** The server discovery sheet (FR-001–FR-003); [Idle] means the sheet is closed. */
+/** The server picker (FR-001–FR-003); [Idle] means the picker is closed. */
 sealed interface DiscoveryState {
     data object Idle : DiscoveryState
 

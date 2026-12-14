@@ -4,35 +4,28 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldLabelPosition
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,7 +44,7 @@ import com.modernsmbsync.R
 import com.modernsmbsync.data.smb.messageRes
 import com.modernsmbsync.domain.model.SmbValidationError.Field
 import com.modernsmbsync.domain.model.displayDialect
-import com.modernsmbsync.ui.discovery.DiscoverySheet
+import com.modernsmbsync.ui.components.EditorScreen
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -64,7 +56,6 @@ fun SmbConfigRoute(viewModel: SmbConfigViewModel, onNavigateUp: () -> Unit, onSa
     SmbConfigScreen(state = state, onEvent = viewModel::onEvent, onNavigateUp = onNavigateUp)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmbConfigScreen(
     state: SmbConfigUiState,
@@ -72,105 +63,84 @@ fun SmbConfigScreen(
     modifier: Modifier = Modifier,
     onNavigateUp: () -> Unit = {},
 ) {
-    Scaffold(
+    when {
+        state.discovery != DiscoveryState.Idle -> ServerPicker(state.discovery, onEvent)
+        state.shareList != ShareListState.Idle -> SharePicker(state.shareList, state.share.trim(), onEvent)
+        else -> ShareEditor(state, onEvent, modifier, onNavigateUp)
+    }
+}
+
+/** Server, share and credentials; saved with the pinned Save button (R4). */
+@Composable
+private fun ShareEditor(
+    state: SmbConfigUiState,
+    onEvent: (SmbConfigEvent) -> Unit,
+    modifier: Modifier,
+    onNavigateUp: () -> Unit,
+) {
+    EditorScreen(
+        title = stringResource(R.string.smb_config_title),
+        dirty = state.isDirty,
+        canSave = state.canSave,
+        onSave = { onEvent(SmbConfigEvent.Save) },
+        onBack = onNavigateUp,
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.smb_config_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.navigate_back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val errors = state.fieldErrors
-            FieldWithAction(
-                action = R.string.smb_config_find_servers,
-                actionTag = "smb_find_servers",
-                actionEnabled = !state.isLoading,
-                onAction = { onEvent(SmbConfigEvent.FindServers) },
-            ) { fieldModifier ->
-                ConfigField(
-                    state.host,
-                    R.string.smb_config_host,
-                    "smb_host",
-                    errors[Field.HOST],
-                    fieldModifier,
-                    KeyboardType.Uri,
-                ) { onEvent(SmbConfigEvent.HostChanged(it)) }
-            }
-            FieldWithAction(
-                action = R.string.smb_config_choose_share,
-                actionTag = "smb_choose_share",
-                actionEnabled = state.canChooseShare,
-                onAction = { onEvent(SmbConfigEvent.ChooseShare) },
-            ) { fieldModifier ->
-                ConfigField(
-                    state.share,
-                    R.string.smb_config_share,
-                    "smb_share",
-                    errors[Field.SHARE],
-                    modifier = fieldModifier,
-                ) { onEvent(SmbConfigEvent.ShareChanged(it)) }
-            }
-            if (!state.isLoading && !state.canChooseShare && state.shareList == ShareListState.Idle) {
-                Text(
-                    stringResource(R.string.smb_config_choose_share_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            ConfigField(state.domain, R.string.smb_config_domain, "smb_domain", null) {
-                onEvent(SmbConfigEvent.DomainChanged(it))
-            }
-            ConfigField(state.username, R.string.smb_config_username, "smb_username", errors[Field.USERNAME]) {
-                onEvent(SmbConfigEvent.UsernameChanged(it))
-            }
-            PasswordField(state) { onEvent(SmbConfigEvent.PasswordChanged(it)) }
-
+    ) {
+        val errors = state.fieldErrors
+        ConfigField(
+            state.host,
+            R.string.smb_config_host,
+            "smb_host",
+            errors[Field.HOST],
+            keyboardType = KeyboardType.Uri,
+            trailingIcon = {
+                ListIcon(
+                    R.string.smb_config_find_servers,
+                    "smb_find_servers",
+                    enabled = !state.isLoading,
+                ) { onEvent(SmbConfigEvent.FindServers) }
+            },
+        ) { onEvent(SmbConfigEvent.HostChanged(it)) }
+        ConfigField(
+            state.share,
+            R.string.smb_config_share,
+            "smb_share",
+            errors[Field.SHARE],
+            trailingIcon = {
+                ListIcon(
+                    R.string.smb_config_choose_share,
+                    "smb_choose_share",
+                    enabled = state.canChooseShare,
+                ) { onEvent(SmbConfigEvent.ChooseShare) }
+            },
+        ) { onEvent(SmbConfigEvent.ShareChanged(it)) }
+        if (!state.isLoading && !state.canChooseShare) {
             Text(
-                text = state.preview,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.testTag("smb_preview"),
+                stringResource(R.string.smb_config_choose_share_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        ConfigField(state.domain, R.string.smb_config_domain, "smb_domain", null) {
+            onEvent(SmbConfigEvent.DomainChanged(it))
+        }
+        ConfigField(state.username, R.string.smb_config_username, "smb_username", errors[Field.USERNAME]) {
+            onEvent(SmbConfigEvent.UsernameChanged(it))
+        }
+        PasswordField(state) { onEvent(SmbConfigEvent.PasswordChanged(it)) }
 
-            TestResult(state.test)
+        Text(
+            text = state.preview,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.testTag("smb_preview"),
+        )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { onEvent(SmbConfigEvent.TestConnection) }, enabled = state.canTest) {
-                    Text(stringResource(R.string.smb_config_test))
-                }
-                Button(onClick = { onEvent(SmbConfigEvent.Save) }, enabled = state.canSave) {
-                    Text(stringResource(R.string.smb_config_save))
-                }
-            }
+        TestResult(state.test)
+
+        OutlinedButton(onClick = { onEvent(SmbConfigEvent.TestConnection) }, enabled = state.canTest) {
+            Text(stringResource(R.string.smb_config_test))
         }
     }
-
-    DiscoverySheet(
-        state = state.discovery,
-        onPick = { onEvent(SmbConfigEvent.ServerPicked(it)) },
-        onStop = { onEvent(SmbConfigEvent.StopDiscovery) },
-        onRescan = { onEvent(SmbConfigEvent.FindServers) },
-        onDismiss = { onEvent(SmbConfigEvent.DismissDiscovery) },
-    )
-
-    SharePickerDialog(
-        state = state.shareList,
-        selected = state.share.trim(),
-        onPick = { onEvent(SmbConfigEvent.SharePicked(it)) },
-        onDismiss = { onEvent(SmbConfigEvent.DismissSharePicker) },
-    )
 
     if (state.showUntestedWarning) {
         AlertDialog(
@@ -191,6 +161,14 @@ fun SmbConfigScreen(
     }
 }
 
+/** The same trailing icon on every field that can also be chosen from a list (R6). */
+@Composable
+private fun ListIcon(@StringRes description: Int, tag: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.testTag(tag)) {
+        Icon(Icons.AutoMirrored.Filled.List, stringResource(description))
+    }
+}
+
 @Composable
 private fun ConfigField(
     value: String,
@@ -199,12 +177,14 @@ private fun ConfigField(
     error: String?,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
+    trailingIcon: (@Composable () -> Unit)? = null,
     onChange: (String) -> Unit,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(stringResource(label)) },
+        trailingIcon = trailingIcon,
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
@@ -213,22 +193,6 @@ private fun ConfigField(
             .fillMaxWidth()
             .testTag(tag),
     )
-}
-
-@Composable
-private fun FieldWithAction(
-    @StringRes action: Int,
-    actionTag: String,
-    actionEnabled: Boolean,
-    onAction: () -> Unit,
-    field: @Composable (Modifier) -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        field(Modifier.weight(1f))
-        OutlinedButton(onClick = onAction, enabled = actionEnabled, modifier = Modifier.testTag(actionTag)) {
-            Text(stringResource(action))
-        }
-    }
 }
 
 @Composable

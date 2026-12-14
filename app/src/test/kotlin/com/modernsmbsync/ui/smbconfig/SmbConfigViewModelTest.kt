@@ -182,7 +182,10 @@ class SmbConfigViewModelTest {
             assertEquals(listOf("nas", "photos", "WG", "ronald", ""), listOf(host, share, domain, username, password))
             assertTrue(showsStoredPasswordPlaceholder)
             assertFalse(passwordEdited)
+            assertFalse(canSave)
         }
+        vm.onEvent(SmbConfigEvent.DomainChanged("HOME"))
+        assertTrue(vm.state.canSave)
 
         vm.effects.test {
             vm.onEvent(SmbConfigEvent.Save)

@@ -4,19 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -30,12 +24,11 @@ import com.modernsmbsync.domain.pattern.PatternError
 import com.modernsmbsync.domain.pattern.PatternResult
 import com.modernsmbsync.domain.pattern.PatternVariable
 
-/** Folder pattern field with chips, preview and flatten note; committed on focus loss or Done (FR-031). */
+/** Folder pattern field with chips, preview and flatten note; saved with the editor's Save (FR-047). */
 @Composable
 internal fun PatternSection(pattern: PatternUiState, onEvent: (DestinationEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val error = pattern.error
-        var focused by remember { mutableStateOf(false) }
         OutlinedTextField(
             value = TextFieldValue(pattern.text, TextRange(pattern.selectionStart, pattern.selectionEnd)),
             onValueChange = {
@@ -47,13 +40,8 @@ internal fun PatternSection(pattern: PatternUiState, onEvent: (DestinationEvent)
             isError = error != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onEvent(DestinationEvent.PatternCommitted) }),
             modifier = Modifier
                 .fillMaxWidth()
-                .onFocusChanged {
-                    if (focused && !it.isFocused) onEvent(DestinationEvent.PatternCommitted)
-                    focused = it.isFocused
-                }
                 .testTag("pattern_field"),
         )
         // Outside the field so screen readers and tests see it as its own node.

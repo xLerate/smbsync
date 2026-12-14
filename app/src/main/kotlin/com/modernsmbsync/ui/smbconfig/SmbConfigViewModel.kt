@@ -57,6 +57,7 @@ class SmbConfigViewModel(
                     username = connection?.username.orEmpty(),
                     hasStoredPassword = hasPassword,
                     isLoading = false,
+                    original = connection,
                 )
             }
         }
@@ -134,7 +135,7 @@ class SmbConfigViewModel(
     private fun DiscoveredServer.matches(savedHost: String) = savedHost.isNotEmpty() &&
         (address.equals(savedHost, ignoreCase = true) || displayName.equals(savedHost, ignoreCase = true))
 
-    /** Ends the scan early but keeps the sheet and the servers found so far. */
+    /** Ends the scan early but keeps the picker and the servers found so far. */
     private fun stopDiscovery() {
         discoveryJob?.cancel()
         discoveryJob = null

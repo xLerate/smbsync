@@ -47,7 +47,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** File types and time range; every valid change is saved right away (FR-032–FR-036). */
+/** File types and time range; saved with the editor's Save (FR-032–FR-035, FR-047). */
 @Composable
 internal fun FilterSection(filter: FilterUi, onEvent: (DestinationEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

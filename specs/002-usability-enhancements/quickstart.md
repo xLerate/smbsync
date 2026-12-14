@@ -37,12 +37,12 @@ run D1–D4 on a physical device on the same LAN as the server.
 
 | # | Scenario | Steps | Expected |
 |---|----------|-------|----------|
-| D1 | Discover NAS/Samba (US1, SC-002) | Physical device, same Wi-Fi as `smbsync-samba-lan` → Server → Find servers | Server appears with name and IP within 10 s; tapping fills the host field. |
+| D1 | Discover NAS/Samba (US1, SC-002) | Physical device, same Wi-Fi as `smbsync-samba-lan` → Destination → Share → list icon in Server | Server appears with name and IP within 10 s; tapping fills the host field. |
 | D2 | Discover Windows (R1) | Windows PC with network discovery on | PC appears (WS-Discovery) within 10 s. |
 | D3 | Nothing found / no LAN (FR-005) | Mobile data only, then a Wi-Fi without servers | "Connect to Wi-Fi…" resp. "No servers found…"; manual entry works. |
 | D4 | Current server marked (US1-5) | Saved server is on the network | Its entry shows "Current". |
-| S1 | Share list (FR-004a) | Host `10.0.2.2`, user `smbtest`, password → Choose | `public`, `encrypted`, `readonly` listed; no `IPC$`; picking fills the field. |
-| S2 | Share list errors | Wrong password → Choose | "Sign-in failed…"; share field still editable. |
+| S1 | Share list (FR-004a) | Host `10.0.2.2`, user `smbtest`, password → list icon in Share | `public`, `encrypted`, `readonly` listed; no `IPC$`; picking fills the field. |
+| S2 | Share list errors | Wrong password → list icon in Share | "Sign-in failed…"; share field still editable. |
 | U1 | Destination step (US2-1/2/3/6) | Fresh install → Home → tap Destination | Destination NOT_SET; tap opens server setup, Save opens the folder picker, Select returns home with `\\10.0.2.2\public\…`, all READY, Copy Now enabled. Tapping Destination again opens the folder picker directly. |
 | U2 | Server change resets folder (US2-4/5, SC-004) | Remote folder `a/b` selected → Destination → Change → share `encrypted` → Save | No dialog; folder picker of `\\10.0.2.2\encrypted` opens. Back without Select → Destination "Select a folder on `\\10.0.2.2\encrypted`", Copy Now disabled with reason. |
 | U3 | Credentials only (FR-014) | Destination → Change → change only the password → Save | Folder picker opens with the folder kept; Back → Destination still READY. |
@@ -70,7 +70,7 @@ Automated: same commands as above; additionally the Room migration test runs in
 | F4 | Range Last 7 days on photos dated 3 and 40 days ago | Only the recent one copied; "Checking file dates…" shown |
 | F5 | Filter excludes everything | Summary 0 copied, WARNING "No files match the filter" |
 | F6 | Invalid extension `a/b`, start > end, no type | Inline errors; last valid filter kept |
-| S1 | Change share in Share section, Save | Back on Destination, folder reset, chooser opens |
+| S1 | Destination → Share, change share, Save | Folder reset; folder picker opens; back leads to Destination |
 | C1 | Copy a large file, tap Pause | Within 5 s "Paused"; no `.part` on server; notification shows Resume |
 | C2 | Resume (screen or notification) | Same file restarts and completes; log PAUSED/RESUMED |
 | C3 | Stop → Cancel; then Stop → Stop | First keeps running; second ends "Stopped by user", no `.part` |
@@ -78,3 +78,12 @@ Automated: same commands as above; additionally the Room migration test runs in
 | L1 | Open log after a run with warnings | Newest first; Info hidden; turning Info on shows all |
 | H1 | Home after setup with pattern + filter | Titles without numbers; 3 Destination lines as in ui-contracts |
 
+## Amendment 2 — scenarios for US8
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| U1 | Open Destination | Four rows with current values; Folder/Pattern/Filter dimmed with "Choose a share first" until a share is set |
+| U2 | Share → list icon in Server, then list icon in Share | Both pickers full-screen with the same layout: ←, ⟳ (✕ while searching), status line, ✓ current, "Enter manually" |
+| U3 | Root folder → open a subfolder → "Use this folder" | Back on Destination, row shows the folder, snackbar "Saved" |
+| U4 | Folder pattern → change → ← | "Discard changes?"; Discard keeps the old pattern |
+| U5 | Filter → change → Save | Back on Destination, row shows the new filter, snackbar "Saved" |

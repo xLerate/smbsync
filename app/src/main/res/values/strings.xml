@@ -53,7 +53,7 @@
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
     </plurals>
-    <string name="smb_config_title">Server</string>
+    <string name="smb_config_title">Share</string>
     <string name="smb_config_host">Server</string>
     <string name="smb_config_share">Share</string>
     <string name="smb_config_domain">Domain (optional)</string>
@@ -63,7 +63,6 @@
     <string name="smb_config_show_password">Show password</string>
     <string name="smb_config_hide_password">Hide password</string>
     <string name="smb_config_test">Test connection</string>
-    <string name="smb_config_save">Save</string>
     <string name="smb_config_connected">Connected (%1$s)</string>
     <string name="smb_config_encrypted">Encrypted</string>
     <string name="smb_config_signed">Signed</string>
@@ -74,10 +73,9 @@
 
     <!-- Remote folder (US3) -->
     <string name="remote_folder_up">Parent folder</string>
-    <string name="remote_folder_select">Select this folder</string>
+    <string name="remote_folder_select">Use this folder</string>
     <string name="remote_folder_empty">No subfolders here</string>
     <string name="remote_folder_not_configured">Set up the server connection first</string>
-    <string name="remote_folder_retry">Retry</string>
     <string name="pattern_field_label">Folder pattern</string>
     <string name="pattern_field_placeholder">Photos/{year}/{month}</string>
     <string name="pattern_helper">Use {year}, {month}, {day} – e.g. Photos/{year}/{month}</string>
@@ -203,7 +201,7 @@
     <string name="destination_not_set">Choose server and folder</string>
     <string name="destination_select_folder">Select a folder</string>
     <string name="destination_password_missing">Password missing</string>
-    <string name="remote_folder_header">Folders on %1$s</string>
+    <string name="remote_folder_loading">Loading folders…</string>
     <string name="remote_folder_hint">Select a folder for the copy</string>
     <string name="remote_folder_new">New folder</string>
     <string name="remote_folder_new_title">New folder</string>
@@ -211,24 +209,19 @@
     <string name="remote_folder_new_invalid">Not allowed: . or .. or any of \\ / : * ? \" &lt; &gt; |</string>
     <string name="remote_folder_new_create">Create</string>
     <!-- Server discovery and share picker (US1) -->
-    <string name="smb_config_find_servers">Find servers</string>
-    <string name="smb_config_choose_share">Choose</string>
+    <string name="smb_config_find_servers">Choose server</string>
+    <string name="smb_config_choose_share">Choose share</string>
     <string name="smb_config_choose_share_hint">Enter server, user name and password to list shares</string>
-    <string name="discovery_title">Servers on this network</string>
-    <string name="discovery_close">Close</string>
-    <string name="discovery_searching">searching…</string>
-    <string name="discovery_stop">Stop</string>
-    <string name="discovery_rescan">Scan again</string>
+    <string name="discovery_title">Choose server</string>
+    <string name="discovery_searching">Searching for servers on this network…</string>
     <string name="discovery_enter_manually">Enter manually</string>
-    <string name="discovery_current">Current</string>
     <string name="discovery_empty">No servers found. Some servers don\'t announce themselves – enter the address manually.</string>
     <string name="discovery_no_network">Connect to Wi-Fi or a local network to find servers.</string>
     <string name="discovery_failed">Searching for servers failed – enter the address manually.</string>
     <string name="share_picker_title">Choose share</string>
-    <string name="share_picker_loading">Loading…</string>
+    <string name="share_picker_loading">Loading shares…</string>
     <string name="share_picker_empty">No shares available for this user.</string>
     <string name="share_picker_access_denied">This server does not allow listing shares – enter the share name.</string>
-    <string name="share_picker_ok">OK</string>
     <!-- Destination screen and file filter (US4) -->
     <string name="btn_ok">OK</string>
     <string name="dest_title">Destination</string>
@@ -236,12 +229,19 @@
     <string name="dest_folder_title">Root folder</string>
     <string name="dest_pattern_title">Folder pattern</string>
     <string name="dest_filter_title">Filter</string>
-    <string name="dest_optional">(optional)</string>
     <string name="dest_not_set">Not set</string>
     <string name="dest_choose_share_first">Choose a share first</string>
     <string name="dest_select_folder">Select a folder</string>
     <string name="folder_chooser_title">Choose root folder</string>
-    <string name="folder_chooser_close">Close</string>
+    <string name="picker_refresh">Reload</string>
+    <string name="picker_stop">Stop searching</string>
+    <string name="picker_retry">Retry</string>
+    <string name="picker_current">Current</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_message">Your changes have not been saved.</string>
+    <string name="discard_confirm">Discard</string>
+    <string name="dest_saved">Saved</string>
+    <string name="dest_pattern_none">None</string>
     <string name="filter_types_label">File types</string>
     <string name="filter_all_types">All file types</string>
     <string name="filter_images">Images</string>

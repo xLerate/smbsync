@@ -20,10 +20,14 @@ Feature specs, plans and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local
   ready, needs attention or not set. Destination shows `\\server\share` on the first line, the
   root folder plus folder pattern (for example `/Handy/{year}/{month}`) on the second, and the
   file filter on a third line when it restricts anything.
-- Destination screen with four sections: Share (opens the server setup), Root folder (opens a
-  folder chooser overlay with "+ New folder"), Folder pattern and Filter. Saving a different
-  server or share resets the root folder and opens the chooser; Copy Now stays disabled until a
-  folder is picked. Changing only the user name or password keeps it.
+- Destination screen as a list of four rows (Share, Root folder, Folder pattern, Filter), each
+  showing its current value and opening its own screen. Server, share and root folder are chosen
+  in the same full-screen picker layout (⟳ to reload, ✓ marks the current entry, "Enter
+  manually" where typing is possible; the folder picker adds "+ New folder" and "Use this
+  folder"). The share, pattern and filter screens save only with their Save button; leaving with
+  unsaved changes asks "Discard changes?", and saving shows "Saved". Saving a different server or
+  share resets the root folder and opens the folder picker; Copy Now stays disabled until a folder
+  is picked. Changing only the user name or password keeps it.
 - Optional folder pattern to sort files by date (see [Folder pattern](#folder-pattern)).
 - File filter by type (Images, Videos and/or extensions such as `pdf, txt`) and time range (All
   time, last 7 / 30 days, this year, custom). New setups default to Images and Videos, all time;
@@ -42,14 +46,14 @@ Feature specs, plans and tasks: [`specs/001-local-to-smb-copy/`](specs/001-local
 
 ## Server discovery
 
-Find servers on the server setup screen scans the Wi-Fi network you are connected to for about
+The list icon in the Server field opens the server picker, which scans the Wi-Fi network you are connected to for about
 10 seconds using two methods at once:
 
 - DNS-SD / mDNS (`_smb._tcp`): NAS devices, macOS, Samba with Avahi.
 - WS-Discovery (UDP multicast on port 3702): Windows computers.
 
 Discovery sends no credentials and does not log in. Picking a server fills in only the address.
-Choose (next to the share field) then logs in with the user name and password you entered and lists the server's
+The list icon in the Share field then logs in with the user name and password you entered and lists the server's
 shares; administrative and hidden shares (ending in `$`) are not shown. You can always type the
 address and share by hand.
 
@@ -60,7 +64,7 @@ cannot be tested on the emulator; use a real device.
 
 ## Folder pattern
 
-In the Folder pattern section of the Destination screen, a pattern adds subfolders below the
+On the Folder pattern screen (Destination → Folder pattern), a pattern adds subfolders below the
 root folder, for example:
 
 | Pattern | Photo taken on 7 March 2025 goes to |
