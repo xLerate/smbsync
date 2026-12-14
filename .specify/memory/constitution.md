@@ -1,10 +1,10 @@
 <!--
 Sync Impact Report
-- Version: 2.0.1 → 2.1.0 (MINOR: new workflow gate)
-- Added: Feature Development Process step 4 "UX Prototype"; UI review must match the approved prototype
-- Renumbered: process steps 4–7 → 5–8
-- Templates: plan-template.md / tasks-template.md need no change (gates come from this file)
-- Follow-up: specs/002-usability-enhancements plan Constitution Check updated
+- Version: 2.1.0 → 2.2.0 (MINOR: gate keeps its MUST, accepted prototype forms widened)
+- Changed: step 4 "UX Prototype" also accepts text wireframes of every state plus a flow
+  diagram instead of a clickable prototype
+- Templates: plan-template.md / tasks-template.md need no change
+- Follow-up: none (002 already uses wireframes in contracts/ui-contracts.md)
 -->
 # Modern SMBSync Constitution
 
@@ -224,10 +224,11 @@ Completing in-flight MVP spec 001 work MAY proceed only in Kotlin.
 3. **Implementation Plan**: Architecture, dependency choices (AndroidX first), and a
    test plan per user story
 4. **UX Prototype**: Every feature that adds or changes screens or user flows MUST first be
-   discussed on a clickable prototype that walks through the complete flow, including empty,
-   loading, error and warning states. The prototype MAY be rough and throwaway (any tool), but
-   it MUST be reviewed and approved by the project maintainer before UI implementation starts,
-   and the approval and resulting spec changes are recorded in the feature's `checklists/`
+   discussed on a prototype that walks through the complete flow, including empty, loading,
+   error and warning states. The prototype MAY be rough and throwaway: a clickable prototype
+   (any tool) or text wireframes of every state plus a flow diagram in the feature's
+   `contracts/`. Either way it MUST be reviewed and approved by the project maintainer before
+   UI implementation starts, and the approval and resulting spec changes are recorded in the feature's `checklists/`
 5. **Tasks**: Test tasks precede their implementation tasks for every story; the prototype
    review (step 4) precedes all UI implementation tasks
 6. **Implementation**: Red → Green → Refactor per task
@@ -295,4 +296,4 @@ NOT dictate architecture, UI patterns, features, or dependency choices (Principl
 - **MINOR**: New principles/sections or materially expanded guidance
 - **PATCH**: Clarifications, wording, typo fixes
 
-**Version**: 2.1.0 | **Ratified**: 2025-11-29 | **Last Amended**: 2026-12-14
+**Version**: 2.2.0 | **Ratified**: 2025-11-29 | **Last Amended**: 2026-12-14
