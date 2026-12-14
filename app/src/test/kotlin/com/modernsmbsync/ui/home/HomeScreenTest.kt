@@ -7,6 +7,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -88,38 +89,73 @@ class HomeScreenTest {
     }
 
     @Test
-    fun serverCardShowsTheUncPath() {
-        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
+    fun stepsAreNumberedInOrder() {
+        show(ready)
 
-        compose.onNodeWithTag("home_server_path", useUnmergedTree = true).assertTextEquals("\\\\nas\\photos")
+        val tops = listOf("step_local", "step_destination", "step_copy").map {
+            compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top
+        }
+        assertEquals(tops.sorted(), tops)
+        compose.onNodeWithText("1 Local folder").assertExists()
+        compose.onNodeWithText("2 Destination").assertExists()
+        compose.onNodeWithText("3 Copy").assertExists()
+        compose.onNodeWithTag("step_state_destination", useUnmergedTree = true).assertContentDescriptionEquals("Ready")
+        compose.onNodeWithTag("step_state_copy", useUnmergedTree = true).assertContentDescriptionEquals("Ready")
     }
 
     @Test
-    fun unconfiguredServerOpensTheConfiguration() {
+    fun unconfiguredDestinationOpensTheServerForm() {
         show(HomeUiState())
 
-        compose.onNodeWithText("Server not configured").performClick()
+        compose.onNodeWithText("Choose server and folder").assertExists()
+        compose.onNodeWithTag("step_destination").performClick()
 
         assertEquals(listOf(Routes.SMB_CONFIG), routes)
+        compose.onNodeWithTag(
+            "step_state_destination",
+            useUnmergedTree = true,
+        ).assertContentDescriptionEquals("Not set")
+        compose.onNodeWithTag("step_state_copy", useUnmergedTree = true).assertContentDescriptionEquals("Blocked")
     }
 
     @Test
-    fun remoteCardShowsTheFullPathAndOpensTheBrowser() {
-        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a/b")))
+    fun configuredDestinationShowsThePathAndUserAndOpensTheBrowser() {
+        show(ready.copy(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a/b")))
 
-        compose.onNodeWithTag("home_server_path", useUnmergedTree = true).assertTextEquals("\\\\nas\\photos")
-        compose.onNodeWithTag("home_remote_path", useUnmergedTree = true)
-            .assertTextEquals("\\\\nas\\photos\\a\\b")
-            .performClick()
+        compose.onNodeWithTag("home_destination_path", useUnmergedTree = true)
+            .assertTextEquals("\\\\nas\\photos\\a\\b · ronald")
+        compose.onNodeWithTag("step_destination").performClick()
 
         assertEquals(listOf(Routes.REMOTE_FOLDER), routes)
     }
 
     @Test
-    fun emptyRemotePathIsTheShareRoot() {
-        show(HomeUiState(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
+    fun theShareRootShowsOnlyServerAndShare() {
+        show(ready.copy(smbConnection = SmbConnection("nas", "photos", "", "ronald", "")))
 
-        compose.onNodeWithTag("home_remote_path", useUnmergedTree = true).assertTextEquals("Share root")
+        compose.onNodeWithTag("home_destination_path", useUnmergedTree = true)
+            .assertTextEquals("\\\\nas\\photos · ronald")
+    }
+
+    @Test
+    fun aResetFolderAsksForAFolderAndBlocksCopy() {
+        show(ready.copy(smbConnection = SmbConnection("nas", "media", "", "ronald", "", remoteFolderSelected = false)))
+
+        compose.onNodeWithText("Select a folder on \\\\nas\\media").assertExists()
+        compose.onNodeWithTag("step_state_destination", useUnmergedTree = true)
+            .assertContentDescriptionEquals("Needs attention")
+        compose.onNodeWithText("Select a remote folder first").assertExists()
+        compose.onNodeWithText("Copy Now").assertIsNotEnabled()
+        compose.onNodeWithTag("step_destination").performClick()
+
+        assertEquals(listOf(Routes.REMOTE_FOLDER), routes)
+    }
+
+    @Test
+    fun aMissingPasswordNeedsAttention() {
+        show(ready.copy(hasPassword = false))
+
+        compose.onNodeWithText("Password missing").assertExists()
     }
 
     @Test

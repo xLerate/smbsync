@@ -117,7 +117,7 @@ class SmbConfigViewModel(
         }
         state.update { it.copy(showUntestedWarning = false) }
         viewModelScope.launch {
-            settingsRepository.saveSmbConnection(current.toConnection(remotePathFor(current.toConnection())))
+            settingsRepository.saveSmbConnection(connectionToSave(current.toConnection()))
             if (!current.showsStoredPasswordPlaceholder) {
                 val password = current.password.toCharArray()
                 credentialRepository.savePassword(password)
@@ -127,12 +127,10 @@ class SmbConfigViewModel(
         }
     }
 
-    /** The selected remote folder only stays valid on the same server and share. */
-    private fun remotePathFor(connection: SmbConnection): String = saved
-        ?.takeIf { it.host.equals(connection.host, ignoreCase = true) }
-        ?.takeIf { it.share.equals(connection.share, ignoreCase = true) }
-        ?.remotePath
-        .orEmpty()
+    /** A new server starts without a selected folder; an edited one keeps it only on the same share (FR-012). */
+    private fun connectionToSave(edited: SmbConnection): SmbConnection =
+        saved?.withServer(edited.host, edited.share, edited.domain, edited.username)
+            ?: edited.copy(remoteFolderSelected = false)
 
     private companion object {
         const val TEST_TIMEOUT_MS = 10_000L

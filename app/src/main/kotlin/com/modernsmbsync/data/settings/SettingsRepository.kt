@@ -12,5 +12,6 @@ interface SettingsRepository {
 
     suspend fun saveSmbConnection(connection: SmbConnection)
 
+    /** Also marks the remote folder as selected. */
     suspend fun saveRemotePath(path: String)
 }

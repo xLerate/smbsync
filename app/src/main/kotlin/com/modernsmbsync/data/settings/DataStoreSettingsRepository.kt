@@ -3,6 +3,7 @@ package com.modernsmbsync.data.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -23,6 +24,9 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
         val SMB_DOMAIN = stringPreferencesKey("smb_domain")
         val SMB_USERNAME = stringPreferencesKey("smb_username")
         val SMB_REMOTE_PATH = stringPreferencesKey("smb_remote_path")
+
+        /** Missing on installs from 001, whose saved folder stays valid (research R5). */
+        val SMB_REMOTE_SELECTED = booleanPreferencesKey("smb_remote_selected")
     }
 
     override val localFolder: Flow<LocalFolder?> = dataStore.data.map { prefs ->
@@ -43,6 +47,7 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
                 domain = prefs[Keys.SMB_DOMAIN].orEmpty(),
                 username = prefs[Keys.SMB_USERNAME].orEmpty(),
                 remotePath = prefs[Keys.SMB_REMOTE_PATH].orEmpty(),
+                remoteFolderSelected = prefs[Keys.SMB_REMOTE_SELECTED] ?: true,
             )
         }
     }.distinctUntilChanged()
@@ -61,10 +66,14 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
             it[Keys.SMB_DOMAIN] = connection.domain
             it[Keys.SMB_USERNAME] = connection.username
             it[Keys.SMB_REMOTE_PATH] = connection.remotePath
+            it[Keys.SMB_REMOTE_SELECTED] = connection.remoteFolderSelected
         }
     }
 
     override suspend fun saveRemotePath(path: String) {
-        dataStore.edit { it[Keys.SMB_REMOTE_PATH] = path }
+        dataStore.edit {
+            it[Keys.SMB_REMOTE_PATH] = path
+            it[Keys.SMB_REMOTE_SELECTED] = true
+        }
     }
 }

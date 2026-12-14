@@ -25,8 +25,10 @@ class RemoteFolderScreenTest {
 
     private val events = mutableListOf<RemoteFolderEvent>()
 
+    private var changeClicks = 0
+
     private fun show(state: RemoteFolderUiState) = compose.setContent {
-        RemoteFolderScreen(state = state, onEvent = { events += it })
+        RemoteFolderScreen(state = state, onEvent = { events += it }, onChangeServer = { changeClicks++ })
     }
 
     private val inB = RemoteFolderUiState("public", "a/b", Listing.Folders(listOf(RemoteFolder("a/b/c", "c"))))
@@ -79,5 +81,22 @@ class RemoteFolderScreenTest {
         compose.onNodeWithText("Select this folder").assertIsNotEnabled()
 
         assertEquals(listOf<RemoteFolderEvent>(RemoteFolderEvent.Retry), events)
+    }
+
+    @Test
+    fun theHeaderShowsTheShareAndChangeOpensTheServerForm() {
+        show(inB.copy(host = "nas"))
+
+        compose.onNodeWithText("Folders on \\\\nas\\public").assertExists()
+        compose.onNodeWithTag("remote_change_server").performClick()
+
+        assertEquals(1, changeClicks)
+    }
+
+    @Test
+    fun anUnselectedFolderShowsTheHint() {
+        show(inB.copy(host = "nas", needsSelection = true))
+
+        compose.onNodeWithText("Select a folder for the copy").assertExists()
     }
 }

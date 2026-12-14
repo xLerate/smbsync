@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -154,16 +155,26 @@ class AppNavHostTest {
     }
 
     @Test
-    fun serverRowOpensAndReturns() = assertOpensAndReturns("Server", Routes.SMB_CONFIG)
+    fun destinationWithoutAServerOpensTheServerForm() {
+        launch(FakeSettingsRepository())
 
-    @Test
-    fun remoteFolderOpensAndReturns() = assertOpensAndReturns("Remote folder", Routes.REMOTE_FOLDER)
-
-    @Test
-    fun savingTheServerOpensTheRemoteFolder() {
-        launch()
-        compose.onNodeWithText("Server").performClick()
+        compose.onNodeWithText("Choose server and folder").performClick()
         compose.waitForIdle()
+
+        assertEquals(Routes.SMB_CONFIG, currentRoute())
+    }
+
+    @Test
+    fun destinationOpensTheRemoteFolderAndReturns() = assertOpensAndReturns("2 Destination", Routes.REMOTE_FOLDER)
+
+    @Test
+    fun changeServerThenSaveReturnsToTheRemoteFolder() {
+        launch()
+        compose.onNodeWithText("2 Destination").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("remote_change_server").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.SMB_CONFIG, currentRoute())
 
         compose.onNodeWithText("Save").performScrollTo().performClick()
         compose.onNodeWithText("Save anyway").performClick()
@@ -178,7 +189,7 @@ class AppNavHostTest {
     @Test
     fun selectingAFolderReturnsHomeWithThePath() {
         launch()
-        compose.onNodeWithText("Remote folder").performClick()
+        compose.onNodeWithText("2 Destination").performClick()
         waitForText("2024")
 
         compose.onNodeWithText("2024").performClick()
@@ -188,17 +199,7 @@ class AppNavHostTest {
         compose.waitForIdle()
 
         assertEquals(Routes.HOME, currentRoute())
-        waitForText("\\\\nas\\share\\2024")
-    }
-
-    @Test
-    fun remoteFolderIsNotReachableWithoutAServer() {
-        launch(FakeSettingsRepository())
-
-        compose.onNodeWithText("Remote folder").performClick()
-        compose.waitForIdle()
-
-        assertEquals(Routes.HOME, currentRoute())
+        waitForText("\\\\nas\\share\\2024 · user")
     }
 
     private fun backStack() = navController.currentBackStack.value.mapNotNull { it.destination.route }

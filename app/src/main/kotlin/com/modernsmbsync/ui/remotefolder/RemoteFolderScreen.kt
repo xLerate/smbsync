@@ -45,12 +45,22 @@ import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.ui.remotefolder.RemoteFolderUiState.Listing
 
 @Composable
-fun RemoteFolderRoute(viewModel: RemoteFolderViewModel, onNavigateUp: () -> Unit, onSelected: () -> Unit) {
+fun RemoteFolderRoute(
+    viewModel: RemoteFolderViewModel,
+    onNavigateUp: () -> Unit,
+    onSelected: () -> Unit,
+    onChangeServer: () -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { if (it == RemoteFolderEffect.Selected) onSelected() }
     }
-    RemoteFolderScreen(state = state, onEvent = viewModel::onEvent, onNavigateUp = onNavigateUp)
+    RemoteFolderScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onNavigateUp = onNavigateUp,
+        onChangeServer = onChangeServer,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +70,7 @@ fun RemoteFolderScreen(
     onEvent: (RemoteFolderEvent) -> Unit,
     modifier: Modifier = Modifier,
     onNavigateUp: () -> Unit = {},
+    onChangeServer: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -90,6 +101,7 @@ fun RemoteFolderScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            ShareHeader(state, onChangeServer)
             Breadcrumb(state, onEvent)
             HorizontalDivider()
             Box(
@@ -100,6 +112,30 @@ fun RemoteFolderScreen(
             ) {
                 ListingContent(state.listing, onEvent)
             }
+        }
+    }
+}
+
+/** Shows which share is browsed; Change reopens the server form (FR-015). */
+@Composable
+private fun ShareHeader(state: RemoteFolderUiState, onChangeServer: () -> Unit) {
+    Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.remote_folder_header, state.sharePath),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onChangeServer, modifier = Modifier.testTag("remote_change_server")) {
+                Text(stringResource(R.string.remote_folder_change))
+            }
+        }
+        if (state.needsSelection) {
+            Text(
+                text = stringResource(R.string.remote_folder_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

@@ -24,6 +24,6 @@ class FakeSettingsRepository(localFolder: LocalFolder? = null, smbConnection: Sm
     }
 
     override suspend fun saveRemotePath(path: String) {
-        connectionState.update { it?.copy(remotePath = path) }
+        connectionState.update { it?.copy(remotePath = path, remoteFolderSelected = true) }
     }
 }

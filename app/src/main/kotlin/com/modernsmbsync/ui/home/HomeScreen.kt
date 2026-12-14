@@ -20,10 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.CloudQueue
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -58,6 +56,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.modernsmbsync.R
 import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.OperationStatus
+import com.modernsmbsync.domain.setup.SetupStep
+import com.modernsmbsync.domain.setup.StepState
 import com.modernsmbsync.service.CopyNotifications
 import com.modernsmbsync.service.CopyService
 import com.modernsmbsync.ui.localfolder.LocalFolderUiState
@@ -126,39 +126,20 @@ fun HomeScreen(
         ) {
             state.lastOperation?.takeUnless { state.isRunning }?.let { LastCopyCard(it, onNavigate) }
 
-            LocalFolderCard(state.local, onClick = { onNavigate(Routes.LOCAL_FOLDER) })
-
-            ConfigurationCard(
-                title = stringResource(R.string.smb_config_title),
-                icon = Icons.Filled.Cloud,
-                value = state.serverPath ?: stringResource(R.string.server_not_configured),
-                valueTag = "home_server_path".takeIf { state.serverPath != null },
-                details = null,
-                isConfigured = state.serverPath != null,
-                onClick = { onNavigate(Routes.SMB_CONFIG) },
+            LocalFolderCard(
+                local = state.local,
+                stepState = state.steps.getValue(SetupStep.LOCAL_FOLDER),
+                onClick = { onNavigate(Routes.LOCAL_FOLDER) },
             )
 
-            val hasServer = state.smbConnection != null
-            ConfigurationCard(
-                title = stringResource(R.string.remote_folder_title),
-                icon = Icons.Filled.CloudQueue,
-                value = when {
-                    !hasServer -> stringResource(R.string.remote_folder_not_configured)
-                    else -> state.remoteFolderPath ?: stringResource(R.string.remote_folder_share_root)
-                },
-                valueTag = "home_remote_path".takeIf { hasServer },
-                details = null,
-                isConfigured = hasServer,
-                onClick = { onNavigate(Routes.REMOTE_FOLDER) },
-                enabled = hasServer,
-            )
+            DestinationCard(state, onNavigate)
         }
     }
 
     (state.copyStep as? CopyStep.Confirm)?.let { confirm ->
         ConfirmDialog(
             confirm = confirm,
-            target = state.remoteFolderPath ?: state.serverPath.orEmpty(),
+            target = state.destinationPath.orEmpty(),
             onConfirm = {
                 if (!notificationsPrompted && needsNotificationPermission(context)) {
                     showRationale = true
@@ -203,7 +184,8 @@ private fun CopySection(
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier.testTag("step_copy"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StepHeader(number = 3, title = stringResource(R.string.step_copy), step = SetupStep.COPY, state = state)
         state.copyBlockers.forEach { blocker ->
             Text(
                 text = stringResource(blocker.messageRes()),
@@ -255,6 +237,7 @@ private fun CopyBlocker.messageRes(): Int = when (this) {
     CopyBlocker.FOLDER -> R.string.home_blocker_folder
     CopyBlocker.CONFIG -> R.string.home_blocker_config
     CopyBlocker.PASSWORD -> R.string.home_blocker_password
+    CopyBlocker.REMOTE_FOLDER -> R.string.home_blocker_remote_folder
     CopyBlocker.OFFLINE -> R.string.home_blocker_offline
 }
 
@@ -316,11 +299,13 @@ private fun LastCopyCard(operation: CopyOperation, onNavigate: (String) -> Unit)
 }
 
 @Composable
-private fun LocalFolderCard(local: LocalFolderUiState, onClick: () -> Unit) {
+private fun LocalFolderCard(local: LocalFolderUiState, stepState: StepState, onClick: () -> Unit) {
     val selected = local as? LocalFolderUiState.Selected
-    ConfigurationCard(
+    StepCard(
+        number = 1,
         title = stringResource(R.string.local_folder_title),
-        icon = Icons.Filled.Folder,
+        step = SetupStep.LOCAL_FOLDER,
+        stepState = stepState,
         value = when (local) {
             is LocalFolderUiState.Selected -> local.displayPath
             LocalFolderUiState.Loading -> stringResource(R.string.local_folder_loading)
@@ -339,28 +324,81 @@ private fun LocalFolderCard(local: LocalFolderUiState, onClick: () -> Unit) {
             LocalFolderUiState.Loading -> null
         },
         detailsTag = "home_local_count".takeIf { selected != null },
-        isConfigured = selected != null,
         onClick = onClick,
     )
 }
 
+/** Server, share and remote folder as one step (FR-009); taps go to the server form only while none is saved. */
 @Composable
-private fun tintFor(isConfigured: Boolean) =
-    if (isConfigured) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+private fun DestinationCard(state: HomeUiState, onNavigate: (String) -> Unit) {
+    val connection = state.smbConnection
+    val destination = state.destinationPath
+    StepCard(
+        number = 2,
+        title = stringResource(R.string.step_destination),
+        step = SetupStep.DESTINATION,
+        stepState = state.steps.getValue(SetupStep.DESTINATION),
+        value = when {
+            connection == null -> stringResource(R.string.destination_not_set)
+            destination == null -> stringResource(R.string.destination_select_folder, state.serverPath.orEmpty())
+            else -> stringResource(R.string.destination_detail, destination, connection.username)
+        },
+        valueTag = "home_destination_path".takeIf { destination != null },
+        details = stringResource(R.string.destination_password_missing).takeIf {
+            connection != null &&
+                !state.hasPassword
+        },
+        onClick = { onNavigate(if (connection == null) Routes.SMB_CONFIG else Routes.REMOTE_FOLDER) },
+    )
+}
+
+private fun SetupStep.tagName() = when (this) {
+    SetupStep.LOCAL_FOLDER -> "local"
+    SetupStep.DESTINATION -> "destination"
+    SetupStep.COPY -> "copy"
+}
 
 @Composable
-private fun ConfigurationCard(
+private fun StepStateIcon(step: SetupStep, state: StepState) {
+    val (icon, description) = when (state) {
+        StepState.READY -> Icons.Filled.CheckCircle to R.string.step_state_ready
+        StepState.NEEDS_ATTENTION -> Icons.Filled.Warning to R.string.step_state_needs_attention
+        StepState.NOT_SET -> Icons.Filled.RadioButtonUnchecked to R.string.step_state_not_set
+        StepState.BLOCKED -> Icons.Filled.Lock to R.string.step_state_blocked
+    }
+    Icon(
+        imageVector = icon,
+        contentDescription = stringResource(description),
+        tint = when (state) {
+            StepState.READY -> MaterialTheme.colorScheme.primary
+            StepState.NEEDS_ATTENTION -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier.testTag("step_state_${step.tagName()}"),
+    )
+}
+
+@Composable
+private fun StepHeader(number: Int, title: String, step: SetupStep, state: HomeUiState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        StepStateIcon(step, state.steps.getValue(step))
+        Text(text = stringResource(R.string.step_title, number, title), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun StepCard(
+    number: Int,
     title: String,
-    icon: ImageVector,
+    step: SetupStep,
+    stepState: StepState,
     value: String,
     details: String?,
-    isConfigured: Boolean,
     onClick: () -> Unit,
-    enabled: Boolean = true,
     valueTag: String? = null,
     detailsTag: String? = null,
 ) {
-    Card(onClick = onClick, enabled = enabled) {
+    Card(onClick = onClick, modifier = Modifier.testTag("step_${step.tagName()}")) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -368,19 +406,17 @@ private fun ConfigurationCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                modifier = Modifier.size(40.dp),
-                tint = tintFor(isConfigured),
-            )
+            StepStateIcon(step, stepState)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(R.string.step_title, number, title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = valueTag?.let { Modifier.testTag(it) } ?: Modifier,
                 )
@@ -394,9 +430,9 @@ private fun ConfigurationCard(
                 }
             }
             Icon(
-                imageVector = if (isConfigured) Icons.Filled.CheckCircle else Icons.Filled.ChevronRight,
-                contentDescription = if (isConfigured) "Configured" else "Configure",
-                tint = tintFor(isConfigured),
+                Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

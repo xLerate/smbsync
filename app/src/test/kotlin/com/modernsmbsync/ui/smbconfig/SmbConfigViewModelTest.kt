@@ -151,7 +151,10 @@ class SmbConfigViewModelTest {
             assertEquals(SmbConfigEffect.Saved, awaitItem())
         }
         assertFalse(vm.state.showUntestedWarning)
-        assertEquals(SmbConnection("nas", "photos", "", "ronald", ""), settings.smbConnection.value)
+        assertEquals(
+            SmbConnection("nas", "photos", "", "ronald", "", remoteFolderSelected = false),
+            settings.smbConnection.value,
+        )
         assertEquals("secret", credentials.loadPassword()?.password?.concatToString())
     }
 
@@ -188,6 +191,37 @@ class SmbConfigViewModelTest {
         }
         assertEquals("stored", credentials.loadPassword()?.password?.concatToString())
         assertEquals("Backup", settings.smbConnection.value?.remotePath)
+    }
+
+    @Test
+    fun changingTheShareResetsTheFolderWithoutAsking() = runTest {
+        val settings = FakeSettingsRepository(smbConnection = SmbConnection("nas", "photos", "", "ronald", "Handy"))
+        val vm = viewModel(settings = settings, credentials = FakeCredentialRepository("stored"))
+        vm.onEvent(SmbConfigEvent.ShareChanged("media"))
+
+        vm.effects.test {
+            vm.onEvent(SmbConfigEvent.Save)
+            vm.onEvent(SmbConfigEvent.ConfirmSave)
+            assertEquals(SmbConfigEffect.Saved, awaitItem())
+        }
+        assertEquals(
+            SmbConnection("nas", "media", "", "ronald", "", remoteFolderSelected = false),
+            settings.smbConnection.value,
+        )
+    }
+
+    @Test
+    fun changingOnlyTheUserKeepsTheSelectedFolder() = runTest {
+        val settings = FakeSettingsRepository(smbConnection = SmbConnection("nas", "photos", "", "ronald", "Handy"))
+        val vm = viewModel(settings = settings, credentials = FakeCredentialRepository("stored"))
+        vm.onEvent(SmbConfigEvent.UsernameChanged("anna"))
+
+        vm.effects.test {
+            vm.onEvent(SmbConfigEvent.Save)
+            vm.onEvent(SmbConfigEvent.ConfirmSave)
+            assertEquals(SmbConfigEffect.Saved, awaitItem())
+        }
+        assertEquals(SmbConnection("nas", "photos", "", "anna", "Handy"), settings.smbConnection.value)
     }
 
     private class FailingGateway(private val type: SmbErrorType) : SmbGateway {

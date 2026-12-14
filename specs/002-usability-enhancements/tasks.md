@@ -105,23 +105,23 @@ opens; Back → "Select a folder on \\\\host\\share" and Copy Now disabled; sele
 
 ### Tests for User Story 2 (write first, must fail)
 
-- [ ] T031 [P] [US2] Unit tests for `SmbConnection.withServer` in `test/domain/model/SmbConnectionTest.kt`: host or share changed (case-insensitive) → `remotePath = ""`, `remoteFolderSelected = false`; domain/user/password change keeps both (FR-012, FR-014)
-- [ ] T032 [P] [US2] Extend `test/data/settings/SettingsRepositoryContract.kt` / `SettingsRepositoryTest.kt`: key `smb_remote_selected` defaults to `true` when `smb_host` is set, else `false`; `saveRemotePath` sets it `true`; `saveSmbConnection` persists it (research R5 migration)
-- [ ] T033 [P] [US2] Unit tests for `SetupSteps` in `test/domain/setup/SetupStepsTest.kt` covering the full READY / NEEDS_ATTENTION / NOT_SET / BLOCKED table in data-model.md and the new `CopyBlocker.REMOTE_FOLDER`
-- [ ] T034 [P] [US2] ViewModel tests in `test/ui/smbconfig/SmbConfigViewModelTest.kt`: Save with changed host/share and selected folder → saved with folder reset, no confirmation dialog; credentials-only change keeps the folder; after every successful Save → navigate to `remote_folder` (untested-connection warning from 001 still shown first). Remove the silent `remotePathFor` fallback expectation
-- [ ] T035 [P] [US2] ViewModel tests in `test/ui/home/HomeViewModelServerTest.kt`: steps list derived from settings; Copy disabled with reason "Select a remote folder first" when `remoteFolderSelected = false`
-- [ ] T036 [P] [US2] (UI) Compose tests in `test/ui/home/HomeScreenTest.kt` with tags `step_local`, `step_destination`, `step_copy`, `step_state_<step>`: order 1–3, destination detail `\\host\share\path`, state icon content descriptions, BLOCKED disabled with reason, tap targets navigate (`local_folder`; Destination → `smb_config` without server, else `remote_folder`)
-- [ ] T037 [P] [US2] (UI) Compose tests in `test/ui/remotefolder/RemoteFolderScreenTest.kt` for header "Folders on \\\\host\\share" and the Change action (tag `remote_change_server`) (FR-015)
+- [X] T031 [P] [US2] Unit tests for `SmbConnection.withServer` in `test/domain/model/SmbConnectionTest.kt`: host or share changed (case-insensitive) → `remotePath = ""`, `remoteFolderSelected = false`; domain/user/password change keeps both (FR-012, FR-014)
+- [X] T032 [P] [US2] Extend `test/data/settings/SettingsRepositoryContract.kt` / `SettingsRepositoryTest.kt`: key `smb_remote_selected` defaults to `true` when `smb_host` is set, else `false`; `saveRemotePath` sets it `true`; `saveSmbConnection` persists it (research R5 migration)
+- [X] T033 [P] [US2] Unit tests for `SetupSteps` in `test/domain/setup/SetupStepsTest.kt` covering the full READY / NEEDS_ATTENTION / NOT_SET / BLOCKED table in data-model.md and the new `CopyBlocker.REMOTE_FOLDER`
+- [X] T034 [P] [US2] ViewModel tests in `test/ui/smbconfig/SmbConfigViewModelTest.kt`: Save with changed host/share and selected folder → saved with folder reset, no confirmation dialog; credentials-only change keeps the folder; after every successful Save → navigate to `remote_folder` (untested-connection warning from 001 still shown first). Remove the silent `remotePathFor` fallback expectation
+- [X] T035 [P] [US2] ViewModel tests in `test/ui/home/HomeViewModelServerTest.kt`: steps list derived from settings; Copy disabled with reason "Select a remote folder first" when `remoteFolderSelected = false`
+- [X] T036 [P] [US2] (UI) Compose tests in `test/ui/home/HomeScreenTest.kt` with tags `step_local`, `step_destination`, `step_copy`, `step_state_<step>`: order 1–3, destination detail `\\host\share\path`, state icon content descriptions, BLOCKED disabled with reason, tap targets navigate (`local_folder`; Destination → `smb_config` without server, else `remote_folder`)
+- [X] T037 [P] [US2] (UI) Compose tests in `test/ui/remotefolder/RemoteFolderScreenTest.kt` for header "Folders on \\\\host\\share" and the Change action (tag `remote_change_server`) (FR-015)
 
 ### Implementation for User Story 2
 
-- [ ] T038 [US2] Add `remoteFolderSelected: Boolean` and `withServer(...)` to `main/domain/model/SmbConnection.kt` (makes T031 pass)
-- [ ] T039 [US2] Persist `smb_remote_selected` in `main/data/settings/SettingsRepository.kt`, `DataStoreSettingsRepository.kt` and `sharedTest/fakes/FakeSettingsRepository.kt` (makes T032 pass)
-- [ ] T040 [P] [US2] Create `main/domain/setup/SetupSteps.kt` (`SetupStep`, `StepState`, reason string resource ids) and add `REMOTE_FOLDER` to `CopyBlocker` in `main/ui/home/HomeUiState.kt` (makes T033 pass)
-- [ ] T041 [US2] Replace `remotePathFor` in `main/ui/smbconfig/SmbConfigViewModel.kt` with `SmbConnection.withServer`, post-save navigation to `remote_folder` (makes T034 pass)
-- [ ] T042 [US2] Derive `steps: List<SetupStepUi>` in `main/ui/home/HomeViewModel.kt` / `HomeUiState.kt` (makes T035 pass)
-- [ ] T043 [US2] (UI) Merge the server and remote folder entries of `main/ui/home/HomeScreen.kt` into one Destination step (numbered 1–3, state icons, detail line, reasons); no further rework; strings in `strings.xml` (makes T036 pass)
-- [ ] T044 [US2] (UI) Add header "Folders on \\\\host\\share" with Change action to `main/ui/remotefolder/RemoteFolderScreen.kt`; implement the Destination flow (FR-012a, ui-contracts § Navigation changes) in `main/ui/navigation/AppNavHost.kt` (makes T037 pass)
+- [X] T038 [US2] Add `remoteFolderSelected: Boolean` and `withServer(...)` to `main/domain/model/SmbConnection.kt` (makes T031 pass)
+- [X] T039 [US2] Persist `smb_remote_selected` in `main/data/settings/SettingsRepository.kt`, `DataStoreSettingsRepository.kt` and `sharedTest/fakes/FakeSettingsRepository.kt` (makes T032 pass)
+- [X] T040 [P] [US2] Create `main/domain/setup/SetupSteps.kt` (`SetupStep`, `StepState`, reason string resource ids) and add `REMOTE_FOLDER` to `CopyBlocker` in `main/ui/home/HomeUiState.kt` (makes T033 pass)
+- [X] T041 [US2] Replace `remotePathFor` in `main/ui/smbconfig/SmbConfigViewModel.kt` with `SmbConnection.withServer`, post-save navigation to `remote_folder` (makes T034 pass)
+- [X] T042 [US2] Derive `steps: List<SetupStepUi>` in `main/ui/home/HomeViewModel.kt` / `HomeUiState.kt` (makes T035 pass)
+- [X] T043 [US2] (UI) Merge the server and remote folder entries of `main/ui/home/HomeScreen.kt` into one Destination step (numbered 1–3, state icons, detail line, reasons); no further rework; strings in `strings.xml` (makes T036 pass)
+- [X] T044 [US2] (UI) Add header "Folders on \\\\host\\share" with Change action to `main/ui/remotefolder/RemoteFolderScreen.kt`; implement the Destination flow (FR-012a, ui-contracts § Navigation changes) in `main/ui/navigation/AppNavHost.kt` (makes T037 pass)
 
 **Checkpoint**: US2 works on the emulator with the Samba container; existing installs keep
 their target (no reset on upgrade).

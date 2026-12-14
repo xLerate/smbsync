@@ -42,6 +42,24 @@ abstract class SettingsRepositoryContract {
     }
 
     @Test
+    fun anUnselectedRemoteFolderIsPersisted() = runTest {
+        val reset = connection.copy(remotePath = "", remoteFolderSelected = false)
+        newRepository().saveSmbConnection(reset)
+
+        assertEquals(reset, newRepository().smbConnection.first())
+    }
+
+    @Test
+    fun saveRemotePath_marksTheFolderAsSelected() = runTest {
+        val repo = newRepository()
+        repo.saveSmbConnection(connection.copy(remotePath = "", remoteFolderSelected = false))
+
+        repo.saveRemotePath("")
+
+        assertEquals(connection.copy(remotePath = "", remoteFolderSelected = true), repo.smbConnection.first())
+    }
+
+    @Test
     fun valuesSurviveARecreatedRepository() = runTest {
         newRepository().apply {
             saveLocalFolder(folder)

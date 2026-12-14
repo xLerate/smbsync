@@ -96,6 +96,7 @@ fun AppNavHost(
                 },
                 onNavigateUp = { navController.navigateUp() },
                 onSelected = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                onChangeServer = { navController.navigate(Routes.SMB_CONFIG) },
             )
         }
         composable(Routes.COPY_PROGRESS) {

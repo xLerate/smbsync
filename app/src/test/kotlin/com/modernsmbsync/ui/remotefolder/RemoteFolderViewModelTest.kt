@@ -65,6 +65,19 @@ class RemoteFolderViewModelTest {
     )
 
     @Test
+    fun aResetFolderStartsAtTheShareRootAndIsSelectedOnlyBySelect() = runTest {
+        val settings = FakeSettingsRepository(smbConnection = connection.copy(remoteFolderSelected = false))
+        val vm = viewModel(settings = settings)
+
+        assertEquals(RemoteFolderUiState("public", "", folders("a", "x"), "nas", needsSelection = true), vm.state)
+        assertFalse(settings.smbConnection.value!!.remoteFolderSelected)
+
+        go(vm, RemoteFolderEvent.Select)
+
+        assertEquals(connection, settings.smbConnection.value)
+    }
+
+    @Test
     fun withoutSavedConnectionItIsNotConfigured() = runTest {
         assertEquals(Listing.NotConfigured, viewModel(settings = FakeSettingsRepository()).state.listing)
         assertEquals(0, gateway.opens)
@@ -78,7 +91,7 @@ class RemoteFolderViewModelTest {
     @Test
     fun browsesWithOneSessionAndDerivesTheBreadcrumb() = runTest {
         val vm = viewModel()
-        assertEquals(RemoteFolderUiState("public", "", folders("a", "x")), vm.state)
+        assertEquals(RemoteFolderUiState("public", "", folders("a", "x"), host = "nas"), vm.state)
         assertFalse(vm.state.canGoUp)
 
         go(vm, RemoteFolderEvent.Open(RemoteFolder("a", "a")))
@@ -109,11 +122,14 @@ class RemoteFolderViewModelTest {
         fake.goOffline()
 
         go(vm, RemoteFolderEvent.Open(RemoteFolder("a/b", "b")))
-        assertEquals(RemoteFolderUiState("public", "a/b", Listing.Error(SmbErrorType.NETWORK_UNREACHABLE)), vm.state)
+        assertEquals(
+            RemoteFolderUiState("public", "a/b", Listing.Error(SmbErrorType.NETWORK_UNREACHABLE), host = "nas"),
+            vm.state,
+        )
 
         fake.goOnline()
         go(vm, RemoteFolderEvent.Retry)
-        assertEquals(RemoteFolderUiState("public", "a/b", folders("a/b/c")), vm.state)
+        assertEquals(RemoteFolderUiState("public", "a/b", folders("a/b/c"), host = "nas"), vm.state)
     }
 
     @Test
@@ -123,7 +139,7 @@ class RemoteFolderViewModelTest {
 
         go(vm, RemoteFolderEvent.Open(RemoteFolder("a", "a")))
 
-        assertEquals(RemoteFolderUiState("public", "a", folders("a/b")), vm.state)
+        assertEquals(RemoteFolderUiState("public", "a", folders("a/b"), host = "nas"), vm.state)
         assertEquals(2 to 1, gateway.opens to gateway.closes)
     }
 

@@ -97,7 +97,9 @@ class RemoteFolderViewModel(
     /** Returns null when no connection or password is saved. */
     private suspend fun openSession(): SmbResult<SmbSession>? {
         val connection = settingsRepository.smbConnection.first() ?: return null
-        state.update { it.copy(share = connection.share) }
+        state.update {
+            it.copy(share = connection.share, host = connection.host, needsSelection = !connection.remoteFolderSelected)
+        }
         val credential = credentialRepository.loadPassword() ?: return null
         return smbGateway.open(connection, credential)
     }

@@ -3,8 +3,20 @@ package com.modernsmbsync.ui.remotefolder
 import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.domain.model.SmbErrorType
 
-/** [path] is relative to the share root and `/`-separated; `""` is the share root. */
-data class RemoteFolderUiState(val share: String = "", val path: String = "", val listing: Listing = Listing.Loading) {
+/**
+ * [path] is relative to the share root and `/`-separated; `""` is the share root. [needsSelection] is true
+ * after a server or share change, until the user selects a folder.
+ */
+data class RemoteFolderUiState(
+    val share: String = "",
+    val path: String = "",
+    val listing: Listing = Listing.Loading,
+    val host: String = "",
+    val needsSelection: Boolean = false,
+) {
+    /** `\\\\host\\share`, or empty while the connection is not loaded. */
+    val sharePath: String get() = if (host.isEmpty()) "" else "\\\\$host\\$share"
+
     /** The share root first, then one entry per path segment. */
     val breadcrumb: List<Crumb>
         get() {

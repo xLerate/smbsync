@@ -3,6 +3,9 @@ package com.modernsmbsync.ui.home
 import androidx.annotation.StringRes
 import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.SmbConnection
+import com.modernsmbsync.domain.setup.SetupStep
+import com.modernsmbsync.domain.setup.StepState
+import com.modernsmbsync.domain.setup.setupSteps
 import com.modernsmbsync.ui.localfolder.LocalFolderUiState
 
 data class HomeUiState(
@@ -16,8 +19,25 @@ data class HomeUiState(
 ) {
     val serverPath: String? get() = smbConnection?.copy(remotePath = "")?.displayPath()
 
-    /** Null while no server is saved or the share root is selected. */
-    val remoteFolderPath: String? get() = smbConnection?.takeIf { it.remotePath.isNotEmpty() }?.displayPath()
+    /** The copy target; null while no server is saved or no folder is selected on it. */
+    val destinationPath: String? get() = smbConnection?.takeIf { it.remoteFolderSelected }?.displayPath()
+
+    val steps: Map<SetupStep, StepState>
+        get() = setupSteps(
+            local = when (local) {
+                is LocalFolderUiState.Selected -> StepState.READY
+
+                LocalFolderUiState.PermissionNeeded -> StepState.NEEDS_ATTENTION
+
+                is LocalFolderUiState.NotSelected ->
+                    if (local.reason == null) StepState.NOT_SET else StepState.NEEDS_ATTENTION
+
+                LocalFolderUiState.Loading -> StepState.NOT_SET
+            },
+            connection = smbConnection,
+            hasPassword = hasPassword,
+            isOnline = isOnline,
+        )
 
     val isConfigured: Boolean get() = local is LocalFolderUiState.Selected && smbConnection != null
 
@@ -27,6 +47,7 @@ data class HomeUiState(
             if (local !is LocalFolderUiState.Selected && local != LocalFolderUiState.Loading) add(CopyBlocker.FOLDER)
             if (smbConnection == null) add(CopyBlocker.CONFIG)
             if (smbConnection != null && !hasPassword) add(CopyBlocker.PASSWORD)
+            if (smbConnection != null && !smbConnection.remoteFolderSelected) add(CopyBlocker.REMOTE_FOLDER)
             if (!isOnline) add(CopyBlocker.OFFLINE)
         }
 
@@ -35,7 +56,7 @@ data class HomeUiState(
             copyStep != CopyStep.Checking
 }
 
-enum class CopyBlocker { FOLDER, CONFIG, PASSWORD, OFFLINE }
+enum class CopyBlocker { FOLDER, CONFIG, PASSWORD, REMOTE_FOLDER, OFFLINE }
 
 sealed interface CopyStep {
     data object Idle : CopyStep
