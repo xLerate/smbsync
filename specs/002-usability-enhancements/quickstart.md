@@ -1,0 +1,56 @@
+# Quickstart & Validation Guide: Usability Enhancements
+
+**Feature**: 002-usability-enhancements | **Date**: 2026-12-14 | **Plan**: [plan.md](plan.md)
+
+Build, test layers, Samba container and emulator setup are unchanged from
+[../001-local-to-smb-copy/quickstart.md](../001-local-to-smb-copy/quickstart.md).
+
+## Automated checks
+
+```bash
+./gradlew spotlessCheck lintDebug
+./gradlew testDebugUnitTest          # pattern, planner, SRVSVC codec, discovery parsers, Compose UI
+./gradlew sambaTest                  # adds share listing against the Samba container
+./gradlew connectedDebugAndroidTest -PsmbTestPort=1445   # adds media date reader on device
+./gradlew koverVerify
+```
+
+## Test data
+
+```bash
+# Samba with mDNS + WS-Discovery announcements for discovery tests (host network, Linux):
+docker run --rm -d --name smbsync-samba-lan --network host smbsync-samba
+# (the image must run avahi-daemon and wsdd; see tasks for the Dockerfile change)
+
+# Photos with known EXIF dates (exiftool on the host), pushed to the emulator:
+exiftool -DateTimeOriginal="2025:03:07 21:30:00" -o p1.jpg base.jpg
+exiftool -DateTimeOriginal="2025:04:01 08:00:00" -o p2.jpg base.jpg
+exiftool -all= -o nodate.jpg base.jpg && touch -d 2024-12-24 nodate.jpg
+adb push p1.jpg p2.jpg nodate.jpg /sdcard/Pictures/e2/
+adb push p1.jpg /sdcard/Pictures/e2/sub/IMG_X.jpg && adb push p2.jpg /sdcard/Pictures/e2/IMG_X.jpg
+```
+
+Discovery cannot be tested from the emulator (its NAT network has no multicast to the host);
+run D1–D4 on a physical device on the same LAN as the server.
+
+## End-to-end validation scenarios
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| D1 | Discover NAS/Samba (US1, SC-002) | Physical device, same Wi-Fi as `smbsync-samba-lan` → Server → Find servers | Server appears with name and IP within 10 s; tapping fills the host field. |
+| D2 | Discover Windows (R1) | Windows PC with network discovery on | PC appears (WS-Discovery) within 10 s. |
+| D3 | Nothing found / no LAN (FR-005) | Mobile data only, then a Wi-Fi without servers | "Connect to Wi-Fi…" resp. "No servers found…"; manual entry works. |
+| D4 | Current server marked (US1-5) | Saved server is on the network | Its entry shows "Current". |
+| S1 | Share list (FR-004a) | Host `10.0.2.2`, user `smbtest`, password → Choose | `public`, `encrypted`, `readonly` listed; no `IPC$`; picking fills the field. |
+| S2 | Share list errors | Wrong password → Choose | "Sign-in failed…"; share field still editable. |
+| U1 | Step list (US2-1/2/5) | Fresh install → Home | Steps 2 and 3 show NOT_SET/BLOCKED with reasons; after setup all READY, Copy Now enabled. |
+| U2 | Server change resets folder (US2-3/4, SC-004) | Remote folder `a/b` selected → change share to `encrypted` → Save | Warning dialog; Cancel keeps everything; Confirm → step 3 "Select a folder on `\\10.0.2.2\encrypted`", Copy Now disabled with reason. |
+| U3 | Credentials only (FR-014) | Change only the password → Save | No warning; remote folder kept. |
+| P1 | Pattern editor (FR-019) | Remote folder → pattern `Photos/{year}/{month}` | Preview `…\Photos\2025\04\…` for newest file; `{hour}` shows "Unknown variable {hour}…" and disables Select. |
+| P2 | Date folders (US3-1/2/3, SC-006) | Copy `Pictures/e2` with P1's pattern | `Photos/2025/03/p1.jpg`, `Photos/2025/04/p2.jpg`, `Photos/2024/12/nodate.jpg`; INFO `FOLDER_CREATED` per new folder; WARNING `DATE_FALLBACK` for `nodate.jpg`. `p1` taken 21:30 stays in March (no time-zone shift). |
+| P3 | Flatten + clash (FR-022, FR-027) | Same run as P2 (`IMG_X.jpg` and `sub/IMG_X.jpg`, different months → no clash); then copy two different `IMG_X.jpg` with the same date | Same-date pair: one `IMG_X.jpg`, one `IMG_X_1.jpg`, WARNING `RENAMED`. No `sub/` folder on the server. |
+| P4 | Rerun stable (FR-027) | Run P2/P3 again | All skipped ("already exists"), nothing renamed, no new files. |
+| P5 | No variables (FR-022, SC-008) | Clear pattern → run 001 E1/E4 | Behavior identical to 001 (mirrored tree, skip on rerun). |
+| P6 | Pattern change (FR-024) | Change pattern to `{year}` → Select | Info dialog; next copy writes `2025/…`; old `Photos/…` untouched. |
+| P7 | Video date | Phone video recorded 2025-01-05 | Lands in `…/2025/01/`. |
+| R1 | Regression | 001 E1–E14, E16 (API 36) | Still pass. |

@@ -1,3 +1,11 @@
+<!--
+Sync Impact Report
+- Version: 2.0.1 → 2.1.0 (MINOR: new workflow gate)
+- Added: Feature Development Process step 4 "UX Prototype"; UI review must match the approved prototype
+- Renumbered: process steps 4–7 → 5–8
+- Templates: plan-template.md / tasks-template.md need no change (gates come from this file)
+- Follow-up: specs/002-usability-enhancements plan Constitution Check updated
+-->
 # Modern SMBSync Constitution
 
 ## Core Principles
@@ -215,12 +223,18 @@ Completing in-flight MVP spec 001 work MAY proceed only in Kotlin.
 2. **Constitution Check**: Verify alignment with Principles I–VI in `plan.md`
 3. **Implementation Plan**: Architecture, dependency choices (AndroidX first), and a
    test plan per user story
-4. **Tasks**: Test tasks precede their implementation tasks for every story
-5. **Implementation**: Red → Green → Refactor per task
-6. **Code Review**: Compose best practices (state hoisting, recomposition awareness),
+4. **UX Prototype**: Every feature that adds or changes screens or user flows MUST first be
+   discussed on a clickable prototype that walks through the complete flow, including empty,
+   loading, error and warning states. The prototype MAY be rough and throwaway (any tool), but
+   it MUST be reviewed and approved by the project maintainer before UI implementation starts,
+   and the approval and resulting spec changes are recorded in the feature's `checklists/`
+5. **Tasks**: Test tasks precede their implementation tasks for every story; the prototype
+   review (step 4) precedes all UI implementation tasks
+6. **Implementation**: Red → Green → Refactor per task
+7. **Code Review**: Compose best practices (state hoisting, recomposition awareness),
    structured concurrency, resource cleanup (`use {}`), readability rules, no credential
    leakage in logs
-7. **Documentation**: Update README.md for user-facing changes; in-app help for complex
+8. **Documentation**: Update README.md for user-facing changes; in-app help for complex
    features; comments only where logic is non-obvious
 
 ### Code Quality Gates
@@ -242,7 +256,8 @@ Completing in-flight MVP spec 001 work MAY proceed only in Kotlin.
 - **Critical path code** (file transfer, compare/skip logic, SMB client, credential storage,
   configuration import): coverage verification and security review of credential and input
   handling
-- **UI changes**: Verified on phone and tablet sizes, dark/light theme, accessibility
+- **UI changes**: Match the approved UX prototype (Feature Development Process step 4), or
+  document and justify deviations; verified on phone and tablet sizes, dark/light theme, accessibility
   (content descriptions, contrast, font scaling), at minSdk and latest API
 - **Third-party libraries**: Justify why no AndroidX alternative suffices; license
   compatible (Apache 2.0/MIT preferred); actively maintained; no known vulnerabilities;
@@ -280,4 +295,4 @@ NOT dictate architecture, UI patterns, features, or dependency choices (Principl
 - **MINOR**: New principles/sections or materially expanded guidance
 - **PATCH**: Clarifications, wording, typo fixes
 
-**Version**: 2.0.1 | **Ratified**: 2025-11-29 | **Last Amended**: 2026-11-29
+**Version**: 2.1.0 | **Ratified**: 2025-11-29 | **Last Amended**: 2026-12-14
