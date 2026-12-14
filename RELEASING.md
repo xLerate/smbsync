@@ -55,17 +55,43 @@ gh secret list
 
 ### 3. Play Console (once)
 
-See [`specs/003-play-store-launch/quickstart.md`](specs/003-play-store-launch/quickstart.md) (Q4, Q5).
-In short:
+See also [`quickstart.md`](specs/003-play-store-launch/quickstart.md) Q4 and Q5.
 
-1. Create the app "Simple SMB Sync" in the Play Console, opt in to Play App Signing.
-2. Upload the first `.aab` **by hand** to internal testing (the Play API cannot create an app).
-3. Create a Google Cloud service account with access to this app only (permission "Release to
-   testing tracks") and store its JSON key in the environment `play`:
+1. **Create the app**: Play Console → **Create app** → name "Simple SMB Sync", default language
+   English (United States), App, Free. Accept the declarations.
+2. **Fill the app content forms** (app access, ads, content rating, target audience, data safety,
+   foreground service, category) exactly as recorded in
+   [`contracts/store-listing.md`](specs/003-play-store-launch/contracts/store-listing.md). Privacy
+   policy URL: `https://github.com/xLerate/smbsync/blob/main/PRIVACY.md`.
+3. **First upload by hand** (the Play API cannot create the first release): tag `v0.9.0` (see
+   below); the `play` job fails, which is expected. Download `simple-smb-sync-0.9.0.aab` from the
+   GitHub release. Play Console → **Test and release → Testing → Internal testing → Create new
+   release**. Accept **Play App Signing** (Google keeps the app signing key; your key is only the
+   upload key). Upload the `.aab`, save, roll out.
+4. **Testers**: Internal testing → **Testers** → create an e-mail list, add the testers, copy the
+   opt-in link and send it to them. Internal testing allows up to 100 testers.
+5. **Service account for automatic uploads**:
+   1. Google Cloud console → create a project (or use one) → enable **Google Play Android
+      Developer API**.
+   2. **IAM → Service accounts → Create**, no roles. Open it → **Keys → Add key → JSON**; a file
+      is downloaded.
+   3. Play Console → **Users and permissions → Invite new users** → the service account's e-mail →
+      **App permissions** → add Simple SMB Sync only → **Release to testing tracks** (plus
+      "Release apps to production" later, if wanted). Do not grant account-wide permissions.
+   4. Store the key in the GitHub environment `play` and delete the downloaded file:
 
-   ```sh
-   gh secret set PLAY_SERVICE_ACCOUNT_JSON --env play < service-account.json
-   ```
+      ```sh
+      gh api -X PUT repos/xLerate/smbsync/environments/play
+      gh secret set PLAY_SERVICE_ACCOUNT_JSON --env play < service-account.json
+      shred -u service-account.json
+      gh secret list --env play
+      ```
+
+#### Before production
+
+Personal developer accounts created after 13 November 2023 must run a **closed test with at least
+12 testers for 14 days in a row** before they can apply for production access. Internal testing
+does not count. Plan this before the first public release.
 
 ## Making a release
 
