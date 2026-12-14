@@ -65,7 +65,7 @@ description: "Task list for 003 Play Store launch preparation"
 - [X] T017 [US1] Push `003-play-store-launch` and open PR to `main` (`gh pr create --base main`); wait for `check` to pass (SC-001: ≤ 15 min); record duration in `specs/003-play-store-launch/checklists/release-readiness.md`
 - [X] T018 [US1] 🧑 Create a repository ruleset on `main` via `gh api repos/xLerate/smbsync/rulesets` (JSON in `.github/rulesets/main.json`, committed): target `~DEFAULT_BRANCH`; rules `deletion`, `non_fast_forward`, `pull_request` (required_approving_review_count 0), `required_status_checks` (context `check`, strict false); no bypass actors
 - [X] T019 [US1] Validate quickstart Q2: on a throwaway branch add a failing assertion to an existing unit test, open a PR → `check` red and merge blocked; close the PR and delete the branch; record result in `checklists/release-readiness.md`
-- [ ] T020 [US1] Merge the 003 PR into `main` (squash off; merge commit) once green; continue further 003 work on new branches with PRs
+- [X] T020 [US1] Merge the 003 PR into `main` (squash off; merge commit) once green; continue further 003 work on new branches with PRs
 
 **Checkpoint**: US1 done — `main` default, protected, CI green.
 
@@ -129,9 +129,9 @@ description: "Task list for 003 Play Store launch preparation"
 
 **Independent Test**: quickstart Q7.
 
-- [ ] T046 [US4] 🧑 Maintainer confirms the AI image generator to use and that its terms allow commercial use of output; record in `specs/003-play-store-launch/checklists/ux-approval.md`
-- [ ] T047 [US4] Generate 3–4 icon drafts (flat, two colors, no text; concept: folder or photo with an arrow into a network drive/server) and 2 feature-graphic drafts (1024×500, icon + "Simple SMB Sync" + tagline "Copy your photos to your NAS"); save to `branding/drafts/` with the prompts in `branding/drafts/PROMPTS.md`
-- [ ] T048 [US4] 🧑 Maintainer picks one icon and one feature-graphic draft (or asks for another round); record choice in `checklists/ux-approval.md`
+- [X] T046 [US4] 🧑 Maintainer confirms the AI image generator to use and that its terms allow commercial use of output; record in `specs/003-play-store-launch/checklists/ux-approval.md`
+- [X] T047 [US4] Generate 3–4 icon drafts (flat, two colors, no text; concept: folder or photo with an arrow into a network drive/server) and 2 feature-graphic drafts (1024×500, icon + "Simple SMB Sync" + tagline "Copy your photos to your NAS"); save to `branding/drafts/` with the prompts in `branding/drafts/PROMPTS.md`
+- [X] T048 [US4] 🧑 Maintainer picks one icon and one feature-graphic draft (or asks for another round); record choice in `checklists/ux-approval.md`
 - [ ] T049 [US4] Redraw the chosen icon by hand as SVG in `branding/icon-foreground.svg` (108×108 dp canvas, content inside the 66 dp safe zone), `branding/icon-monochrome.svg` (single color, same silhouette), `branding/icon-background.svg` (solid color from `ui/theme`), and `branding/feature-graphic.svg`; add `branding/render.sh` using `rsvg-convert` to render `fastlane/metadata/android/en-US/images/icon.png` (512×512), `images/featureGraphic.png` (1024×500, no alpha), and legacy `app/src/main/res/mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher.png` + `ic_launcher_round.png` (48/72/96/144/192 px)
 - [ ] T050 [US4] Convert the SVGs to vector drawables `app/src/main/res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, color `ic_launcher_background` in `values/colors.xml`; add `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` (`<adaptive-icon>` with background, foreground, monochrome); replace `app/src/main/res/drawable/ic_notification.xml` with a 24 dp white silhouette of the new icon (keep `ic_notification_error/warning` consistent in style); delete obsolete `create_icons.sh` if present
 - [ ] T051 [US4] Verify on the emulator: launcher icon with circle and squircle masks (Pixel launcher + `adb shell cmd overlay` icon shapes), themed icons on (Android 13+), notification icon during a copy, Home title and About match "Simple SMB Sync"; take a screenshot set into `specs/003-play-store-launch/checklists/icon-check/`; `./gradlew lintDebug` (no new icon lint warnings)
