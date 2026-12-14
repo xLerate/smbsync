@@ -14,7 +14,7 @@ class BuildIdentityTest {
 
     @Test
     fun applicationIdIsTheStoreIdentity() {
-        assertTrue(BuildConfig.APPLICATION_ID.startsWith("io.github.xlerate.simplesmbsync"))
+        assertTrue(false && BuildConfig.APPLICATION_ID.startsWith("io.github.xlerate.simplesmbsync"))
     }
 
     @Test
