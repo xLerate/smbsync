@@ -140,3 +140,65 @@ app/src/androidTest/…                  # discovery smoke, media date reader on
 ## Complexity Tracking
 
 No violations.
+
+---
+
+## Amendment 2026-12-14 — User Stories 4–7
+
+**Input**: spec.md amendment (US4–US7, FR-028–FR-043, SC-009–SC-013), clarifications
+2026-12-14 (session 3). Decisions: research.md R12–R17.
+
+### Summary (additions)
+
+5. **Destination screen** (US4): new route `destination` with four sections: Share, Root folder
+   (full-height bottom-sheet chooser reusing the RemoteFolder browser), Folder pattern
+   (moved here), Filter. Route `remote_folder` is removed.
+6. **File filter** (US4): pure `FileFilter` (types + extensions, time range) stored in
+   DataStore; applied by `CopyEngine` before planning; filtered files counted separately
+   (Room v2 column `filtered_files`).
+7. **Pause / Stop** (US5): in-memory `RunControl` read by `CopyEngine`; in-flight upload aborted
+   by cancelling a child job; `.part` deleted; notification Pause/Resume action; Stop with
+   confirmation on the progress screen; new status `STOPPED_BY_USER`.
+8. **Log view and Home labels** (US6, US7): log newest first, default Warning/Error/Critical;
+   step titles without numbers; Destination shown as 2–3 lines.
+
+### Technical Context (changes)
+
+- **Storage**: Room schema version 1 → 2 (`MIGRATION_1_2`, tested with
+  `MigrationTestHelper`); DataStore keys `filter_*` with a one-time `DataMigration` for the
+  default.
+- **Testing**: new JVM tests for `FileFilter`, `RunControl`, engine filter/pause/stop paths,
+  ViewModels; instrumented: migration test, Destination screen, progress pause/stop, log view.
+- **Constraints**: pause takes effect within 5 s (chunked upload already checks
+  cancellation per 1 MiB); a paused run holds no wake lock.
+- No new dependencies. No NEEDS CLARIFICATION remain.
+
+### Constitution Check (amendment)
+
+| Principle | Status | Notes |
+|-----------|--------|-------|
+| I. Data integrity | ✅ | Pause/stop abort only the current attempt and delete `.part`; never a partial final file. Filter only excludes files from copying, never deletes. Migration is additive and tested. |
+| II. Test-first | ✅ | Tests listed per story; tasks will put them before implementation. |
+| III. Resilient transfer | ✅ | Resume reconnects and restarts the current file; pause attempts don't consume retries. |
+| IV. Transparency | ✅ | Pause/resume/stop and filter counts logged; summary shows "Filtered out" and "Stopped by user". |
+| V. Simplicity | ✅ | No new libraries; `RunControl` is a small state holder; one screen replaces one route. |
+| UX prototype gate (2.2.0) | ⏳ | Wireframes in contracts/ui-contracts.md § Amendment 2026-12-14; approval pending (FR-043). Implementation of UI tasks blocked until approved. |
+
+**Post-design re-check**: unchanged — all ✅, prototype gate pending user approval.
+
+### Project Structure (additions)
+
+```text
+app/src/main/java/com/modernsmbsync/
+├── domain/filter/FileFilter.kt            # new: model, validation, matching, summary
+├── domain/copy/RunControl.kt              # new
+├── domain/copy/CopyEngine.kt              # filter, pause/stop
+├── data/settings/                         # filter keys + DataMigration
+├── data/db/                               # v2, MIGRATION_1_2, filtered_files, DESC order
+├── service/CopyService.kt, CopyNotifications.kt   # pause/resume actions
+├── ui/destination/                        # new: DestinationScreen, DestinationViewModel, FilterSection
+├── ui/remotefolder/FolderBrowser.kt       # extracted browser for the overlay
+├── ui/progress/, ui/summary/, ui/logs/, ui/home/, ui/navigation/
+app/schemas/.../AppDatabase/2.json         # exported schema
+```
+

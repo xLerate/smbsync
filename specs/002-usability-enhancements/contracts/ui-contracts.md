@@ -199,3 +199,205 @@ Reading dates                       Summary
                                     │                                  [Done]  │
                                     └──────────────────────────────────────────┘
 ```
+
+---
+
+# Amendment 2026-12-14 (User Stories 4–7) — wireframes for approval (FR-043)
+
+These sections **supersede** the earlier "Destination flow", the HomeScreen Destination row,
+and the RemoteFolderScreen header/pattern placement above. Everything not mentioned stays.
+
+## Navigation (amended)
+
+| Route | Change |
+|-------|--------|
+| `home` | Destination tap → `destination` (always) |
+| `destination` | **New** screen with sections Share · Root folder · Folder pattern · Filter |
+| `smb_config` | Opened from the Share section; Save/Back return to `destination` |
+| `remote_folder` | **Removed** as a route; its browser becomes the folder chooser overlay |
+
+```text
+home ──tap Destination──► destination
+                            │ Share ──► smb_config ──Save──┬─ host/share changed ─► destination + folder chooser opens (folder reset)
+                            │                              ├─ only domain/user/password ─► destination (folder kept)
+                            │                    Back ─────┴─────────────────────────────► destination (unchanged)
+                            │ Root folder ──► folder chooser overlay ──Select──► destination (saved)
+                            │                                       └─swipe down / ✕──► destination (unchanged)
+                            │ Folder pattern / Filter: edited in place
+                            └ ← Back ──► home
+```
+
+## HomeScreen (amended, US7, FR-009, FR-010)
+
+- Step titles without numbers: "Local folder", "Destination", "Copy".
+- Destination detail: line 1 `\\host\share` · line 2 root folder + pattern as entered ·
+  optional smaller line 3 = filter summary, only when the filter is restrictive.
+- Tags: `home_destination_share`, `home_destination_folder`, `home_destination_filter`.
+
+```text
+Ready (pattern + filter)          Ready (old setup, no pattern)     Folder reset
+┌──────────────────────────────┐  ┌──────────────────────────────┐  ┌──────────────────────────────┐
+│ ✓ Local folder               │  │ ✓ Local folder               │  │ ✓ Local folder               │
+│     DCIM/Camera · 1,248 files│  │     DCIM/Camera · 1,248 files│  │     DCIM/Camera · 1,248 files│
+│ ✓ Destination                │  │ ✓ Destination                │  │ ⚠ Destination                │
+│     \\NAS\photos             │  │     \\NAS\photos             │  │     \\NAS\media              │
+│     /Handy/{year}/{month}    │  │     /Handy                   │  │     Select a folder          │
+│     Images, Videos · All time│  │                              │  │     Images, Videos · All time│
+│ ✓ Copy                       │  │ ✓ Copy                       │  │ 🔒 Copy                      │
+│   [Copy now]                 │  │   [Copy now]                 │  │   [Copy now] (disabled)      │
+└──────────────────────────────┘  └──────────────────────────────┘  │   Select a remote folder first│
+                                   (All file types · All time →      └──────────────────────────────┘
+                                    no third line)
+Nothing set up: Destination ○ "Choose server and folder" (unchanged).
+```
+Note: "Images, Videos · All time" is restrictive (types), so it is shown.
+
+## DestinationScreen (new, US4, FR-028–FR-036)
+
+**State**: `share: ShareUi?` (`\\host\share`, user), `folder: FolderUi` (path / not
+selected), `pattern: PatternUi` (existing pattern state), `filter: FilterUi`
+(types, extensions text, range, from/to, error), `chooserOpen: Boolean`,
+`patternNotice: Boolean`.
+
+**Events**: `OpenShare`, `OpenFolderChooser`, `CloseFolderChooser`, `FolderSelected(path)`,
+`PatternChanged(text)`, `PatternCommitted`, `ToggleAllTypes(on)`, `ToggleKind(kind)`,
+`ExtensionsChanged(text)`, `ExtensionsCommitted`, `RangeSelected(range)`,
+`CustomFrom(date)`, `CustomTo(date)`, `NoticeDismissed`.
+
+**Tags**: `dest_share`, `dest_folder`, `dest_pattern`, `dest_filter`,
+`dest_section_disabled_<name>`, `filter_all_types`, `filter_kind_image`,
+`filter_kind_video`, `filter_extensions`, `filter_range_<ALL|LAST_7_DAYS|…>`,
+`filter_from`, `filter_to`, `filter_error`, `folder_chooser`.
+
+```text
+No share yet                              Everything set
+┌──────────────────────────────────────┐  ┌──────────────────────────────────────┐
+│ ← Destination                        │  │ ← Destination                        │
+│ SHARE                                │  │ SHARE                                │
+│ ○ Not set                         ›  │  │ \\NAS\photos · ronald             ›  │
+│ ─────────────────────────────────── │  │ ─────────────────────────────────── │
+│ ROOT FOLDER                (dimmed)  │  │ ROOT FOLDER                          │
+│ Choose a share first                 │  │ /Handy                            ›  │
+│ ─────────────────────────────────── │  │ ─────────────────────────────────── │
+│ FOLDER PATTERN             (dimmed)  │  │ FOLDER PATTERN (optional)            │
+│ Choose a share first                 │  │ [Photos/{year}/{month}          ]    │
+│ ─────────────────────────────────── │  │ [{year}] [{month}] [{day}]           │
+│ FILTER                     (dimmed)  │  │ Example: \\NAS\photos\Handy\Photos\  │
+│ Choose a share first                 │  │          2025\03\IMG_4711.jpg        │
+└──────────────────────────────────────┘  │ Files are placed directly into these │
+                                          │ folders; local subfolders are not kept│
+                                          │ ─────────────────────────────────── │
+                                          │ FILTER                               │
+                                          │ File types                           │
+                                          │ ☐ All file types                     │
+                                          │ ☑ Images   ☑ Videos                  │
+                                          │ Other extensions [pdf, mp3        ]  │
+                                          │ Time range                           │
+                                          │ (•) All time   ( ) Last 7 days       │
+                                          │ ( ) Last 30 days ( ) This year       │
+                                          │ ( ) Custom                           │
+                                          └──────────────────────────────────────┘
+```
+
+**Share section** → `smb_config`. **Root folder** → overlay. When the share is set but no
+folder: "⚠ Select a folder" in the Root folder card.
+
+**Folder pattern** (FR-031): same field, chips, preview, flatten note and inline errors as
+before; saved on focus loss or leaving the screen when valid and changed. After saving a
+changed pattern with earlier copies: dialog "Files already on the server are not moved. The
+next copy uses the new folders." [OK] (FR-024). Invalid text: error shown, not saved; leaving
+the screen keeps the last saved pattern (no blocking).
+
+**Filter** (FR-032–FR-036), every change saved immediately:
+
+```text
+All file types on               Custom range                     Errors
+│ ☑ All file types          │   │ (•) Custom                   │   │ ☐ All file types             │
+│ ☐ Images ☐ Videos (dimmed)│   │ From [2025-01-01] 📅         │   │ ☐ Images  ☐ Videos           │
+│ Other extensions (dimmed) │   │ To   [2025-03-31] 📅         │   │ Other extensions [        ]  │
+                                                                  │ ⚠ Select at least one file type│
+                                                                  │ Other extensions [pdf, a/b ]  │
+                                                                  │ ⚠ "a/b" is not a valid extension│
+                                                                  │ From 2025-04-01 To 2025-03-31 │
+                                                                  │ ⚠ Start date is after end date│
+```
+- "All file types" on disables the kind checkboxes and the extension field.
+- Extensions are committed on focus loss / Done; shown normalized (`pdf, mp3`).
+- Custom dates use the Material date picker; Custom without dates keeps the last valid range
+  until both are set.
+- With an error the last valid filter stays saved (edge case).
+
+### Folder chooser overlay (FR-030)
+
+Full-height bottom sheet over the Destination screen; swipe down or ✕ = dismiss without
+change. Opens automatically after a server/share change (folder reset).
+
+```text
+┌──────────────────────────────────────┐
+│ Choose root folder                 ✕ │
+│ Folders on \\NAS\photos              │
+│ /Handy                               │
+│ 📁 .. (up)                            │
+│ 📁 2024                               │
+│ 📁 Urlaub                             │
+│ + New folder                         │
+│                 [Select this folder] │
+└──────────────────────────────────────┘
+After reset: starts at the share root with hint "Select a folder for the copy".
+Errors (offline, access denied): existing RemoteFolder error states inside the sheet.
+```
+
+## CopyProgressScreen (amended, US5, FR-037–FR-040)
+
+- Buttons at the bottom: running → [Pause] [Stop]; paused → [Resume] [Stop].
+- Paused: phase text "Paused", progress bar frozen, speed/ETA hidden.
+- Stop → dialog "Stop copy? Files already copied stay on the server." [Cancel] [Stop].
+- After stop: summary as usual with status "Stopped by user".
+- Phase text "Checking file dates… (n / total)" when only the time filter reads dates.
+- Tags: `progress_pause`, `progress_resume`, `progress_stop`, `stop_confirm`.
+
+```text
+Running                           Paused                            Stop confirmation
+┌──────────────────────────────┐  ┌──────────────────────────────┐  ┌──────────────────────────────┐
+│ ← Copy progress              │  │ ← Copy progress              │  │ Stop copy?                   │
+│ Copying files                │  │ Paused                       │  │ Files already copied stay on │
+│ IMG_4711.jpg                 │  │ ▬▬▬▬▬▬░░░░  412 / 1,248      │  │ the server.                  │
+│ ▬▬▬▬▬▬░░░░  412 / 1,248      │  │ 1.2 GB of 3.4 GB             │  │          [Cancel]  [Stop]    │
+│ 1.2 GB of 3.4 GB · 8 MB/s    │  │                              │  └──────────────────────────────┘
+│ about 5 min left             │  │                              │
+│ [Pause]            [Stop]    │  │ [Resume]           [Stop]    │
+└──────────────────────────────┘  └──────────────────────────────┘
+Notification: running "Copying · 412 of 1,248" [Pause]; paused "Paused · 412 of 1,248" [Resume].
+```
+
+**Summary** (amended): adds the row "Filtered out  N" (only when N > 0) and the status
+"Stopped by user".
+
+```text
+┌──────────────────────────────────────┐
+│ ← Copy summary                       │
+│ Stopped by user                      │
+│ Copied 412 · Skipped 6 · Failed 0    │
+│ Filtered out 37                      │
+│ Transferred 1.2 GB · Duration 3 min  │
+│ [View logs]                          │
+└──────────────────────────────────────┘
+```
+
+## LogViewerScreen (amended, US6, FR-041, FR-042)
+
+- Newest entry on top; new entries appear at the top.
+- Severity chips on open: Info ☐, Warning ☑, Error ☑, Critical ☑.
+- Empty with default filter: "No warnings or errors. Turn on Info to see all entries."
+
+```text
+┌──────────────────────────────────────┐
+│ ← Copy log                  [Export] │
+│ [Info] [✓Warning] [✓Error] [✓Critical]│
+│ 14:32:10 ⚠ Stopped by user           │
+│ 14:31:58 ✖ IMG_0100.jpg Not copied:… │
+│ 14:30:02 ⚠ scan.pdf Date fallback …  │
+│ …                                    │
+└──────────────────────────────────────┘
+```
+

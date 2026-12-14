@@ -54,3 +54,27 @@ run D1–D4 on a physical device on the same LAN as the server.
 | P6 | Pattern change (FR-024) | Change pattern to `{year}` → Select | Info dialog; next copy writes `2025/…`; old `Photos/…` untouched. |
 | P7 | Video date | Phone video recorded 2025-01-05 | Lands in `…/2025/01/`. |
 | R1 | Regression | 001 E1–E14, E16 (API 36) | Still pass. |
+
+---
+
+## Amendment 2026-12-14 — scenarios for US4–US7
+
+Automated: same commands as above; additionally the Room migration test runs in
+`connectedDebugAndroidTest` (`AppDatabaseMigrationTest`).
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| F1 | Fresh install, open Destination | Later sections dimmed until a share is set; Filter = Images + Videos, All time |
+| F2 | Existing 001 setup, update app | Filter = All file types (R13) |
+| F3 | Folder with jpg, mp4, pdf, txt; filter Images+Videos+`pdf`; copy | jpg/mp4/pdf copied, txt counted "Filtered out 1" |
+| F4 | Range Last 7 days on photos dated 3 and 40 days ago | Only the recent one copied; "Checking file dates…" shown |
+| F5 | Filter excludes everything | Summary 0 copied, WARNING "No files match the filter" |
+| F6 | Invalid extension `a/b`, start > end, no type | Inline errors; last valid filter kept |
+| S1 | Change share in Share section, Save | Back on Destination, folder reset, chooser opens |
+| C1 | Copy a large file, tap Pause | Within 5 s "Paused"; no `.part` on server; notification shows Resume |
+| C2 | Resume (screen or notification) | Same file restarts and completes; log PAUSED/RESUMED |
+| C3 | Stop → Cancel; then Stop → Stop | First keeps running; second ends "Stopped by user", no `.part` |
+| C4 | Pause, leave for hours | Run stays paused, no wake lock |
+| L1 | Open log after a run with warnings | Newest first; Info hidden; turning Info on shows all |
+| H1 | Home after setup with pattern + filter | Titles without numbers; 3 Destination lines as in ui-contracts |
+

@@ -66,3 +66,26 @@
 ## Approval
 
 - [x] Prototype approved for UI implementation. Name: ronald-mueller Date: 2026-12-14 ("looks promising – go ahead")
+
+---
+
+## Amendment 2026-12-14 (US4–US7, FR-043)
+
+Review contracts/ui-contracts.md § "Amendment 2026-12-14".
+
+- [ ] Navigation: Home → Destination; Share → server setup → back; folder chooser overlay
+- [ ] Destination screen: four sections, disabled states, "Select a folder"
+- [ ] Folder pattern section: placement, save on focus loss, notice dialog
+- [ ] Filter: types/extensions, time range presets, custom dates, error messages
+- [ ] Folder chooser overlay: auto-open after share change, dismiss behaviour
+- [ ] Progress: Pause/Resume/Stop buttons, paused state, stop confirmation, notification
+- [ ] Summary: "Filtered out", "Stopped by user"
+- [ ] Log view: newest first, default severities, empty text
+- [ ] Home: titles without numbers, 2–3 Destination lines
+
+### Findings (amendment)
+
+### Approval (amendment)
+
+- [ ] Amendment wireframes approved for UI implementation. Name: ______ Date: ______
+

@@ -112,3 +112,65 @@ suspend fun savePathPattern(pattern: String)            // caller validates
 suspend fun saveSmbConnection(connection: SmbConnection) // persists remoteFolderSelected
 suspend fun saveRemotePath(path: String)                 // also sets remoteFolderSelected = true
 ```
+
+---
+
+# Amendment 2026-12-14 (User Stories 4–7)
+
+## SettingsRepository (changed)
+
+```kotlin
+val fileFilter: Flow<FileFilter>
+suspend fun saveFileFilter(filter: FileFilter)   // caller validates; normalizes extensions
+```
+A `DataMigration` sets the initial `filter_types` once (research R13).
+
+## FileFilter (new, `domain/filter`)
+
+```kotlin
+fun FileFilter.validate(): FilterError?                    // NoType, InvalidExtension(e), RangeOrder
+fun FileFilter.bounds(today: LocalDate): ClosedRange<LocalDate>?   // null = all time
+fun FileFilter.matchesType(file: SourceFile): Boolean
+fun FileFilter.matchesDate(date: FileDate, bounds: ClosedRange<LocalDate>?): Boolean
+fun FileFilter.summary(): String?                          // null when not restrictive
+```
+Pure, JVM-tested.
+
+## RunControl (new, `domain/copy`)
+
+```kotlin
+class RunControl {
+    val command: StateFlow<RunCommand>
+    fun pause(); fun resume(); fun stop(); fun reset()
+}
+```
+Shared by `CopyEngine`, `CopyService` (notification actions) and `CopyProgressViewModel`.
+
+## CopyEngine (changed)
+
+- Constructor gains `runControl: RunControl` and reads `settings.fileFilter` at start.
+- Order: list → type filter → read dates if range or pattern needs them → range filter →
+  connect → scan → plan → copy (research R14).
+- Honors `RunControl` between files, before retries/waits, and aborts an in-flight attempt
+  (research R15). Pause aborts never count as retry attempts.
+- Ends with `STOPPED_BY_USER` on stop; `filteredFiles` persisted.
+
+## CopyService (changed)
+
+- `ACTION_PAUSE`, `ACTION_RESUME` intents → `RunControl`; ignored when no run is active.
+- Releases the wake lock while paused, reacquires on resume.
+
+## CopyNotifications (changed)
+
+- Progress notification: action "Pause" (running) or "Resume" (paused); text "Paused ·
+  n of m files" while paused. No Stop action.
+
+## LogRepository / OperationLogDao (changed)
+
+- `entries(opId, severities)` → newest first (`timestamp DESC, id DESC`).
+- `export` unchanged (oldest first, all severities).
+
+## AppDatabase (changed)
+
+- `version = 2`, `MIGRATION_1_2` adds `filtered_files`; schema `2.json` exported.
+

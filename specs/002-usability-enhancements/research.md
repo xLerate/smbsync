@@ -157,7 +157,7 @@ the newest file of the selected local folder (or "today" if none) and renders th
 
 ## R11 — How is the UI prototype built (FR-015a)?
 
-**Status**: **Open** — the prototype tool is still to be decided.
+**Status**: **Decided** — text wireframes in `contracts/ui-contracts.md` (spec clarification; constitution 2.2.0). The candidates below are kept for history.
 
 **Requirements for the choice**: rough look is fine, but every step, state and transition of
 US1–US3 must be clickable; runs locally with sample data only (no real hosts, credentials or
@@ -169,3 +169,124 @@ generated from it). Approval is recorded in `checklists/ui-prototype-review.md`.
   iterate on flow changes before the layout is agreed; screens are still built test-first
   afterwards (Principle VI).
 - *Figma*: good visuals, weaker for detailed state/flow walk-throughs.
+
+---
+
+# Amendment 2026-12-14 (User Stories 4–7)
+
+## R12 — How are the Destination screen and the folder chooser overlay built (US4, FR-028–FR-031)?
+
+**Decision**: New route `destination` with a `DestinationViewModel` and a stateless
+`DestinationScreen` listing four section cards (Share, Root folder, Folder pattern, Filter).
+The Root folder section opens a full-height `ModalBottomSheet` that hosts the existing folder
+browser (extracted from `RemoteFolderScreen` into a reusable `FolderBrowser` composable driven
+by the existing `RemoteFolderViewModel`, minus its pattern section and Change action). The
+pattern editor (`PatternSection`) moves into the Folder pattern card. The `remote_folder` route
+is removed; Home → `destination`; `smb_config` Save/Back → back to `destination`. When Save
+reset the folder (host or share changed), `smb_config` sets a one-shot
+`openFolderChooser = true` on the `destination` back-stack entry's `SavedStateHandle`, and
+the Destination screen opens the overlay (FR-012).
+
+**Saving**: Root folder on "Select this folder" (as today). Pattern: saved when valid and
+changed, on focus loss of the field or when leaving the screen; invalid text is never saved
+and keeps its inline error (FR-031). The FR-024 "files are not moved" notice is a dialog shown
+after saving a changed pattern when an earlier copy exists (unchanged rule). Filter: every
+change saved immediately (FR-036).
+
+**Rationale**: Bottom sheet = "overlay" without leaving the screen; reusing the browser and
+view model keeps the tested listing, new-folder and selection logic. SavedStateHandle result
+passing is the standard Navigation-Compose pattern and survives process death.
+
+**Alternatives**: full-screen dialog (no swipe-to-dismiss, worse on small screens); keeping
+`remote_folder` as a screen (contradicts "overlay"); a separate Save button (rejected in spec
+assumptions).
+
+## R13 — How is the file filter stored and defaulted (FR-032–FR-034)?
+
+**Decision**: DataStore keys `filter_types` (`ALL` or a comma list of `IMAGE`, `VIDEO`),
+`filter_extensions` (comma list, normalized: lowercase, no dot, trimmed, de-duplicated),
+`filter_range` (`ALL`, `LAST_7_DAYS`, `LAST_30_DAYS`, `THIS_YEAR`, `CUSTOM`),
+`filter_from` / `filter_to` (ISO `yyyy-MM-dd`, only for `CUSTOM`). Defaults are set once by a
+DataStore `DataMigration`: if `filter_types` is missing and the store already contains
+`local_tree_uri` or `smb_host` (a pre-update setup) → `ALL`; otherwise `IMAGE,VIDEO` (FR-034,
+SC-013). `filter_range` missing → `ALL`.
+
+**Rationale**: a migration decides once and keeps reads simple; deciding at read time would
+flip the default for a user who sets up the app after the update but before saving a filter.
+
+**Alternatives**: a version marker key (more state, same effect); Room (overkill for
+settings).
+
+## R14 — How does the filter decide per file (FR-032, FR-033, FR-035)?
+
+**Decision**: New pure `FileFilter` (domain) with `matchesType(file)` and
+`matchesDate(date, today)`.
+- Type: `ALL`, or `MediaKind.of(file)` ∈ selected kinds (existing MIME/extension rule,
+  research R6), or the file name's extension (case-insensitive) ∈ extensions.
+- Range: resolved once at copy start from `Clock` + device zone to a `[from, to]` of
+  `LocalDate`: Last 7 days = `[today − 6, today]`, Last 30 days = `[today − 29, today]`, This
+  year = `[1 Jan, 31 Dec]`, Custom = `[from, to]` inclusive. The file's date is
+  `MediaDateReader.dateOf(file)` (EXIF / video metadata / last-modified, FR-026); `Unknown`
+  matches only `ALL`.
+- Order in the engine: list files → type filter (cheap) → if a range is set or the pattern has
+  variables, read dates once for the remaining files (`READING_DATES` phase, text "Checking
+  file dates…" without pattern) → range filter → plan. Dates read for the filter are reused
+  for the pattern.
+- Counting: `filteredFiles` = files removed by either filter; `totalFiles`/`totalBytes` count
+  only the matching files. One `FILTERED` INFO log entry with the count and the filter
+  description; a WARNING when all files were filtered out.
+
+**Rationale**: type first avoids reading metadata of files that are excluded anyway; one date
+read serves both features; fixed range resolution makes runs reproducible (edge case
+"evaluated once").
+
+## R15 — How do Pause, Resume and Stop work (FR-037–FR-040)?
+
+**Decision**: New `RunControl` (domain/copy, singleton in `AppContainer`) with
+`state: StateFlow<RunCommand>` (`RUN`, `PAUSE`, `STOP`), `pause()`, `resume()`, `stop()`, and
+`reset()` at run start. `CopyEngine` checks it:
+- Between files and before every retry/network wait.
+- During a transfer: `attemptOnce` runs in a child coroutine; a watcher cancels it when the
+  command leaves `RUN`. The upload loop already checks cancellation per 1 MiB chunk
+  (`SmbjSession.upload`), so data transfer stops well within 5 s (SC-011). The aborted
+  attempt deletes its `.part` file and does **not** count as a retry.
+- `PAUSE`: emit phase `PAUSED`, log `PAUSED`, release the wake lock, suspend until the
+  command is `RUN` (log `RESUMED`, reacquire the wake lock, re-connect if the session was
+  dropped, retry the same file from the start) or `STOP`.
+- `STOP`: delete the current `.part`, log `STOPPED` (WARNING), finish with the new status
+  `STOPPED_BY_USER`; completed files stay.
+- No timer ends a pause (clarification). The Android 15+ `onTimeout` and process death keep
+  their 001 behavior (`INTERRUPTED`).
+
+UI: the progress screen calls `RunControl` directly (same process); Stop shows a confirmation
+dialog first. The notification gets one action — Pause or Resume — as a `PendingIntent` to
+`CopyService` with `ACTION_PAUSE` / `ACTION_RESUME` (no Stop, clarification).
+
+**Rationale**: cooperative pause through the existing cancellation points needs no change to
+the gateway; deleting the partial file keeps the integrity rules simple (no resume of partial
+uploads, FR-038).
+
+**Alternatives**: keeping the half-written `.part` for byte-level resume (more integrity
+risk, not required); stopping the foreground service while paused (would lose the run state
+and count as interrupted).
+
+## R16 — Which storage changes do Stop and the filter need?
+
+**Decision**: Room schema **v2**: `copy_operations.filtered_files INTEGER NOT NULL DEFAULT 0`,
+added by `MIGRATION_1_2` (`ALTER TABLE … ADD COLUMN`), covered by a `MigrationTestHelper`
+test against the exported `1.json`. `OperationStatus.STOPPED_BY_USER` and the `LogAction`
+values `FILTERED`, `PAUSED`, `RESUMED`, `STOPPED` are stored as names in existing `TEXT`
+columns (no migration).
+
+**Rationale**: the summary must show "filtered out" for past runs; the AppDatabase comment
+already requires tested, non-destructive migrations.
+
+## R17 — Log view order and default filter (FR-041, FR-042)
+
+**Decision**: `OperationLogDao.entries` orders `timestamp DESC, id DESC`; `all()` (export)
+stays ascending. `LogViewerUiState.selected` defaults to `{WARNING, ERROR, CRITICAL}` each time
+the view opens (not persisted). The list keeps its scroll position at the top while new entries
+arrive when it is already at the top.
+
+**Rationale**: smallest change; export format and order unchanged (spec assumption).
+

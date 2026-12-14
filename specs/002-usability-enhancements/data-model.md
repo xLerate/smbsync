@@ -119,3 +119,75 @@ once and log `FOLDER_CREATED` if it did not exist in the index.
 | `DATE_FALLBACK` | WARNING | A file used last-modified date or `Unknown date` (FR-020, FR-026) |
 
 `RENAMED` (existing) is reused for clash renames (FR-027) and sanitized folder segments (FR-021).
+
+---
+
+# Amendment 2026-12-14 (User Stories 4–7)
+
+## Persisted settings (added keys)
+
+| Key | Type | Default when missing | Meaning |
+|-----|------|----------------------|---------|
+| `filter_types` | String | set once by migration: `ALL` if `local_tree_uri` or `smb_host` exists, else `IMAGE,VIDEO` (research R13) | `ALL`, or comma list of `IMAGE`, `VIDEO` |
+| `filter_extensions` | String | `""` | Comma list of extra extensions, normalized (lowercase, no dot, trimmed, unique) |
+| `filter_range` | String | `ALL` | `ALL`, `LAST_7_DAYS`, `LAST_30_DAYS`, `THIS_YEAR`, `CUSTOM` |
+| `filter_from`, `filter_to` | String (ISO date) | absent | Only for `CUSTOM`; both inclusive |
+
+## FileFilter (new, `domain/filter`)
+
+```text
+FileFilter(types: TypeSelection, range: TimeRange)
+TypeSelection = All | Selected(kinds: Set<MediaKind /* IMAGE, VIDEO */>, extensions: Set<String>)
+TimeRange     = All | Last7Days | Last30Days | ThisYear | Custom(from: LocalDate, to: LocalDate)
+```
+
+**Validation**
+- `Selected` needs at least one kind or extension ("Select at least one file type").
+- Extension: after normalization `[a-z0-9]{1,10}`; `/`, `\`, `*`, `.` inside → rejected with
+  the entry named.
+- `Custom`: `from ≤ to`, otherwise "Start date is after end date".
+- `isRestrictive` = not (`All` types and `All` range): drives the home third line (FR-010).
+
+**Evaluation** (research R14): `bounds(today)` → `ClosedRange<LocalDate>?` once per run;
+`matchesType(file)`, `matchesDate(FileDate)` (`Unknown` → only `All`).
+
+**Summary text** for Home and log, e.g. `Images, Videos · Last 30 days`,
+`Images, pdf · 2025-01-01 – 2025-03-31`, `All file types · This year`.
+
+## RunCommand / RunControl (new, in memory only)
+
+```text
+RunCommand = RUN | PAUSE | STOP
+```
+
+| From | Event | To | Effect |
+|------|-------|----|--------|
+| RUN | pause() | PAUSE | current attempt aborted, `.part` deleted, phase `PAUSED`, log `PAUSED` |
+| PAUSE | resume() | RUN | log `RESUMED`, same file restarted |
+| RUN / PAUSE | stop() (after confirmation in UI) | STOP | `.part` deleted, log `STOPPED`, status `STOPPED_BY_USER` |
+| any | run starts | RUN | `reset()` |
+
+`stop()` is idempotent; `pause()`/`resume()` are ignored in `STOP`.
+
+## CopyPhase (changed)
+
+Adds `PAUSED`. `READING_DATES` is also used for the time filter without a pattern.
+
+## CopyOperation / `copy_operations` (changed, Room v2)
+
+- New field `filteredFiles: Int` / column `filtered_files INTEGER NOT NULL DEFAULT 0`
+  (`MIGRATION_1_2`, research R16).
+- `totalFiles` / `totalBytes` count only files that match the filter.
+- `OperationStatus` adds `STOPPED_BY_USER` (summary "Stopped by user").
+
+## LogAction (changed)
+
+Adds `FILTERED` (INFO; WARNING when every file was filtered out), `PAUSED` (INFO), `RESUMED`
+(INFO), `STOPPED` (WARNING).
+
+## SetupStep detail (changed, home)
+
+Destination detail becomes three fields: `sharePath` (`\\host\share`), `folderLine`
+(`/<remotePath>` + `/<pattern>` if set, or "Select a folder"), `filterLine` (summary text, only
+when `isRestrictive`).
+
