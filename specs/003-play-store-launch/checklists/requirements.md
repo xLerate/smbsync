@@ -32,4 +32,4 @@
 ## Notes
 
 - GitHub, Google Play, version tags and signing are named because the user asked for them explicitly; they are the scope, not an implementation choice.
-- All clarifications resolved: license Apache 2.0, name SimpleSmbSync (FR-018).
+- All clarifications resolved: license Apache 2.0, name Simple SMB Sync (FR-018).
