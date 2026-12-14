@@ -10,6 +10,7 @@ import com.modernsmbsync.data.settings.SettingsRepository
 import com.modernsmbsync.data.smb.RenameOutcome
 import com.modernsmbsync.data.smb.SmbGateway
 import com.modernsmbsync.data.smb.SmbSession
+import com.modernsmbsync.domain.filter.FileFilter
 import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.CopyPhase
 import com.modernsmbsync.domain.model.CopyProgress
@@ -24,7 +25,6 @@ import com.modernsmbsync.domain.model.SourceFile
 import com.modernsmbsync.domain.model.displayDialect
 import com.modernsmbsync.domain.pattern.PathPattern
 import com.modernsmbsync.domain.pattern.PatternResult
-import com.modernsmbsync.domain.pattern.ResolvedTarget
 import com.modernsmbsync.domain.pattern.TargetPathResolver
 import com.modernsmbsync.domain.retry.RetryPolicy
 import kotlinx.coroutines.CancellationException
@@ -39,6 +39,9 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 
 /** Copies a local folder to the SMB target (contracts/service-interfaces.md › CopyEngine, behaviors 1–14). */
@@ -158,7 +161,7 @@ class CopyEngine(
         }
 
         private suspend fun copy(): CopyOperation {
-            val files = try {
+            val listed = try {
                 localFiles.listFilesRecursive(request.localFolder.treeUri)
             } catch (e: CancellationException) {
                 throw e
@@ -166,25 +169,59 @@ class CopyEngine(
                 log(LogSeverity.CRITICAL, LogAction.SOURCE_UNREADABLE, null, "Cannot read the local folder")
                 return finish(OperationStatus.COMPLETED_WITH_ERRORS)
             }
-            operation = operation.copy(totalFiles = files.size, totalBytes = files.sumOf { it.sizeBytes })
-            operations.updateCounters(operation)
+            val filter = settings?.fileFilter?.first() ?: FileFilter.ALL
+            val typed = listed.filter(filter::matchesType)
+            setTotals(typed)
 
             val pattern = when (val parsed = PathPattern.parse(settings?.pathPattern?.first()?.trim().orEmpty())) {
                 is PatternResult.Valid -> parsed.pattern
 
                 is PatternResult.Invalid -> {
                     log(LogSeverity.CRITICAL, LogAction.FAILED, null, "The folder pattern is invalid; nothing copied")
-                    files.forEach {
+                    typed.forEach {
                         log(LogSeverity.ERROR, LogAction.FAILED, it.relativePath, "Not copied: invalid folder pattern")
                     }
-                    count(Outcome.FAILED, files.size)
+                    operation = operation.copy(filteredFiles = listed.size - typed.size)
+                    count(Outcome.FAILED, typed.size)
                     return finish(OperationStatus.COMPLETED_WITH_ERRORS)
                 }
             }
             if (!pattern.isEmpty && !pattern.hasVariables) {
                 target = join(target, TargetPathResolver.targetFor(pattern, FileDate.Unknown).folder)
             }
-            val resolved = if (pattern.hasVariables) readDates(pattern, files) else null
+            val bounds = filter.bounds(today())
+            val dated = if (bounds != null || pattern.hasVariables) readDates(typed) else null
+            val kept = if (dated == null) {
+                typed.map { it to FileDate.Unknown }
+            } else {
+                dated.filter { (_, date) -> filter.matchesDate(date, bounds) }
+            }
+            val files = kept.map { it.first }
+            val resolved = if (pattern.hasVariables) {
+                kept.map { (file, date) -> file to TargetPathResolver.targetFor(pattern, date) }
+            } else {
+                null
+            }
+            operation = operation.copy(filteredFiles = listed.size - files.size)
+            setTotals(files)
+            if (filter.isRestrictive) {
+                val summary = filter.summary()
+                if (files.isEmpty() && operation.filteredFiles > 0) {
+                    log(
+                        LogSeverity.WARNING,
+                        LogAction.FILTERED,
+                        null,
+                        "No files match the filter ($summary); nothing copied",
+                    )
+                    return finish(OperationStatus.COMPLETED)
+                }
+                log(
+                    LogSeverity.INFO,
+                    LogAction.FILTERED,
+                    null,
+                    "Filtered out ${operation.filteredFiles} files ($summary)",
+                )
+            }
 
             checkpoint()
             val connected = connect()
@@ -269,23 +306,27 @@ class CopyEngine(
             )
         }
 
-        /** Resolves every file's pattern folder in listing order (FR-020, research.md R6). */
-        private suspend fun readDates(
-            pattern: PathPattern,
-            files: List<SourceFile>,
-        ): List<Pair<SourceFile, ResolvedTarget>> {
+        /** Reads every file's date once, in listing order, for the time filter and the pattern (research R14). */
+        private suspend fun readDates(files: List<SourceFile>): List<Pair<SourceFile, FileDate>> {
             emit(CopyPhase.READING_DATES)
-            val resolved = files.map { file ->
+            val dated = files.map { file ->
                 checkpoint()
-                val folder = targetResolver?.resolve(pattern, file)
-                    ?: TargetPathResolver.targetFor(pattern, FileDate.Unknown)
+                val date = targetResolver?.dateOf(file) ?: FileDate.Unknown
                 processed++
                 emit(CopyPhase.READING_DATES)
-                file to folder
+                file to date
             }
             processed = 0
-            return resolved
+            return dated
         }
+
+        private suspend fun setTotals(files: List<SourceFile>) {
+            operation = operation.copy(totalFiles = files.size, totalBytes = files.sumOf { it.sizeBytes })
+            operations.updateCounters(operation)
+        }
+
+        private fun today(): LocalDate =
+            Instant.ofEpochMilli(clock.nowEpochMs()).atZone(ZoneId.systemDefault()).toLocalDate()
 
         /** Creates a pattern folder once per run and logs each level that did not exist yet (FR-024). */
         private suspend fun ensureFolder(open: SmbSession, folder: String): Step.Fail? {

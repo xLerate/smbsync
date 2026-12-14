@@ -79,14 +79,14 @@ fun SummaryScreen(
                         .padding(16.dp),
                 )
 
-                is SummaryUiState.Loaded -> Summary(state.operation, onNavigate)
+                is SummaryUiState.Loaded -> Summary(state.operation, state.filteredOut, onNavigate)
             }
         }
     }
 }
 
 @Composable
-private fun Summary(operation: CopyOperation, onNavigate: (String) -> Unit) {
+private fun Summary(operation: CopyOperation, filteredOut: Int?, onNavigate: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -109,6 +109,7 @@ private fun Summary(operation: CopyOperation, onNavigate: (String) -> Unit) {
                 Figure(R.string.summary_copied, operation.copiedFiles.toString(), "summary_copied")
                 Figure(R.string.summary_skipped, operation.skippedFiles.toString(), "summary_skipped")
                 Figure(R.string.summary_failed, operation.failedFiles.toString(), "summary_failed")
+                filteredOut?.let { Figure(R.string.summary_filtered, it.toString(), "summary_filtered") }
                 Figure(
                     R.string.summary_transferred,
                     CopyNotifications.formatSize(operation.bytesTransferred),

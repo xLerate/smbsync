@@ -243,13 +243,18 @@ class SmbConfigViewModel(
         }
         state.update { it.copy(showUntestedWarning = false) }
         viewModelScope.launch {
-            settingsRepository.saveSmbConnection(connectionToSave(current.toConnection()))
+            val edited = current.toConnection()
+            val previous = saved
+            val folderReset = previous == null ||
+                !previous.host.equals(edited.host, ignoreCase = true) ||
+                !previous.share.equals(edited.share, ignoreCase = true)
+            settingsRepository.saveSmbConnection(connectionToSave(edited))
             if (!current.showsStoredPasswordPlaceholder) {
                 val password = current.password.toCharArray()
                 credentialRepository.savePassword(password)
                 password.fill('\u0000')
             }
-            effectChannel.send(SmbConfigEffect.Saved)
+            effectChannel.send(SmbConfigEffect.Saved(folderReset))
         }
     }
 

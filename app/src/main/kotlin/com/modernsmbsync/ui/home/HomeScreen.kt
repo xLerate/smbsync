@@ -350,7 +350,7 @@ private fun DestinationCard(state: HomeUiState, onNavigate: (String) -> Unit) {
             connection != null &&
                 !state.hasPassword
         },
-        onClick = { onNavigate(if (connection == null) Routes.SMB_CONFIG else Routes.REMOTE_FOLDER) },
+        onClick = { onNavigate(Routes.DESTINATION) },
     )
 }
 

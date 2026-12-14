@@ -53,6 +53,7 @@ class RemoteBrowseSambaTest {
             gateway,
             Dispatchers.IO,
         )
+        vm.open()
 
         vm.onEvent(RemoteFolderEvent.NavigateTo(root))
         assertEquals(Listing.Folders(listOf(RemoteFolder("$root/a", "a"))), vm.listingAt(root))

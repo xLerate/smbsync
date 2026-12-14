@@ -8,5 +8,8 @@ sealed interface SummaryUiState {
     /** The operation was pruned or never existed. */
     data object NotFound : SummaryUiState
 
-    data class Loaded(val operation: CopyOperation) : SummaryUiState
+    data class Loaded(val operation: CopyOperation) : SummaryUiState {
+        /** Files the filter left out; null when none, so the row is hidden. */
+        val filteredOut: Int? get() = operation.filteredFiles.takeIf { it > 0 }
+    }
 }

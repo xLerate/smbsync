@@ -1,30 +1,26 @@
-package com.modernsmbsync.ui.remotefolder
+package com.modernsmbsync.ui.destination
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,67 +30,30 @@ import com.modernsmbsync.domain.pattern.PatternError
 import com.modernsmbsync.domain.pattern.PatternResult
 import com.modernsmbsync.domain.pattern.PatternVariable
 
-/** Collapsible "Sort into subfolders" section below the folder browser (contracts/ui-contracts.md). */
+/** Folder pattern field with chips, preview and flatten note; committed on focus loss or Done (FR-031). */
 @Composable
-internal fun PatternSection(pattern: PatternUiState, onEvent: (RemoteFolderEvent) -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        val expandedState = stringResource(
-            if (pattern.expanded) R.string.pattern_state_expanded else R.string.pattern_state_collapsed,
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag("pattern_toggle")
-                .clickable { onEvent(RemoteFolderEvent.TogglePattern) }
-                .semantics { stateDescription = expandedState }
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.pattern_section_title),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(if (pattern.expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
-        }
-        if (pattern.expanded) PatternEditor(pattern, onEvent)
-    }
-    if (pattern.showChangeDialog) {
-        AlertDialog(
-            onDismissRequest = { onEvent(RemoteFolderEvent.DismissPatternChange) },
-            title = { Text(stringResource(R.string.pattern_change_title)) },
-            text = { Text(stringResource(R.string.pattern_change_message)) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(RemoteFolderEvent.ConfirmPatternChange) }) {
-                    Text(stringResource(R.string.pattern_change_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onEvent(RemoteFolderEvent.DismissPatternChange) }) {
-                    Text(stringResource(R.string.btn_cancel))
-                }
-            },
-        )
-    }
-}
-
-@Composable
-private fun PatternEditor(pattern: PatternUiState, onEvent: (RemoteFolderEvent) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+internal fun PatternSection(pattern: PatternUiState, onEvent: (DestinationEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val error = pattern.error
+        var focused by remember { mutableStateOf(false) }
         OutlinedTextField(
             value = TextFieldValue(pattern.text, TextRange(pattern.selectionStart, pattern.selectionEnd)),
             onValueChange = {
-                onEvent(RemoteFolderEvent.PatternChanged(it.text, it.selection.start, it.selection.end))
+                onEvent(DestinationEvent.PatternChanged(it.text, it.selection.start, it.selection.end))
             },
             label = { Text(stringResource(R.string.pattern_field_label)) },
             placeholder = { Text(stringResource(R.string.pattern_field_placeholder)) },
             supportingText = { if (error == null) Text(stringResource(R.string.pattern_helper)) },
             isError = error != null,
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onEvent(DestinationEvent.PatternCommitted) }),
             modifier = Modifier
                 .fillMaxWidth()
+                .onFocusChanged {
+                    if (focused && !it.isFocused) onEvent(DestinationEvent.PatternCommitted)
+                    focused = it.isFocused
+                }
                 .testTag("pattern_field"),
         )
         // Outside the field so screen readers and tests see it as its own node.
@@ -106,10 +65,10 @@ private fun PatternEditor(pattern: PatternUiState, onEvent: (RemoteFolderEvent) 
                 modifier = Modifier.testTag("pattern_error"),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PatternVariable.entries.forEach { variable ->
                 AssistChip(
-                    onClick = { onEvent(RemoteFolderEvent.InsertVariable(variable)) },
+                    onClick = { onEvent(DestinationEvent.InsertVariable(variable)) },
                     label = { Text(variable.placeholder) },
                     modifier = Modifier.testTag("pattern_chip_${variable.token}"),
                 )

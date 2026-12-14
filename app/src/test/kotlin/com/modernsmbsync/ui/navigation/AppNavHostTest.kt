@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.app.ActivityOptionsCompat
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
@@ -155,24 +156,27 @@ class AppNavHostTest {
     }
 
     @Test
-    fun destinationWithoutAServerOpensTheServerForm() {
+    fun destinationWithoutAServerOpensTheDestinationScreenAndItsShareLinkTheServerForm() {
         launch(FakeSettingsRepository())
 
         compose.onNodeWithText("Choose server and folder").performClick()
         compose.waitForIdle()
+        assertEquals(Routes.DESTINATION, currentRoute())
 
+        compose.onNodeWithTag("dest_share").performClick()
+        compose.waitForIdle()
         assertEquals(Routes.SMB_CONFIG, currentRoute())
     }
 
     @Test
-    fun destinationOpensTheRemoteFolderAndReturns() = assertOpensAndReturns("2 Destination", Routes.REMOTE_FOLDER)
+    fun destinationOpensTheDestinationScreenAndReturns() = assertOpensAndReturns("2 Destination", Routes.DESTINATION)
 
     @Test
-    fun changeServerThenSaveReturnsToTheRemoteFolder() {
+    fun savingTheSameShareReturnsToTheDestinationScreen() {
         launch()
         compose.onNodeWithText("2 Destination").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("remote_change_server").performClick()
+        compose.onNodeWithTag("dest_share").performClick()
         compose.waitForIdle()
         assertEquals(Routes.SMB_CONFIG, currentRoute())
 
@@ -180,16 +184,36 @@ class AppNavHostTest {
         compose.onNodeWithText("Save anyway").performClick()
         compose.waitForIdle()
 
-        assertEquals(Routes.REMOTE_FOLDER, currentRoute())
+        assertEquals(Routes.DESTINATION, currentRoute())
+        compose.onNodeWithTag("folder_chooser").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         assertEquals(Routes.HOME, currentRoute())
     }
 
     @Test
-    fun selectingAFolderReturnsHomeWithThePath() {
+    fun anotherShareReturnsToTheDestinationScreenWithTheFolderChooserOpen() {
         launch()
         compose.onNodeWithText("2 Destination").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dest_share").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("smb_share").performTextReplacement("other")
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save anyway").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Routes.DESTINATION, currentRoute())
+        compose.onNodeWithTag("folder_chooser").assertExists()
+    }
+
+    @Test
+    fun selectingAFolderInTheChooserShowsItOnTheDestinationScreenAndHome() {
+        launch()
+        compose.onNodeWithText("2 Destination").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dest_folder").performClick()
         waitForText("2024")
 
         compose.onNodeWithText("2024").performClick()
@@ -198,6 +222,11 @@ class AppNavHostTest {
         compose.onNodeWithText("Select this folder").performClick()
         compose.waitForIdle()
 
+        assertEquals(Routes.DESTINATION, currentRoute())
+        compose.onNodeWithTag("folder_chooser").assertDoesNotExist()
+        waitForText("/2024")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
         assertEquals(Routes.HOME, currentRoute())
         waitForText("\\\\nas\\share\\2024 · user")
     }

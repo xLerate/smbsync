@@ -117,13 +117,13 @@ class HomeScreenTest {
     }
 
     @Test
-    fun unconfiguredDestinationOpensTheServerForm() {
+    fun unconfiguredDestinationOpensTheDestinationScreen() {
         show(HomeUiState())
 
         compose.onNodeWithText("Choose server and folder").assertExists()
         compose.onNodeWithTag("step_destination").performClick()
 
-        assertEquals(listOf(Routes.SMB_CONFIG), routes)
+        assertEquals(listOf(Routes.DESTINATION), routes)
         compose.onNodeWithTag(
             "step_state_destination",
             useUnmergedTree = true,
@@ -132,14 +132,14 @@ class HomeScreenTest {
     }
 
     @Test
-    fun configuredDestinationShowsThePathAndUserAndOpensTheBrowser() {
+    fun configuredDestinationShowsThePathAndUserAndOpensTheDestinationScreen() {
         show(ready.copy(smbConnection = SmbConnection("nas", "photos", "", "ronald", "a/b")))
 
         compose.onNodeWithTag("home_destination_path", useUnmergedTree = true)
             .assertTextEquals("\\\\nas\\photos\\a\\b · ronald")
         compose.onNodeWithTag("step_destination").performClick()
 
-        assertEquals(listOf(Routes.REMOTE_FOLDER), routes)
+        assertEquals(listOf(Routes.DESTINATION), routes)
     }
 
     @Test
@@ -180,7 +180,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Copy Now").assertIsNotEnabled()
         compose.onNodeWithTag("step_destination").performClick()
 
-        assertEquals(listOf(Routes.REMOTE_FOLDER), routes)
+        assertEquals(listOf(Routes.DESTINATION), routes)
     }
 
     @Test

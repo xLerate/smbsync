@@ -13,124 +13,80 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.modernsmbsync.R
 import com.modernsmbsync.data.smb.messageRes
 import com.modernsmbsync.domain.model.RemoteFolder
 import com.modernsmbsync.ui.remotefolder.RemoteFolderUiState.Listing
 
+/** The share's folder list with breadcrumb, "New folder" and "Select this folder" (folder chooser, FR-030). */
 @Composable
-fun RemoteFolderRoute(
-    viewModel: RemoteFolderViewModel,
-    onNavigateUp: () -> Unit,
-    onSelected: () -> Unit,
-    onChangeServer: () -> Unit,
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) {
-        viewModel.effects.collect { if (it == RemoteFolderEffect.Selected) onSelected() }
-    }
-    RemoteFolderScreen(
-        state = state,
-        onEvent = viewModel::onEvent,
-        onNavigateUp = onNavigateUp,
-        onChangeServer = onChangeServer,
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun RemoteFolderScreen(
-    state: RemoteFolderUiState,
-    onEvent: (RemoteFolderEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    onNavigateUp: () -> Unit = {},
-    onChangeServer: () -> Unit = {},
-) {
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.remote_folder_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.navigate_back))
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            Button(
-                onClick = { onEvent(RemoteFolderEvent.Select) },
-                enabled = state.canSelect,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
-                Text(stringResource(R.string.remote_folder_select))
-            }
-        },
-    ) { padding ->
-        Column(
+fun FolderBrowser(state: RemoteFolderUiState, onEvent: (RemoteFolderEvent) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Header(state)
+        Breadcrumb(state, onEvent)
+        HorizontalDivider()
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
         ) {
-            ShareHeader(state, onChangeServer)
-            Breadcrumb(state, onEvent)
-            HorizontalDivider()
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                ListingContent(state.listing, onEvent)
-            }
-            HorizontalDivider()
-            PatternSection(state.pattern, onEvent)
+            ListingContent(state.listing, onEvent)
+        }
+        HorizontalDivider()
+        TextButton(
+            onClick = { onEvent(RemoteFolderEvent.NewFolder) },
+            enabled = state.canCreateFolder,
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .testTag("folder_new"),
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Text(stringResource(R.string.remote_folder_new))
+        }
+        Button(
+            onClick = { onEvent(RemoteFolderEvent.Select) },
+            enabled = state.canSelect,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            Text(stringResource(R.string.remote_folder_select))
         }
     }
+    state.newFolder?.let { NewFolderDialog(it, onEvent) }
 }
 
-/** Shows which share is browsed; Change reopens the server form (FR-015). */
 @Composable
-private fun ShareHeader(state: RemoteFolderUiState, onChangeServer: () -> Unit) {
-    Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Header(state: RemoteFolderUiState) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        if (state.sharePath.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.remote_folder_header, state.sharePath),
                 style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onChangeServer, modifier = Modifier.testTag("remote_change_server")) {
-                Text(stringResource(R.string.remote_folder_change))
-            }
         }
         if (state.needsSelection) {
             Text(
@@ -197,6 +153,49 @@ private fun FolderRow(folder: RemoteFolder, onEvent: (RemoteFolderEvent) -> Unit
         headlineContent = { Text(folder.name) },
         leadingContent = { Icon(Icons.Filled.Folder, contentDescription = null) },
         modifier = Modifier.clickable { onEvent(RemoteFolderEvent.Open(folder)) },
+    )
+}
+
+@Composable
+private fun NewFolderDialog(dialog: NewFolderUi, onEvent: (RemoteFolderEvent) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onEvent(RemoteFolderEvent.DismissNewFolder) },
+        title = { Text(stringResource(R.string.remote_folder_new_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = dialog.name,
+                    onValueChange = { onEvent(RemoteFolderEvent.NewFolderNameChanged(it)) },
+                    label = { Text(stringResource(R.string.remote_folder_new_name)) },
+                    isError = dialog.invalidName || dialog.error != null,
+                    singleLine = true,
+                    modifier = Modifier.testTag("folder_new_name"),
+                )
+                val error = when {
+                    dialog.invalidName -> stringResource(R.string.remote_folder_new_invalid)
+                    dialog.error != null -> stringResource(dialog.error.messageRes())
+                    else -> null
+                }
+                if (error != null) {
+                    Text(
+                        error,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("folder_new_error"),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onEvent(RemoteFolderEvent.CreateFolder) }, enabled = dialog.canCreate) {
+                Text(stringResource(R.string.remote_folder_new_create))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onEvent(RemoteFolderEvent.DismissNewFolder) }) {
+                Text(stringResource(R.string.btn_cancel))
+            }
+        },
     )
 }
 
