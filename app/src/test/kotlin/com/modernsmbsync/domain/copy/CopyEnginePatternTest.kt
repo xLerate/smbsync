@@ -68,6 +68,7 @@ class CopyEnginePatternTest {
 
         assertEquals(CopyPhase.READING_DATES, h.phases()[1])
         val reading = h.progress.map { it.second }.filter { it.phase == CopyPhase.READING_DATES }
+        assertTrue(reading.none { it.datesForFilterOnly })
         assertTrue(reading.all { it.totalFiles == 3 })
         assertEquals(0, reading.first().processedFiles)
         assertEquals(

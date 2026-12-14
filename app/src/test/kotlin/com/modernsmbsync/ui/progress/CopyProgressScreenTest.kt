@@ -89,6 +89,20 @@ class CopyProgressScreenTest {
     }
 
     @Test
+    fun datesReadOnlyForTheTimeFilterAreCalledChecking() {
+        show(
+            copying.copy(
+                phase = CopyPhase.READING_DATES,
+                processedFiles = 5,
+                totalFiles = 9,
+                datesForFilterOnly = true,
+            ),
+        )
+
+        compose.onNodeWithText("Checking file dates… (5 / 9)").assertExists()
+    }
+
+    @Test
     fun aRunningCopyOffersPauseAndStop() {
         show(copying)
 

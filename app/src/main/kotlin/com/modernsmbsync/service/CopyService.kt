@@ -127,7 +127,7 @@ class CopyService : Service() {
         } finally {
             withContext(NonCancellable + container.dispatchers.main) {
                 container.copyStateHolder.finish(result)
-                ServiceCompat.stopForeground(this@CopyService, ServiceCompat.STOP_FOREGROUND_DETACH)
+                ServiceCompat.stopForeground(this@CopyService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 result?.let(notifications::showCompletion)
                 stopSelf()
             }

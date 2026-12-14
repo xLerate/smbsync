@@ -149,6 +149,7 @@
     <string name="progress_phase_preparing">Preparing…</string>
     <string name="progress_phase_scanning">Checking remote folder…</string>
     <string name="progress_phase_reading_dates">Reading photo dates… (%1$d / %2$d)</string>
+    <string name="progress_phase_checking_dates">Checking file dates… (%1$d / %2$d)</string>
     <string name="progress_phase_copying">Copying files</string>
     <string name="progress_phase_waiting">Waiting for network…</string>
     <string name="progress_phase_paused">Paused</string>

@@ -337,8 +337,10 @@ Tests come first (constitution II): write each test task, see it fail, then impl
 
 - [X] T101 [P] Update README.md: Destination screen, filter, pause/stop, log view defaults
 - [X] T102 Run `./gradlew spotlessApply` then `spotlessCheck lintDebug testDebugUnitTest sambaTest`; fix findings
-- [ ] T103 Run `connectedDebugAndroidTest -PsmbTestPort=1445` on emulator (see quickstart; stop Gradle daemons, `-memory 2048`) including AppDatabaseMigrationTest; record results
-- [ ] T104 Walk quickstart F1–F6, S1, C1–C4, L1, H1; note manual-only ones (notification on physical device)
+- [X] T103 Run `connectedDebugAndroidTest -PsmbTestPort=1445` on emulator (see quickstart; stop Gradle daemons, `-memory 2048`) including AppDatabaseMigrationTest; record results
+  - Result 2026-12-14: 24/24 on Pixel_9_Pro AVD (API 36), twice. Fixed on the way: completion notification gets its own ID (system re-post of the detached FGS notification overwrote it); migration test builds v1 from 1.json (room-testing needs kotlinx-serialization 1.8.1, app ships 1.7.3); DataStore test teardown waits for scope completion.
+- [X] T104 Walk quickstart F1–F6, S1, C1–C4, L1, H1; note manual-only ones (notification on physical device)
+  - Automated: F1/F6 DestinationScreen/ViewModel tests, F2 SettingsRepositoryTest, F3–F5 CopyEngineFilterTest (+ "Checking file dates…" text), S1 AppNavHostTest, C1–C3 CopyEnginePauseStopTest + CopyProgress/Notifications tests, C4 WakeLockHolderTest, L1 log tests, H1 HomeScreenTest. Manual-only on the physical phone: notification Pause/Resume (C1/C2), long pause (C4), discovery.
 
 ## Dependencies (amendment)
 

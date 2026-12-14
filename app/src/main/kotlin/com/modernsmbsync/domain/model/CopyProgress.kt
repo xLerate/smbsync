@@ -11,6 +11,8 @@ data class CopyProgress(
     val bytesPerSecond: Long,
     val etaSeconds: Long?,
     val retryAttempt: Int,
+    /** READING_DATES only for the time filter (no date variables in the pattern): "Checking file dates…". */
+    val datesForFilterOnly: Boolean = false,
 ) {
     val percent: Int get() = if (totalFiles == 0) 100 else processedFiles * 100 / totalFiles
 }

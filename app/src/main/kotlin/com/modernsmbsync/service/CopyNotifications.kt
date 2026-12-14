@@ -57,7 +57,11 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
         null, CopyPhase.PREPARING -> context.getString(R.string.notification_preparing)
 
         CopyPhase.READING_DATES -> context.getString(
-            R.string.notification_reading_dates,
+            if (progress.datesForFilterOnly) {
+                R.string.progress_phase_checking_dates
+            } else {
+                R.string.notification_reading_dates
+            },
             progress.processedFiles,
             progress.totalFiles,
         )
@@ -193,7 +197,10 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
         .setContentIntent(openRoute(Routes.summary(operation.id)))
         .build()
 
-    /** Replaces the progress notification; later progress updates are ignored. */
+    /**
+     * Replaces the progress notification; later progress updates are ignored. Uses its own ID because
+     * the system re-posts a detached foreground notification asynchronously and would overwrite it.
+     */
     fun showCompletion(operation: CopyOperation) {
         synchronized(this) {
             completed = true
@@ -201,10 +208,11 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
             flushScheduled = false
             handler.removeCallbacks(flush)
         }
-        post(buildCompletion(operation))
+        manager.cancel(NOTIFICATION_ID)
+        post(buildCompletion(operation), COMPLETION_ID)
     }
 
-    private fun post(notification: Notification) {
+    private fun post(notification: Notification, id: Int = NOTIFICATION_ID) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -212,7 +220,7 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
             return
         }
         if (!manager.areNotificationsEnabled()) return
-        manager.notify(NOTIFICATION_ID, notification)
+        manager.notify(id, notification)
     }
 
     @DrawableRes
@@ -240,6 +248,7 @@ class CopyNotifications(context: Context, private val maxAttempts: Int = RetryPo
         const val CHANNEL_PROGRESS = "copy_progress"
         const val CHANNEL_RESULT = "copy_result"
         const val NOTIFICATION_ID = 1001
+        const val COMPLETION_ID = 1002
 
         /** MainActivity navigates to this route when opened from a notification (T099). */
         const val EXTRA_ROUTE = "com.modernsmbsync.extra.ROUTE"

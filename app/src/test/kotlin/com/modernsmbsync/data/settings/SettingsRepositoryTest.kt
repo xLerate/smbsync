@@ -14,8 +14,10 @@ import com.modernsmbsync.domain.model.SmbConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,7 +37,7 @@ class SettingsRepositoryTest : SettingsRepositoryContract() {
 
     // DataStore allows one active instance per file, so the previous one is cancelled before re-creating.
     override fun newRepository(): SettingsRepository {
-        scope?.cancel()
+        closeStore()
         val newScope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scope = it }
         return DataStoreSettingsRepository(
             PreferenceDataStoreFactory.create(migrations = DataStoreSettingsRepository.migrations, scope = newScope) {
@@ -44,9 +46,14 @@ class SettingsRepositoryTest : SettingsRepositoryContract() {
         )
     }
 
+    /** Cancelling is asynchronous; DataStore releases the file only once the scope has completed. */
+    private fun closeStore() {
+        scope?.let { runBlocking { it.coroutineContext.job.cancelAndJoin() } }
+    }
+
     /** The same file without migrations, to write or read raw keys. */
     private fun rawStore(): DataStore<Preferences> {
-        scope?.cancel()
+        closeStore()
         val newScope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scope = it }
         return PreferenceDataStoreFactory.create(scope = newScope) { file }
     }
@@ -133,6 +140,6 @@ class SettingsRepositoryTest : SettingsRepositoryContract() {
 
     @After
     fun tearDown() {
-        scope?.cancel()
+        closeStore()
     }
 }

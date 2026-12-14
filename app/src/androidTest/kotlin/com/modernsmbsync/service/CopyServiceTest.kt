@@ -112,7 +112,8 @@ class CopyServiceTest {
         assertEquals(OperationStatus.COMPLETED, container.copyStateHolder.lastResult.value?.status)
         assertFalse(container.copyStateHolder.isRunning.value)
         assertFalse(service.wakeLock.isHeld)
-        assertTrue(completionText().startsWith("Copy complete: copied 2, skipped 0"))
+        val text = completionText()
+        assertTrue(text, text.startsWith("Copy complete: copied 2, skipped 0"))
     }
 
     @Test
@@ -168,8 +169,8 @@ class CopyServiceTest {
         .any { it.service.className == CopyService::class.java.name && it.foreground }
 
     private fun completionText(): String {
-        awaitUntil { manager.activeNotifications.any { it.id == CopyNotifications.NOTIFICATION_ID } }
-        val n = manager.activeNotifications.single { it.id == CopyNotifications.NOTIFICATION_ID }.notification
+        awaitUntil { manager.activeNotifications.any { it.id == CopyNotifications.COMPLETION_ID } }
+        val n = manager.activeNotifications.single { it.id == CopyNotifications.COMPLETION_ID }.notification
         return n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
     }
 

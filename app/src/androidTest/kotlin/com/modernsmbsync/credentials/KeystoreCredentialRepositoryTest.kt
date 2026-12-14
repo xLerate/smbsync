@@ -10,7 +10,9 @@ import com.modernsmbsync.data.credentials.KeystoreCredentialRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -34,7 +36,8 @@ class KeystoreCredentialRepositoryTest : CredentialRepositoryContract() {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        // DataStore releases the file only once its scope has completed; the next test reuses it.
+        runBlocking { scope.coroutineContext.job.cancelAndJoin() }
         file.delete()
     }
 

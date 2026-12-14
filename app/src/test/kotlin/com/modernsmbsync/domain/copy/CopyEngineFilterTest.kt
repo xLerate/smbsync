@@ -84,6 +84,11 @@ class CopyEngineFilterTest {
             listOf(CopyPhase.PREPARING, CopyPhase.READING_DATES, CopyPhase.SCANNING_REMOTE, CopyPhase.COPYING),
             phases.take(4),
         )
+        assertTrue(
+            h.progress.map {
+                it.second
+            }.filter { it.phase == CopyPhase.READING_DATES }.all { it.datesForFilterOnly },
+        )
         assertEquals(listOf("a/IMG_1.jpg", "clip.mp4", "notes.txt", "scan.pdf"), h.dates.requested)
     }
 

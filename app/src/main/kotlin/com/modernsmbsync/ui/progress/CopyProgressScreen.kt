@@ -143,7 +143,15 @@ private fun ProgressDetails(progress: CopyProgress, percent: Int, paused: Boolea
     val title = if (paused) {
         stringResource(R.string.progress_phase_paused)
     } else if (progress.phase == CopyPhase.READING_DATES) {
-        stringResource(R.string.progress_phase_reading_dates, progress.processedFiles, progress.totalFiles)
+        stringResource(
+            if (progress.datesForFilterOnly) {
+                R.string.progress_phase_checking_dates
+            } else {
+                R.string.progress_phase_reading_dates
+            },
+            progress.processedFiles,
+            progress.totalFiles,
+        )
     } else {
         stringResource(progress.phase.labelRes())
     }

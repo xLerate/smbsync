@@ -161,6 +161,15 @@ class CopyNotificationsTest {
         assertEquals("Copying 4/120 · Photos/2024/a.jpg · 42%", posted().text())
     }
 
+    @Test
+    fun completionReplacesProgressUnderItsOwnId() {
+        notifications.showProgress(progress())
+        notifications.showCompletion(operation(OperationStatus.COMPLETED, copied = 1))
+
+        val shown = shadowOf(manager).activeNotifications.map { it.id }
+        assertEquals(listOf(CopyNotifications.COMPLETION_ID), shown)
+    }
+
     private fun completion(operation: CopyOperation): Notification {
         notifications.showCompletion(operation)
         return posted()

@@ -190,6 +190,7 @@ class CopyEngine(
                 target = join(target, TargetPathResolver.targetFor(pattern, FileDate.Unknown).folder)
             }
             val bounds = filter.bounds(today())
+            datesForFilterOnly = !pattern.hasVariables
             val dated = if (bounds != null || pattern.hasVariables) readDates(typed) else null
             val kept = if (dated == null) {
                 typed.map { it to FileDate.Unknown }
@@ -590,6 +591,8 @@ class CopyEngine(
         }
 
         /** Emits on every phase change, otherwise at most every [PROGRESS_INTERVAL_MS]. */
+        private var datesForFilterOnly = false
+
         private fun emit(newPhase: CopyPhase) {
             val now = clock.nowEpochMs()
             val changed = newPhase != phase
@@ -621,6 +624,7 @@ class CopyEngine(
                     bytesPerSecond = bytesPerSecond,
                     etaSeconds = eta,
                     retryAttempt = retryAttempt,
+                    datesForFilterOnly = newPhase == CopyPhase.READING_DATES && datesForFilterOnly,
                 ),
             )
         }
