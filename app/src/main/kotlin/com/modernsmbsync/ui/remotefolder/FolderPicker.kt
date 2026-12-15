@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.modernsmbsync.R
@@ -150,11 +152,23 @@ private fun Breadcrumb(state: RemoteFolderUiState, onEvent: (RemoteFolderEvent) 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             state.breadcrumb.forEachIndexed { index, crumb ->
-                if (index > 0) Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val isCurrent = index == state.breadcrumb.lastIndex
+                if (index > 0) {
+                    Text(
+                        "›",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
                 val label = if (index == 0 && state.sharePath.isNotEmpty()) state.sharePath else crumb.label
-                TextButton(onClick = { onEvent(RemoteFolderEvent.NavigateTo(crumb.path)) }, enabled = !isCurrent) {
-                    Text(label)
+                if (index == state.breadcrumb.lastIndex) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                } else {
+                    TextButton(onClick = { onEvent(RemoteFolderEvent.NavigateTo(crumb.path)) }) { Text(label) }
                 }
             }
         }

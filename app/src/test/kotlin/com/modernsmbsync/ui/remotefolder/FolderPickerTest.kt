@@ -3,11 +3,17 @@ package com.modernsmbsync.ui.remotefolder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -67,6 +73,15 @@ class FolderPickerTest {
         assertEquals(1, backs)
         compose.onNodeWithText("a").assertExists()
         compose.onNodeWithText("b").assertExists()
+    }
+
+    @Test
+    fun theCurrentFolderIsPlainEnabledTextAndSeparatorsAreSilent() {
+        show(inB)
+
+        compose.onNodeWithText("b").assertIsEnabled().assert(hasNoClickAction())
+        compose.onNodeWithText("a").assertHasClickAction()
+        compose.onAllNodesWithText("›").assertCountEquals(0)
     }
 
     @Test

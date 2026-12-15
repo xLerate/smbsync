@@ -33,14 +33,14 @@ are built from `vX.Y.Z` tags, see [`RELEASING.md`](RELEASING.md).
   manually" where typing is possible; the folder picker adds "+ New folder" and "Use this
   folder"). The share, pattern and filter screens save only with their Save button; leaving with
   unsaved changes asks "Discard changes?", and saving shows "Saved". Saving a different server or
-  share resets the root folder and opens the folder picker; Copy Now stays disabled until a folder
+  share resets the root folder and opens the folder picker; Copy now stays disabled until a folder
   is picked. Changing only the user name or password keeps it.
 - Optional folder pattern to sort files by date (see [Folder pattern](#folder-pattern)).
 - File filter by type (Images, Videos and/or extensions such as `pdf, txt`) and time range (All
   time, last 7 / 30 days, this year, custom). New setups default to Images and Videos, all time;
   existing setups keep copying everything. Filtered files are counted in the summary
   ("Filtered out N") and the log.
-- Copy Now: recursive copy that keeps the folder structure and the files' last-modified time.
+- Copy now: recursive copy that keeps the folder structure and the files' last-modified time.
   Existing files are skipped, and names Windows cannot store are sanitized (`a:b.txt` → `a_b.txt`).
 - Survives a locked screen and network loss: waits for the network, retries with backoff, and
   reconnects. If the process is killed, the run is marked as interrupted and the next run cleans
@@ -174,7 +174,7 @@ The password is never logged.
 ## Known limits
 
 - No automatic resume: an interrupted run (process killed, or Android 15+'s 6-hour data-sync
-  limit reached) is marked as interrupted, and you start it again with Copy Now. Already-copied
+  limit reached) is marked as interrupted, and you start it again with Copy now. Already-copied
   files are skipped.
 - One-way copy only: nothing is deleted on the server, and files that changed after they were
   copied are not updated.

@@ -35,6 +35,7 @@ import com.modernsmbsync.R
 import com.modernsmbsync.domain.model.CopyOperation
 import com.modernsmbsync.domain.model.OperationStatus
 import com.modernsmbsync.service.CopyNotifications
+import com.modernsmbsync.ui.components.readableWidth
 import com.modernsmbsync.ui.navigation.Routes
 
 @Composable
@@ -67,7 +68,8 @@ fun SummaryScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .readableWidth(),
         ) {
             when (state) {
                 SummaryUiState.Loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))

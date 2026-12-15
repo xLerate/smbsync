@@ -39,6 +39,7 @@ import com.modernsmbsync.BuildConfig
 import com.modernsmbsync.R
 import com.modernsmbsync.ui.components.AppSnackbarHost
 import com.modernsmbsync.ui.components.BackTopBar
+import com.modernsmbsync.ui.components.readableWidth
 import com.modernsmbsync.ui.components.rememberSnackbarHost
 import kotlinx.coroutines.launch
 
@@ -78,6 +79,7 @@ fun AboutScreen(versionName: String, openUrl: (String) -> Boolean, onBack: () ->
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .padding(vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

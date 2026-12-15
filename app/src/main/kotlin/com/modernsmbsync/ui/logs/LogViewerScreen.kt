@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.modernsmbsync.R
 import com.modernsmbsync.domain.model.LogSeverity
+import com.modernsmbsync.ui.components.readableWidth
 
 @Composable
 fun LogViewerRoute(viewModel: LogViewerViewModel, onNavigateUp: () -> Unit) {
@@ -96,7 +97,8 @@ fun LogViewerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .readableWidth(),
         ) {
             Row(
                 modifier = Modifier

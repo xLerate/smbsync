@@ -21,6 +21,7 @@ import com.modernsmbsync.ui.components.AppSnackbarHost
 import com.modernsmbsync.ui.components.BackTopBar
 import com.modernsmbsync.ui.components.EditorScreen
 import com.modernsmbsync.ui.components.HubRow
+import com.modernsmbsync.ui.components.readableWidth
 import com.modernsmbsync.ui.components.rememberSnackbarHost
 import kotlinx.coroutines.launch
 
@@ -72,7 +73,8 @@ fun DestinationScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .readableWidth(),
         ) {
             val share = state.share
             val disabled = if (state.sectionsEnabled) null else stringResource(R.string.dest_choose_share_first)

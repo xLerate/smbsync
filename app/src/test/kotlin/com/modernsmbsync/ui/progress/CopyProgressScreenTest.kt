@@ -1,5 +1,9 @@
 package com.modernsmbsync.ui.progress
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -124,6 +128,17 @@ class CopyProgressScreenTest {
         compose.onNodeWithTag("progress_resume").performClick()
 
         assertEquals(listOf<CopyProgressEvent>(CopyProgressEvent.Resume), events)
+    }
+
+    @Test
+    fun pausingDoesNotMoveTheButtons() {
+        var state by mutableStateOf(CopyProgressUiState(copying))
+        compose.setContent { CopyProgressScreen(state, onEvent = {}, onNavigateUp = {}) }
+        val running = compose.onNodeWithTag("progress_stop").getBoundsInRoot().top
+
+        state = CopyProgressUiState(copying.copy(phase = CopyPhase.PAUSED), command = RunCommand.PAUSE)
+
+        assertEquals(running, compose.onNodeWithTag("progress_stop").getBoundsInRoot().top)
     }
 
     @Test

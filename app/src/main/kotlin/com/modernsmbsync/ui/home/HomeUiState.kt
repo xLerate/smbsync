@@ -26,6 +26,12 @@ data class HomeUiState(
     /** The copy target; null while no server is saved or no folder is selected on it. */
     val destinationPath: String? get() = smbConnection?.takeIf { it.remoteFolderSelected }?.displayPath()
 
+    /** The copy target including the folder pattern, e.g. \\nas\share\Photos\{year}. */
+    val confirmTarget: String?
+        get() = destinationPath?.let { path ->
+            (listOf(path.trimEnd('\\')) + pathPattern.split('/').filter { it.isNotBlank() }).joinToString("\\")
+        }
+
     /** "/root/pattern" as entered (FR-010); null while no folder is selected. */
     val destinationFolder: String?
         get() = smbConnection?.takeIf { it.remoteFolderSelected }?.let { connection ->
