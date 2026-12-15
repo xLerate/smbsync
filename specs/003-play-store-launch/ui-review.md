@@ -65,27 +65,27 @@ All pairs pass. On Android 12+ the app uses dynamic (wallpaper) colors; Material
 ## Findings
 
 Severity: high = blocks a task, unreadable or unusable with TalkBack; medium = noticeable friction or polish gap; low = cosmetic.
-Decision: proposed by the reviewer, **set by the maintainer** (T056).
+Decision: set by the maintainer on 2026-12-15 (T056). Wireframes W-01 – W-03 approved.
 
 | ID | Screen | Check | Severity | Finding | Proposal | Decision | Fix |
 |---|---|---|---|---|---|---|---|
-| F-01 | Share, Pattern, Filter editors | R4 | medium | With the keyboard open, the pinned Save button is hidden behind the keyboard (15). The user has to close the keyboard before saving. | Save bar moves up with the keyboard (W-01) | | |
-| F-02 | Share editor | R2 | medium | After choosing a share from the share list, Save still asks "Connection was not tested" (07b), although listing the shares proved server, user and password. | A successful share listing counts as a tested connection; no dialog | | |
-| F-03 | Share editor | label | low | With empty fields the path preview shows a bare `\\\` (04). | Hide the preview until a server is entered | | |
-| F-04 | Remote folder picker | contrast | medium | The current folder in the breadcrumb is a disabled button: contrast 1.94 (ATF), the most important item is the faintest (09). | Show the current folder as normal bold text (W-02) | | |
-| F-05 | Remote folder picker | TalkBack | low | The "›" separators are read aloud ("›" twice, ATF info). | Hide separators from TalkBack | | |
-| F-06 | Home, editors | contrast | low | Disabled "Copy Now" / Save buttons: contrast 1.82 (ATF). | Accept: WCAG 1.4.3 exempts inactive controls; Home lists the reasons below "Copy" | | |
-| F-07 | Share and Pattern editor | contrast | low | ATF warns 4.24 for text fields; it sampled the outline border (#757780). The entered text is onSurface on surface (about 16:1). | Accept: false positive | | |
-| F-08 | Launcher | label | medium | The Pixel launcher truncates the name to "Simple SMB …". | Option A: launcher label "SMB Sync" (store title and in-app name stay "Simple SMB Sync"). Option B: accept | | |
-| F-09 | All | brand | low | The UI uses wallpaper colors (Android 12+) or the Material baseline purple (below 12); the icon is blue #0D47A1. | Option A: static color scheme generated from #0D47A1 for Android < 12, keep dynamic colors on 12+. Option B: always use the blue scheme. Option C: accept | | |
-| F-10 | All (tablet landscape) | layout | medium | On a 1280 dp wide screen, fields, cards and buttons stretch over the full width (50–53). | Limit content to 600 dp, centered (W-03) | | |
-| F-11 | Progress | layout | low | Pause/Stop jump up when paused because the speed/ETA row disappears (17 → 17b). | Keep the row while paused, showing "Paused" instead of the speed | | |
-| F-12 | Summary, confirm dialog | layout | low | Long UNC paths wrap after a backslash: "…/IconTest → \" / "\10.0.2.2\public" (45). | Accept (later): wrapping inside paths is hard to avoid | | |
-| F-13 | Logs | 200 % font | low | At 360 dp / 200 %, the "Critical" chip is cut off (46); the row scrolls sideways. | Accept: the cut-off chip shows that the row scrolls | | |
-| F-14 | Confirm copy dialog | label | low | "Copy to \\\\10.0.2.2\\public?" omits the root folder and pattern; the files go to `\\10.0.2.2\public\Photos\2026` (16). | Show the full destination: "Copy to \\\\10.0.2.2\\public\\Photos\\{year}?" | | |
-| F-15 | Home | wording | low | "Copy Now" is title case; all other buttons use sentence case ("Start copy", "Test connection", "View logs"). | "Copy now" | | |
-| F-16 | Home | TalkBack | low | The copy section reads "Blocked", "Copy", then each reason as separate stops. | Accept (later): merge into "Copy, blocked: …" | | |
-| F-17 | Local folder (system picker) | minSdk | high | On Android 7 (API 24) the system folder picker opens on "Recent" only; internal storage appears only after ⋮ → "Show internal storage" (74, 75). Most users cannot find their photo folder. | Open the picker with internal storage shown (`android.content.extra.SHOW_ADVANCED`); no visible UI change in the app | | |
+| F-01 | Share, Pattern, Filter editors | R4 | medium | With the keyboard open, the pinned Save button is hidden behind the keyboard (15). The user has to close the keyboard before saving. | Save bar moves up with the keyboard (W-01) | Fix now | T057 |
+| F-02 | Share editor | R2 | medium | After choosing a share from the share list, Save still asks "Connection was not tested" (07b), although listing the shares proved server, user and password. | A successful share listing counts as a tested connection; no dialog | Fix now: run the connection test automatically after a share is picked from the list | T057 |
+| F-03 | Share editor | label | low | With empty fields the path preview shows a bare `\\\` (04). | Hide the preview until a server is entered | Fix now | T057 |
+| F-04 | Remote folder picker | contrast | medium | The current folder in the breadcrumb is a disabled button: contrast 1.94 (ATF), the most important item is the faintest (09). | Show the current folder as normal bold text (W-02) | Fix now | T057 |
+| F-05 | Remote folder picker | TalkBack | low | The "›" separators are read aloud ("›" twice, ATF info). | Hide separators from TalkBack | Fix now | T057 |
+| F-06 | Home, editors | contrast | low | Disabled "Copy Now" / Save buttons: contrast 1.82 (ATF). | Accept: WCAG 1.4.3 exempts inactive controls; Home lists the reasons below "Copy" | Accept | – |
+| F-07 | Share and Pattern editor | contrast | low | ATF warns 4.24 for text fields; it sampled the outline border (#757780). The entered text is onSurface on surface (about 16:1). | Accept: false positive | Accept | – |
+| F-08 | Launcher | label | medium | The Pixel launcher truncates the name to "Simple SMB …". | Option A: launcher label "SMB Sync" (store title and in-app name stay "Simple SMB Sync"). Option B: accept | Accept | – |
+| F-09 | All | brand | low | The UI uses wallpaper colors (Android 12+) or the Material baseline purple (below 12); the icon is blue #0D47A1. | Option A: static color scheme generated from #0D47A1 for Android < 12, keep dynamic colors on 12+. Option B: always use the blue scheme. Option C: accept | Fix now: blue scheme from #0D47A1 below Android 12, dynamic colors on 12+ | T057 |
+| F-10 | All (tablet landscape) | layout | medium | On a 1280 dp wide screen, fields, cards and buttons stretch over the full width (50–53). | Limit content to 600 dp, centered (W-03) | Fix now | T057 |
+| F-11 | Progress | layout | low | Pause/Stop jump up when paused because the speed/ETA row disappears (17 → 17b). | Keep the row while paused, showing "Paused" instead of the speed | Fix now | T057 |
+| F-12 | Summary, confirm dialog | layout | low | Long UNC paths wrap after a backslash: "…/IconTest → \" / "\10.0.2.2\public" (45). | Accept (later): wrapping inside paths is hard to avoid | Later (backlog) | – |
+| F-13 | Logs | 200 % font | low | At 360 dp / 200 %, the "Critical" chip is cut off (46); the row scrolls sideways. | Accept: the cut-off chip shows that the row scrolls | Accept | – |
+| F-14 | Confirm copy dialog | label | low | "Copy to \\\\10.0.2.2\\public?" omits the root folder and pattern; the files go to `\\10.0.2.2\public\Photos\2026` (16). | Show the full destination: "Copy to \\\\10.0.2.2\\public\\Photos\\{year}?" | Fix now | T057 |
+| F-15 | Home | wording | low | "Copy Now" is title case; all other buttons use sentence case ("Start copy", "Test connection", "View logs"). | "Copy now" | Fix now | T057 |
+| F-16 | Home | TalkBack | low | The copy section reads "Blocked", "Copy", then each reason as separate stops. | Accept (later): merge into "Copy, blocked: …" | Later (backlog) | – |
+| F-17 | Local folder (system picker) | minSdk | high | On Android 7 (API 24) the system folder picker opens on "Recent" only; internal storage appears only after ⋮ → "Show internal storage" (74, 75). Most users cannot find their photo folder. | Open the picker with internal storage shown (`android.content.extra.SHOW_ADVANCED`); no visible UI change in the app | Accepted for launch, fix later (FR-023; Android 7 users can still use ⋮ → Show internal storage) | – |
 
 One high-severity finding (F-17). Touch targets: ATF reported no target below 48 dp. Dark theme: no issues (30–34).
 
