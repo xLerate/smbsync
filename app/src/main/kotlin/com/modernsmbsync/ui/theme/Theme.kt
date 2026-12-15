@@ -110,8 +110,15 @@ fun SimpleSmbSyncTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkTheme
+            val controller = WindowCompat.getInsetsController(window, view)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                // Edge-to-edge is enforced; the bar shows the app surface, not a fill color.
+                controller.isAppearanceLightStatusBars = !darkTheme
+            } else {
+                @Suppress("DEPRECATION")
+                window.statusBarColor = colorScheme.primary.toArgb()
+                controller.isAppearanceLightStatusBars = darkTheme
+            }
         }
     }
 
