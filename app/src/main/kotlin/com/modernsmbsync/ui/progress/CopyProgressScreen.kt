@@ -27,9 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +39,7 @@ import com.modernsmbsync.R
 import com.modernsmbsync.domain.model.CopyPhase
 import com.modernsmbsync.domain.model.CopyProgress
 import com.modernsmbsync.service.CopyNotifications.Companion.formatSize
+import com.modernsmbsync.ui.components.readableWidth
 
 @Composable
 fun CopyProgressRoute(viewModel: CopyProgressViewModel, onNavigateUp: () -> Unit, onFinished: (String) -> Unit) {
@@ -79,6 +82,7 @@ fun CopyProgressScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -178,8 +182,9 @@ private fun ProgressDetails(progress: CopyProgress, percent: Int, paused: Boolea
             formatSize(progress.totalBytes),
         ),
     )
-    if (paused) return
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    // While paused the row stays as an invisible placeholder so the buttons below do not jump.
+    val hidden = if (paused) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
+    Row(modifier = Modifier.fillMaxWidth().then(hidden), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(R.string.progress_speed, formatSize(progress.bytesPerSecond)))
         Text(etaText(progress.etaSeconds))
     }

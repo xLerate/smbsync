@@ -13,7 +13,7 @@
     <string name="btn_select_folder">Select Folder</string>
     <string name="btn_test_connection">Test Connection</string>
     <string name="btn_save">Save</string>
-    <string name="btn_copy_now">Copy Now</string>
+    <string name="btn_copy_now">Copy now</string>
     <string name="btn_cancel">Cancel</string>
     <string name="btn_export_logs">Export Logs</string>
     

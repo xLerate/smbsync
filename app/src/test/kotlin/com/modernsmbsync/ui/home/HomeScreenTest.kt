@@ -7,15 +7,18 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -28,6 +31,7 @@ import com.modernsmbsync.domain.model.SmbConnection
 import com.modernsmbsync.ui.localfolder.LocalFolderUiState
 import com.modernsmbsync.ui.navigation.Routes
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -123,7 +127,16 @@ class HomeScreenTest {
         listOf("step_local", "step_destination").forEach {
             compose.onNodeWithTag(it).assertHasClickAction().assertHeightIsAtLeast(48.dp)
         }
-        compose.onNodeWithText("Copy Now").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Copy now").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun onWideScreensContentAndCopyKeepAReadableWidth() {
+        show(ready)
+
+        compose.onNodeWithTag("step_local").assertWidthAtMost(600.dp)
+        compose.onNodeWithText("Copy now").assertWidthAtMost(600.dp)
     }
 
     @Test
@@ -204,7 +217,7 @@ class HomeScreenTest {
         compose.onNodeWithTag("step_state_destination", useUnmergedTree = true)
             .assertContentDescriptionEquals("Needs attention")
         compose.onNodeWithText("Select a remote folder first").assertExists()
-        compose.onNodeWithText("Copy Now").assertIsNotEnabled()
+        compose.onNodeWithText("Copy now").assertIsNotEnabled()
         compose.onNodeWithTag("step_destination").performClick()
 
         assertEquals(listOf(Routes.DESTINATION), routes)
@@ -221,7 +234,7 @@ class HomeScreenTest {
     fun copyNowSendsTheEvent() {
         show(ready)
 
-        compose.onNodeWithText("Copy Now").performClick()
+        compose.onNodeWithText("Copy now").performClick()
 
         assertEquals(listOf<HomeEvent>(HomeEvent.CopyNow), events)
     }
@@ -232,7 +245,7 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Save the server password").assertExists()
         compose.onNodeWithText("No network connection").assertExists()
-        compose.onNodeWithText("Copy Now").assertIsNotEnabled()
+        compose.onNodeWithText("Copy now").assertIsNotEnabled()
     }
 
     @Test
@@ -272,6 +285,14 @@ class HomeScreenTest {
     }
 
     @Test
+    fun theConfirmationNamesTheTargetFolderWithThePattern() {
+        grantNotifications()
+        show(ready.copy(copyStep = CopyStep.Confirm, pathPattern = "Photos/{year}"))
+
+        compose.onNodeWithText("Copy to \\\\nas\\share\\backup\\Photos\\{year}?").assertExists()
+    }
+
+    @Test
     fun undecidedNotificationsShowTheRationaleThenAskAndStillStartWhenDenied() {
         show(ready.copy(copyStep = CopyStep.Confirm))
 
@@ -306,5 +327,10 @@ class HomeScreenTest {
         compose.onNodeWithText("View log").performClick()
 
         assertEquals(listOf(Routes.logs("op-9")), routes)
+    }
+
+    private fun SemanticsNodeInteraction.assertWidthAtMost(max: Dp) {
+        val bounds = getBoundsInRoot()
+        assertTrue("width ${bounds.right - bounds.left} > $max", bounds.right - bounds.left <= max)
     }
 }

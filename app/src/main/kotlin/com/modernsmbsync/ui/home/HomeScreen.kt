@@ -61,6 +61,7 @@ import com.modernsmbsync.domain.model.OperationStatus
 import com.modernsmbsync.domain.setup.SetupStep
 import com.modernsmbsync.domain.setup.StepState
 import com.modernsmbsync.service.CopyService
+import com.modernsmbsync.ui.components.readableWidth
 import com.modernsmbsync.ui.localfolder.LocalFolderUiState
 import com.modernsmbsync.ui.localfolder.messageRes
 import com.modernsmbsync.ui.navigation.Routes
@@ -121,6 +122,7 @@ fun HomeScreen(
                     onEvent = onEvent,
                     modifier = Modifier
                         .navigationBarsPadding()
+                        .readableWidth()
                         .padding(16.dp),
                 )
             }
@@ -131,6 +133,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -148,7 +151,7 @@ fun HomeScreen(
 
     if (state.copyStep == CopyStep.Confirm) {
         ConfirmDialog(
-            target = state.destinationPath.orEmpty(),
+            target = state.confirmTarget.orEmpty(),
             onConfirm = {
                 if (!notificationsPrompted && needsNotificationPermission(context)) {
                     showRationale = true

@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.modernsmbsync.R
+import com.modernsmbsync.ui.components.readableWidth
 import com.modernsmbsync.util.FileUtils
 
 @Composable
@@ -76,6 +77,7 @@ fun LocalFolderScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .readableWidth()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

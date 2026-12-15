@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -60,6 +63,14 @@ import com.modernsmbsync.R
  */
 
 private const val DIMMED_ALPHA = 0.5f
+
+private val READABLE_WIDTH = 600.dp
+
+/** Full width on phones; on tablets and in landscape the content stays a centered 600 dp column (F-10). */
+fun Modifier.readableWidth(): Modifier = fillMaxWidth()
+    .wrapContentWidth(Alignment.CenterHorizontally)
+    .widthIn(max = READABLE_WIDTH)
+    .fillMaxWidth()
 
 /** The top bar every screen uses: title, ← and optional actions (R1). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,7 +141,8 @@ fun PickerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .readableWidth(),
         ) {
             header()
             StatusLine(status, onRetry)
@@ -252,8 +264,9 @@ fun EditorScreen(
                     onClick = onSave,
                     enabled = canSave,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .navigationBarsPadding()
+                        .imePadding()
+                        .readableWidth()
                         .padding(16.dp)
                         .testTag("editor_save"),
                 ) { Text(stringResource(R.string.btn_save)) }
@@ -265,6 +278,7 @@ fun EditorScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) { content() }

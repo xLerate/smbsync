@@ -280,6 +280,23 @@ class SmbConfigViewModelDiscoveryTest {
     }
 
     @Test
+    fun pickingAShareTestsTheConnectionSoSaveDoesNotWarn() = runTest {
+        val vm = viewModel()
+        vm.fill()
+        vm.onEvent(SmbConfigEvent.ChooseShare)
+        advanceUntilIdle()
+
+        vm.onEvent(SmbConfigEvent.SharePicked("photos"))
+        assertEquals(ConnectionTestState.Testing, vm.state.test)
+        advanceUntilIdle()
+        assertEquals(ConnectionTestState.Success("SMB_3_1_1", signed = false, encrypted = true), vm.state.test)
+
+        vm.onEvent(SmbConfigEvent.Save)
+        advanceUntilIdle()
+        assertFalse(vm.state.showUntestedWarning)
+    }
+
+    @Test
     fun dismissingThePickerCancelsLoading() = runTest {
         gateway.unresponsive = true
         val vm = viewModel()

@@ -99,6 +99,7 @@ class SmbConfigViewModel(
             is SmbConfigEvent.SharePicked -> {
                 closeSharePicker()
                 edit(Field.SHARE) { copy(share = event.name) }
+                testConnection()
             }
 
             SmbConfigEvent.DismissSharePicker -> closeSharePicker()

@@ -1,8 +1,10 @@
 package com.modernsmbsync.ui.smbconfig
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -11,13 +13,17 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.modernsmbsync.domain.model.SmbErrorType
 import com.modernsmbsync.domain.model.SmbValidationError.Field
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 class SmbConfigScreenTest {
@@ -89,6 +95,22 @@ class SmbConfigScreenTest {
     }
 
     @Test
+    fun thePreviewIsHiddenUntilAServerIsEntered() {
+        show(SmbConfigUiState(isLoading = false))
+
+        compose.onNodeWithTag("smb_preview").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun onWideScreensFieldsAndSaveKeepAReadableWidth() {
+        show(valid)
+
+        compose.onNodeWithTag("smb_host").assertWidthAtMost(600.dp)
+        compose.onNodeWithTag("editor_save").assertWidthAtMost(600.dp)
+    }
+
+    @Test
     fun testingShowsAnIndicator() {
         show(valid.copy(test = ConnectionTestState.Testing))
 
@@ -138,5 +160,10 @@ class SmbConfigScreenTest {
         compose.onNodeWithText("Save anyway").performClick()
 
         assertEquals(listOf<SmbConfigEvent>(SmbConfigEvent.ConfirmSave), events)
+    }
+
+    private fun SemanticsNodeInteraction.assertWidthAtMost(max: Dp) {
+        val bounds = getBoundsInRoot()
+        assertTrue("width ${bounds.right - bounds.left} > $max", bounds.right - bounds.left <= max)
     }
 }

@@ -1,6 +1,6 @@
 Simple SMB Sync copies a folder from your phone to a shared folder on your NAS, home server or Windows computer – over your own network, without any cloud.
 
-Pick a folder such as your camera photos, choose the server and the destination folder, and tap Copy Now. The app copies every file that is not on the server yet, keeps the folder structure and the date of each file, and tells you exactly what happened.
+Pick a folder such as your camera photos, choose the server and the destination folder, and tap Copy now. The app copies every file that is not on the server yet, keeps the folder structure and the date of each file, and tells you exactly what happened.
 
 HOW IT WORKS
 • Find servers in your network, or enter the address yourself

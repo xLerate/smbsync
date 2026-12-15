@@ -260,7 +260,7 @@ class AppNavHostTest {
         launch(FakeSettingsRepository(LocalFolder(pickedTree, "Internal storage/Pictures"), connection))
         waitForText("2 files")
 
-        compose.onNodeWithText("Copy Now").performClick()
+        compose.onNodeWithText("Copy now").performClick()
         waitForText("Start copy")
         compose.onNodeWithText("Start copy").performClick()
         compose.waitForIdle()

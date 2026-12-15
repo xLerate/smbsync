@@ -49,16 +49,18 @@ Numbers are screenshot prefixes in `ui-review/`.
 
 ## Theme contrast (static scheme, WCAG AA ≥ 4.5)
 
+Values for the blue scheme generated from #0D47A1 (F-09, T057).
+
 | Pair | Light | Dark |
 |---|---|---|
-| onPrimary / primary | 6.44 | 7.71 |
-| onPrimaryContainer / primaryContainer | 13.32 | 7.23 |
-| onSecondaryContainer / secondaryContainer | 13.24 | 7.19 |
-| onError / error | 6.54 | 7.66 |
-| onErrorContainer / errorContainer | 12.77 | 7.17 |
-| onSurface / surface | 16.71 | 13.27 |
-| primary / surface (text buttons) | 6.28 | 10.05 |
-| error / surface (Stop) | 6.38 | 10.03 |
+| onPrimary / primary | 6.43 | 7.71 |
+| onPrimaryContainer / primaryContainer | 13.28 | 7.20 |
+| onSecondaryContainer / secondaryContainer | 13.32 | 7.28 |
+| onError / error | 6.46 | 7.72 |
+| onErrorContainer / errorContainer | 13.26 | 7.24 |
+| onSurface / surface | 16.72 | 14.41 |
+| primary / surface (text buttons) | 6.26 | 10.94 |
+| error / surface (Stop) | 6.29 | 10.94 |
 
 All pairs pass. On Android 12+ the app uses dynamic (wallpaper) colors; Material generates those with AA contrast.
 

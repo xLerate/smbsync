@@ -129,11 +129,13 @@ private fun ShareEditor(
         }
         PasswordField(state) { onEvent(SmbConfigEvent.PasswordChanged(it)) }
 
-        Text(
-            text = state.preview,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.testTag("smb_preview"),
-        )
+        if (state.host.isNotBlank()) {
+            Text(
+                text = state.preview,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag("smb_preview"),
+            )
+        }
 
         TestResult(state.test)
 
